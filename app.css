@@ -6210,3 +6210,9 @@ html[data-space="skins"] .pf-sell-stars{ display:none; }
 .sell-stars-get{ margin-top:10px; font-size:18px; font-weight:800; min-height:22px; }
 .sell-stars-how{ margin:12px 0 0; padding-left:18px; font-size:13px; line-height:1.45; opacity:.8; }
 .sell-stars-how li + li{ margin-top:4px; }
+
+/* Поле-выбор в пополнениях (сервер, регион игры) — как поле ввода. */
+.gt-field-select{ width:100%; padding:10px 12px; border-radius:4px; border:1px solid var(--red-dim); background:rgba(255,255,255,0.03); color:var(--silver); font-family:'Inter', sans-serif; font-size:14px; }
+.gt-field-select:focus{ outline:none; border-color:var(--red); }
+.gt-field-select option{ background:var(--surface, #14101f); color:var(--text, #fff); }
+body.theme-light .gt-field-select{ background:#fff; }

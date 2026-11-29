@@ -557,7 +557,10 @@ const fieldHtml = fields.map(f => `
 <div class="edit-field" id="gtFieldWrap">
 <label>${escapeHtml(f.label)}${f.required ? ' *' : ''}</label>
 <div class="gt-field-row">
-<input type="text" data-gt-field="${escapeHtml(f.key)}" placeholder="${escapeHtml(f.placeholder || '')}" autocomplete="off" autocapitalize="off" spellcheck="false">
+${f.options && f.options.length
+// Поле-выбор (сервер, регион) — у игр FazerCards: только из вариантов.
+? `<select class="gt-field-select" data-gt-field="${escapeHtml(f.key)}"><option value="">${escapeHtml(d.gt_choose)}</option>${f.options.map(o => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join('')}</select>`
+: `<input type="text" data-gt-field="${escapeHtml(f.key)}" placeholder="${escapeHtml(f.placeholder || '')}" autocomplete="off" autocapitalize="off" spellcheck="false">`}
 </div>
 </div>`).join('');
 const recipHtml = kind ? `
