@@ -95,6 +95,10 @@ ps.wear || '',
 const metaEl = document.getElementById('rfMeta');
 metaEl.textContent = meta;
 metaEl.style.display = meta ? '' : 'none';
+// 3D-модель — только у приза-скина и когда экран розыгрыша открыт: при
+// старте мини-аппа розыгрыш рисуется фоном, и app-3d.js (~100 КБ) грузился
+// у всех. Открыли экран — loadRaffle перерисует героя, кнопка 3D появится.
+if (c.prize_stars || !(ps.title || c.title) || typeof currentTab === 'undefined' || currentTab !== 'timer') return;
 rafflePrizeModel(ps.title || c.title).then(entry => {
 const btn = document.getElementById('rf3dBtn');
 if (!entry || !btn) return;
