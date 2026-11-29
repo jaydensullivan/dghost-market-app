@@ -134,6 +134,8 @@ else if (sp) remember(sp);
 document.documentElement.dataset.space = current;
 if (name === 'deals') dealsForSpace();
 applyNav(name);
+// Перешли в Скины не через HOME (ссылка, ПК-шапка) — догоняем каталог.
+if (current === 'skins' && typeof dgFlushSkins === 'function') dgFlushSkins();
 };
 
 // «Сделки» в Скинах — только сделки со скинами (заголовок «Мои сделки»),
@@ -167,6 +169,7 @@ function enter(key){
 current = key;
 remember(key);
 document.documentElement.dataset.space = key;
+if (key === 'skins' && typeof dgFlushSkins === 'function') setTimeout(dgFlushSkins, 0);
 const m = memo[key];
 if (m){
 goToScreen(m.screen);
@@ -349,6 +352,7 @@ if (!home) return;
 home.hidden = true;
 home.classList.remove('sp-leaving', 'sp-enter');
 document.documentElement.classList.remove('sp-home-open');
+if (typeof dgFlushSkins === 'function') dgFlushSkins();
 }
 
 // ---------- подпись Подарков на HOME: «Подарки от 3 200 сум и уникальные NFT» ----------
