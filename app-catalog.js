@@ -699,11 +699,41 @@ if (data && data.skin) openBuySheet(data.skin);
 }
 }
 
+// Каталог скинов (и его ~10 фото из Steam) грузим, только когда человек в
+// «Скинах»: на HOME и в Подарках / Пополнениях он не нужен. Отложенный
+// вызов догоняет dgFlushSkins() — при входе в Скины (app-spaces.js).
+let skinsPending = false, skinsLoadedOnce = false;
+function skinsWanted(){
+if (skinsLoadedOnce) return true;
+const html = document.documentElement;
+if (html.classList.contains('sp-home-open')) return false;
+let sp = html.dataset.space;
+if (!sp){ try { sp = localStorage.getItem('dg_space'); } catch(e) { sp = null; } }
+// Нет сохранённого раздела — при старте покажется HOME (выбор мира).
+if (!sp){ try { return !!new URLSearchParams(location.search).get('open') || !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param); } catch(e) { return false; } }
+return sp === 'skins';
+}
+function dgFlushSkins(){
+if (!skinsPending || !skinsWanted()) return;
+skinsPending = false;
+loadSkins();
+if (typeof ensure3DScript === 'function') setTimeout(() => ensure3DScript().catch(() => {}), 300);
+}
+window.dgFlushSkins = dgFlushSkins;
+
+// Запрос уже идёт (при старте его зовут и app-auctions, и switchTab) —
+// второй не шлём: ответ всё равно свежий.
+let skinsInflight = false;
 function loadSkins(){
+if (!skinsWanted()){ skinsPending = true; return; }
+if (skinsInflight) return;
+skinsLoadedOnce = true;
+skinsInflight = true;
 fetch(API_BASE + '/api/skins')
 .then(r => r.json())
-.then(renderSkins)
+.then(data => { skinsInflight = false; renderSkins(data); })
 .catch(() => {
+skinsInflight = false;
 // Если каталог уже был показан (повторная подгрузка упала) —
 // оставляем старые лоты на месте и сообщаем тостом, а не
 // затираем экран ошибкой.

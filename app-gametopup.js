@@ -274,15 +274,42 @@ body = GT_GEM_LAYOUT[tier].map(([x, y, sc]) => `<g transform="translate(${x} ${y
 return `<svg class="gt-offer-icon" viewBox="0 0 64 52" aria-hidden="true">${body}</svg>`;
 }
 
+// Названия пакетов от поставщика — на английском («50 Stars», «Telegram
+// Premium 3 months», «$5 Steam Wallet»): показываем на языке клиента.
+// Для иконки и сортировки остаётся исходный разбор (gtParseOffer).
+function gtMonthsWord(n){
+const d = gtDict();
+const a = n % 100, b = n % 10;
+if (a > 10 && a < 20) return d.gt_unit_month_5;
+if (b === 1) return d.gt_unit_month_1;
+return b > 1 && b < 5 ? d.gt_unit_month_2 : d.gt_unit_month_5;
+}
+function gtDisplayParts(name, p){
+const s = String(name || '').trim();
+let m = /premium\D*(\d+)\s*months?/i.exec(s) || /^(\d+)\s*months?\b/i.exec(s);
+if (m) return { big: m[1], unit: gtMonthsWord(Number(m[1])) };
+m = /^(\d[\d\s,]*)\s*stars?$/i.exec(s);
+if (m) return { big: p.big, unit: gtDict().gt_unit_stars };
+m = /^\$\s*(\d+(?:\.\d+)?)\s*steam\s*wallet$/i.exec(s);
+if (m) return { big: '$' + m[1], unit: 'Steam' };
+return { big: p.big, unit: p.unit };
+}
+// То же для истории заказов: «Telegram Premium — 3 месяца».
+function gtOfferLabel(name){
+const p = gtDisplayParts(name, gtParseOffer(name));
+return p.unit ? p.big + ' ' + p.unit : p.big;
+}
+
 function gtOfferHtml(o, p, kind, best, inSection){
 const d = gtDict();
+const show = gtDisplayParts(o.name, p);
 return `<button type="button" class="gt-offer" data-gt-offer="${escapeHtml(o.id)}" ${o.in_stock ? '' : 'disabled'}>
 ${p.bonus && !inSection ? `<span class="gt-offer-badge">${escapeHtml(d.gt_first_bonus)}</span>` : ''}
 ${best ? `<span class="gt-offer-best">${escapeHtml(d.gt_best_value)}</span>` : ''}
 <span class="gt-offer-check" aria-hidden="true">✓</span>
 ${gtOfferIcon(p, kind)}
-<span class="gt-offer-big${p.unit ? '' : ' is-text'}">${escapeHtml(p.big)}</span>
-${p.unit ? `<span class="gt-offer-unit">${escapeHtml(p.unit)}</span>` : ''}
+<span class="gt-offer-big${show.unit ? '' : ' is-text'}">${escapeHtml(show.big)}</span>
+${show.unit ? `<span class="gt-offer-unit">${escapeHtml(show.unit)}</span>` : ''}
 <span class="gt-offer-price">${o.in_stock ? formatCoins(o.price_uzs) : escapeHtml(d.gt_out_of_stock)}</span></button>`;
 }
 
@@ -550,6 +577,12 @@ return fetch(API_BASE + '/api/game_topup/recipients?init_data=' + encodeURICompo
 .catch(() => null);
 }
 
+function gtWarnText(){
+const d = gtDict();
+const t = gtCurrent && gtCurrent.category && gtCurrent.category.type;
+return (t === 'telegram' && d.gt_warn_telegram) || (t === 'steam' && d.gt_warn_steam) || d.gt_warn;
+}
+
 function renderTopupFields(fields){
 const d = gtDict();
 const kind = gtRecipientKind(fields);
@@ -572,7 +605,9 @@ const recipHtml = kind ? `
 document.getElementById('gtFields').innerHTML = recipHtml + fieldHtml
 + (kind ? `<button type="button" class="steam-link-btn gt-recip-save" id="gtRecipSaveBtn" hidden></button>` : '')
 + (fields.length ? `<button type="button" class="steam-link-btn secondary gt-check-btn" id="gtCheckBtn">${d.gt_check}</button><div class="shop-hint" id="gtCheckResult"></div>` : '')
-+ `<div class="gt-warn">⚠️ ${d.gt_warn}</div>`;
+// Предупреждение — под то, что вводят: @username, логин Steam, ID игрока.
+// У карт и ключей полей нет — коды приходят в «Заказы», предупреждать не о чем.
++ (fields.length ? `<div class="gt-warn">⚠️ ${escapeHtml(gtWarnText())}</div>` : '');
 if (kind){
 gtRecipMode = 'self';
 loadTopupRecipients().then(() => renderTopupRecipient());
@@ -920,7 +955,7 @@ const time = row.created_at ? new Date(row.created_at).toLocaleTimeString(typeof
 if (row.kind === 'order'){
 const o = row.o;
 return `<div class="gt-order">
-<div class="gt-order-top"><span class="gt-order-name">${escapeHtml(o.category)} — ${escapeHtml(o.offer)}</span>${gtStatusBadge(o.status)}</div>
+<div class="gt-order-top"><span class="gt-order-name">${escapeHtml(o.category)} — ${escapeHtml(gtOfferLabel(o.offer))}</span>${gtStatusBadge(o.status)}</div>
 <div class="gt-order-meta">${formatCoins(o.price_uzs)} · ${escapeHtml(time)}</div>
 ${(o.codes || []).map(c => `<button type="button" class="gt-code" data-gt-copy="${escapeHtml(c)}">${escapeHtml(c)} 📋</button>`).join('')}
 </div>`;
