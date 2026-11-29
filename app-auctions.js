@@ -194,7 +194,11 @@ deepLinkAuctionId = null;
 // кнопку «Аукцион» и поймать перебитую ставку).
 function auctionsPollDelay(){
 const bidOpen = document.getElementById('auctionBidOverlay').classList.contains('show');
-return (currentTab === 'auctions' || bidOpen) && !document.hidden ? 3000 : 15000;
+if ((currentTab === 'auctions' || bidOpen) && !document.hidden) return 3000;
+// Мини-апп свёрнут — не опрашиваем (вернётся — visibilitychange обновит
+// сразу); в Подарках и Пополнениях аукционы не видны — раз в минуту.
+if (document.hidden) return Infinity;
+return document.documentElement.dataset.space === 'skins' ? 15000 : 60000;
 }
 
 // Проверка каждые 3 секунды, нужен ли запрос: так переход на экран

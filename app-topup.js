@@ -88,6 +88,14 @@ syncStarsTopup();
 topupOverlay.classList.add('show');
 });
 
+// Кнопка «Пополнить»: в Скинах Stars не предлагаем — без пополнения картой
+// там пополнять нечем, кнопку прячем. В Подарках и Пополнениях — карта или Stars.
+function syncTopupButton(){
+const skins = document.documentElement.dataset.space === 'skins';
+document.getElementById('openTopupBtn').style.display = (topupCardEnabled || (!skins && starsInfo)) ? '' : 'none';
+}
+window.dgSyncTopupButton = syncTopupButton;
+
 // В пространстве «Скины» Stars как способ пополнения не предлагаем —
 // только в Подарках и Пополнениях. Пространство меняется на ходу,
 // поэтому проверяем при каждом открытии окна.
@@ -130,7 +138,7 @@ fetch(API_BASE + '/api/stars/info')
 // Только внутри Telegram: на сайте окна оплаты Stars нет.
 const can = !!(d.enabled && tg && tg.openInvoice && tg.initData);
 starsInfo = can ? d : null;
-if (can) document.getElementById('openTopupBtn').style.display = '';
+syncTopupButton();
 syncStarsTopup();
 if (can) document.getElementById('starsAmount').min = d.min;
 renderStarsPreview();

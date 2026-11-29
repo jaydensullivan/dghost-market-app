@@ -10,6 +10,9 @@ let gtType = '';
 let gtGenre = '';
 let gtCurrent = null;
 let gtOffer = null;
+// Обложка открытой игры: у пропусков и наборов — вместо общей иконки, и в
+// карточке выбранного пакета (своих фото у пакетов поставщики не дают).
+let gtCover = null;
 let gtBusy = false;
 
 function gtDict(){ return I18N[currentLang] || I18N.ru; }
@@ -300,6 +303,22 @@ const p = gtDisplayParts(name, gtParseOffer(name));
 return p.unit ? p.big + ' ' + p.unit : p.big;
 }
 
+// Пропуск / набор игры — обложка игры с меткой, а не общий билетик.
+function gtOfferTag(p, kind){
+const d = gtDict();
+const u = (p.unit + ' ' + p.big).toLowerCase();
+if (kind === 'ticket' && /pass/.test(u)) return d.gt_tag_pass;
+if (kind === 'ticket' && /month|week|member|subscri|elite|vip|welkin|blessing/.test(u)) return d.gt_tag_sub;
+return d.gt_tag_bundle;
+}
+function gtOfferArt(p, kind){
+const t = gtCurrent && gtCurrent.category && gtCurrent.category.type;
+if ((kind === 'ticket' || kind === 'chest') && t === 'topup' && gtCover && gtCover.image){
+return `<span class="gt-offer-art"><img src="${escapeHtml(gtCover.image)}" alt="" loading="lazy"><span class="gt-offer-art-tag">${escapeHtml(gtOfferTag(p, kind))}</span></span>`;
+}
+return gtOfferIcon(p, kind);
+}
+
 function gtOfferHtml(o, p, kind, best, inSection){
 const d = gtDict();
 const show = gtDisplayParts(o.name, p);
@@ -307,7 +326,7 @@ return `<button type="button" class="gt-offer" data-gt-offer="${escapeHtml(o.id)
 ${p.bonus && !inSection ? `<span class="gt-offer-badge">${escapeHtml(d.gt_first_bonus)}</span>` : ''}
 ${best ? `<span class="gt-offer-best">${escapeHtml(d.gt_best_value)}</span>` : ''}
 <span class="gt-offer-check" aria-hidden="true">✓</span>
-${gtOfferIcon(p, kind)}
+${gtOfferArt(p, kind)}
 <span class="gt-offer-big${show.unit ? '' : ' is-text'}">${escapeHtml(show.big)}</span>
 ${show.unit ? `<span class="gt-offer-unit">${escapeHtml(show.unit)}</span>` : ''}
 <span class="gt-offer-price">${o.in_stock ? formatCoins(o.price_uzs) : escapeHtml(d.gt_out_of_stock)}</span></button>`;
@@ -529,6 +548,9 @@ document.getElementById('gtFields').innerHTML = '';
 document.getElementById('gtStatus').textContent = '';
 document.getElementById('gtPayBox').hidden = true;
 document.getElementById('gtCardBox').hidden = true;
+gtCover = null;
+const pv = document.getElementById('gtPreview');
+if (pv) pv.hidden = true;
 fetch(API_BASE + '/api/game_topup/category/' + encodeURIComponent(slug))
 .then(r => r.ok ? r.json() : Promise.reject(r.status))
 .then(data => {
@@ -540,6 +562,7 @@ const name = group && group.gtVariants.length > 1 ? group.gtBase : (c.name || kn
 const favKey = group ? group.gtKey : slug;
 const image = c.image || known.image;
 const cover = { slug: slug, name: name, image: image, type: c.type || known.type };
+gtCover = cover;
 document.getElementById('gtDetailHead').innerHTML = `
 ${image ? `<img class="gt-head-bg" src="${escapeHtml(image)}" alt="">` : ''}
 <button type="button" class="gt-fav-btn" id="gtFavBtn" data-gt-fav="${escapeHtml(favKey)}"></button>
@@ -679,7 +702,54 @@ function gtSelectOffer(id){
 resetTopupPromo();
 gtOffer = ((gtCurrent && gtCurrent.offers) || []).find(o => o.id === id) || null;
 document.querySelectorAll('#gtOffers [data-gt-offer]').forEach(b => b.classList.toggle('active', b.dataset.gtOffer === id));
+renderTopupPreview();
 updateTopupPayBox();
+}
+
+// ---------- карточка выбранного пакета ----------
+// Что покупаешь — крупно: обложка игры, пакет на языке клиента, цена, срок.
+// Лёгкий наклон за пальцем/мышью и блик; «меньше анимаций» — без них.
+function renderTopupPreview(){
+let box = document.getElementById('gtPreview');
+if (!box){
+box = document.createElement('div');
+box.id = 'gtPreview';
+box.className = 'gt-preview';
+const pay = document.getElementById('gtPayBox');
+pay.parentNode.insertBefore(box, pay);
+gtBindPreviewTilt(box);
+}
+box.hidden = !gtOffer;
+if (!gtOffer) return;
+const d = gtDict();
+const p = gtParseOffer(gtOffer.name);
+const kind = gtCurrencyKind(p);
+const label = gtOfferLabel(gtOffer.name);
+const cover = gtCover || {};
+const name = cover.type === 'steam' ? 'Steam' : (cover.name || '');
+box.innerHTML = (cover.image ? `<img class="gt-pv-bg" src="${escapeHtml(cover.image)}" alt="">` : '')
++ `<span class="gt-pv-sheen" aria-hidden="true"></span>`
++ `<div class="gt-pv-art">${cover.image ? `<img src="${escapeHtml(cover.image)}" alt="">` : gtCoverHtml(cover, 'gt-pv-ph')}<span class="gt-pv-icon">${gtOfferIcon(p, kind)}</span></div>`
++ `<div class="gt-pv-txt"><span class="gt-pv-game">${escapeHtml(name)}</span><b class="gt-pv-offer">${escapeHtml(label)}</b>`
++ `<span class="gt-pv-meta"><span class="gt-pv-price">${escapeHtml(formatCoins(gtOffer.price_uzs))}</span><span>⚡ ${escapeHtml(d.gt_time)}</span></span></div>`;
+box.classList.remove('gt-pv-in');
+void box.offsetWidth;
+box.classList.add('gt-pv-in');
+}
+
+function gtBindPreviewTilt(box){
+const calm = () => typeof dgMotionCalm === 'function' && dgMotionCalm();
+box.addEventListener('pointermove', (e) => {
+if (calm()) return;
+const r = box.getBoundingClientRect();
+const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+box.style.setProperty('--rx', (-y * 8).toFixed(2) + 'deg');
+box.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg');
+box.style.setProperty('--mx', ((x + 0.5) * 100).toFixed(1) + '%');
+});
+const reset = () => { box.style.setProperty('--rx', '0deg'); box.style.setProperty('--ry', '0deg'); };
+box.addEventListener('pointerleave', reset);
+box.addEventListener('pointercancel', reset);
 }
 
 // ---------- промокод ----------

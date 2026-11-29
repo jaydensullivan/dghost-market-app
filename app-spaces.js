@@ -136,6 +136,7 @@ if (name === 'deals') dealsForSpace();
 applyNav(name);
 // Перешли в Скины не через HOME (ссылка, ПК-шапка) — догоняем каталог.
 if (current === 'skins' && typeof dgFlushSkins === 'function') dgFlushSkins();
+if (typeof dgSyncTopupButton === 'function') dgSyncTopupButton();
 };
 
 // «Сделки» в Скинах — только сделки со скинами (заголовок «Мои сделки»),
@@ -170,6 +171,7 @@ current = key;
 remember(key);
 document.documentElement.dataset.space = key;
 if (key === 'skins' && typeof dgFlushSkins === 'function') setTimeout(dgFlushSkins, 0);
+if (typeof dgSyncTopupButton === 'function') dgSyncTopupButton();
 const m = memo[key];
 if (m){
 goToScreen(m.screen);
@@ -401,6 +403,19 @@ baseSetLanguage(lang);
 renderGiftsDesc();
 renderPromo();
 if (typeof renderGiftStrip === 'function') renderGiftStrip();
+// Каталог Пополнений и Подарков тоже собирается кодом (вкладки, жанры,
+// подписи, «от … сум», пустой список) — перерисовываем на новом языке.
+if (typeof gtItems !== 'undefined' && gtItems.length){
+if (typeof renderTopupStrip === 'function') renderTopupStrip();
+if (typeof renderTopupCatalog === 'function') renderTopupCatalog(gtItems);
+}
+if (typeof gtCurrent !== 'undefined' && gtCurrent && typeof renderTopupOffers === 'function') renderTopupOffers();
+if (typeof gfLoaded !== 'undefined' && gfLoaded){
+if (typeof renderGiftChips === 'function') renderGiftChips();
+if (typeof renderGiftsGrid === 'function') renderGiftsGrid();
+if (typeof renderGiftsHow === 'function') renderGiftsHow();
+}
+if (typeof renderGiftShop === 'function') renderGiftShop();
 };
 }
 
