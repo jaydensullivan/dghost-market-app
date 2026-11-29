@@ -408,13 +408,18 @@ cursor:pointer;
 background:var(--red-dim);
 }
 
+/* Заголовок окна — как заголовки экранов (Inter, жирный, обычные буквы).
+   Моноширинный капс остаётся у подписей над блоками (.profile-section-title)
+   и у полей (.edit-field label) — одно правило по всему мини-аппу. */
 .edit-sheet h2{
 margin:0 0 16px;
-font-family:'JetBrains Mono', monospace;
-font-size:13px;
-letter-spacing:0.1em;
-text-transform:uppercase;
-color:var(--red);
+font-family:'Inter', sans-serif;
+font-size:20px;
+font-weight:800;
+letter-spacing:-0.01em;
+line-height:1.2;
+text-transform:none;
+color:var(--text, #fff);
 }
 
 .edit-field{
@@ -6216,3 +6221,35 @@ html[data-space="skins"] .pf-sell-stars{ display:none; }
 .gt-field-select:focus{ outline:none; border-color:var(--red); }
 .gt-field-select option{ background:var(--surface, #14101f); color:var(--text, #fff); }
 body.theme-light .gt-field-select{ background:#fff; }
+
+/* Пропуск / набор игры: обложка игры с меткой вместо общей иконки. */
+.gt-offer-art{ position:relative; width:64px; height:64px; margin-bottom:8px; border-radius:16px; overflow:hidden; box-shadow:0 6px 16px color-mix(in srgb, var(--gt-accent, #7B2CFF) 45%, transparent); }
+.gt-offer-art img{ width:100%; height:100%; object-fit:cover; display:block; }
+.gt-offer-art-tag{ position:absolute; left:0; right:0; bottom:0; padding:2px 0; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#fff; background:linear-gradient(90deg, #7B2CFF, #C4169F); }
+
+/* Карточка выбранного пакета: что покупаешь — крупно. */
+.gt-preview{ --rx:0deg; --ry:0deg; --mx:50%; position:relative; display:flex; flex-direction:row; flex-wrap:nowrap; justify-content:flex-start; text-align:left; gap:16px; align-items:center; margin:14px 0 12px; padding:14px; border-radius:20px; overflow:hidden; isolation:isolate;
+  border:1px solid color-mix(in srgb, var(--gt-accent, #7B2CFF) 45%, transparent); background:var(--surface);
+  transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)); transition:transform .18s ease-out; box-shadow:0 10px 28px color-mix(in srgb, var(--gt-accent, #7B2CFF) 30%, transparent); }
+.gt-preview[hidden]{ display:none; }
+.gt-pv-bg{ position:absolute; inset:-20px; width:calc(100% + 40px); height:calc(100% + 40px); object-fit:cover; filter:blur(22px) saturate(1.4); opacity:.45; z-index:-2; }
+.gt-preview::after{ content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(10,7,16,.55), rgba(10,7,16,.85)); }
+.gt-pv-sheen{ position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.16) 50%, transparent 65%); background-size:220% 100%; background-position:calc(100% - var(--mx)) 0; }
+.gt-pv-art{ position:relative; flex:0 0 84px; width:84px; height:84px; border-radius:18px; overflow:visible; }
+.gt-pv-art > img, .gt-pv-art > .gt-pv-ph{ width:84px; height:84px; border-radius:18px; object-fit:cover; display:grid; place-items:center; box-shadow:0 8px 20px rgba(0,0,0,.45); }
+.gt-pv-icon{ position:absolute; right:-10px; bottom:-8px; width:46px; height:38px; filter:drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.gt-pv-icon .gt-offer-icon{ width:46px; height:38px; margin:0; }
+.gt-pv-txt{ min-width:0; display:flex; flex-direction:column; gap:3px; color:#fff; }
+.gt-pv-game{ font-size:12px; color:#cbb8ee; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.gt-pv-offer{ font-size:20px; font-weight:800; line-height:1.15; }
+.gt-pv-meta{ display:flex; gap:10px; align-items:center; font-size:12px; color:#cbb8ee; }
+.gt-pv-price{ font-size:15px; font-weight:800; color:#fff; }
+.gt-preview.gt-pv-in{ animation:gtPvIn .42s cubic-bezier(.2,.9,.3,1.2) both; }
+.gt-preview.gt-pv-in .gt-pv-sheen{ animation:gtPvSheen 1.1s ease-out .15s both; }
+.gt-preview.gt-pv-in .gt-pv-icon{ animation:gtPvPop .5s cubic-bezier(.2,.9,.3,1.4) .12s both; }
+@keyframes gtPvIn{ from{ opacity:0; transform:perspective(700px) translateY(10px) scale(.96); } to{ opacity:1; transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)); } }
+@keyframes gtPvSheen{ from{ background-position:120% 0; } to{ background-position:-20% 0; } }
+@keyframes gtPvPop{ from{ opacity:0; transform:scale(.4) rotate(-12deg); } to{ opacity:1; transform:none; } }
+html.dg-calm .gt-preview, html.dg-calm .gt-preview *{ animation:none !important; transition:none !important; }
+html.dg-calm .gt-preview{ transform:none; }
+@media (prefers-reduced-motion: reduce){ .gt-preview, .gt-preview *{ animation:none !important; } .gt-preview{ transform:none; } }
