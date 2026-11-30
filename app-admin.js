@@ -771,6 +771,8 @@ document.getElementById('adminFazerState').textContent = !d.fazer_configured ? d
 .replace('{balance}', d.fazer_balance_usd == null ? '—' : '$' + Number(d.fazer_balance_usd).toFixed(2));
 // Витрина FazerCards: продукты включаем по одному (Stars, потом Steam…).
 document.getElementById('adminGtCatalog').value = d.catalog_setting === 'arcadezy' ? 'arcadezy' : 'fazer';
+document.getElementById('adminActivityRewardsOn').checked = d.activity_rewards_enabled !== false;
+document.getElementById('adminStarRefOn').checked = d.star_ref_enabled !== false;
 document.getElementById('adminFazerSteamFee').value = d.fazer_steam_fee != null ? d.fazer_steam_fee : '';
 document.getElementById('adminGtFazerLive').innerHTML = (d.fazer_products || []).map(p =>
 `<label class="admin-perm-chip"><input type="checkbox" data-gt-fazer-live="${escapeHtml(p.slug)}" ${(d.fazer_live || []).includes(p.slug) ? 'checked' : ''}> ${escapeHtml(p.name)}</label>`).join('');
@@ -827,6 +829,8 @@ low_balance: Number(document.getElementById('adminGtLowBalance').value) || 0,
 telegram_provider: document.getElementById('adminGtTgProvider').value,
 fazer_low_balance: Number(document.getElementById('adminFazerLowBalance').value) || 0,
 catalog_mode: document.getElementById('adminGtCatalog').value,
+activity_rewards_enabled: document.getElementById('adminActivityRewardsOn').checked,
+star_ref_enabled: document.getElementById('adminStarRefOn').checked,
 fazer_live: [...document.querySelectorAll('[data-gt-fazer-live]:checked')].map(i => i.dataset.gtFazerLive),
 fazer_steam_fee: Number(document.getElementById('adminFazerSteamFee').value) || 0,
 stars_enabled: document.getElementById('adminStarsEnabled').checked,

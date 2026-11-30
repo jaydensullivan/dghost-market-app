@@ -425,6 +425,9 @@ if (typeof renderGiftShop === 'function') renderGiftShop();
 // программа включена (/api/stars_ref/info). Каталоги и 3D на HOME не грузим.
 const CHAT_URL = 'https://t.me/+Xz_xwetAULY2MjFi';
 let promoRaffle = null, promoStarRef = null, promoLoaded = false;
+// «Награды недели» — только если включены в админке «Донат» (маркет-бот
+// /api/activity/rewards/info). До ответа карточку не показываем.
+let promoRewardsOn = false;
 function plural(n, one, few, many){
 const a = Math.abs(n) % 100, b = a % 10;
 if (a > 10 && a < 20) return many;
@@ -453,7 +456,7 @@ rb.innerHTML = `<span class="sp-raffle-ico" aria-hidden="true">🎁</span>
 <span class="sp-raffle-meta">${escapeHtml(t('sp_raffle_meta').replace('{w}', w).replace('{ww}', plural(w, t('sp_winner_1'), t('sp_winner_2'), t('sp_winner_5'))).replace('{p}', Number(r.participants) || 0))}</span></span>
 <span class="sp-raffle-btn">${escapeHtml(t('sp_raffle_btn'))} →</span>`;
 }
-const cards = [`<button type="button" class="sp-mini" data-sp-promo="chat"><span class="sp-mini-ico" aria-hidden="true">🏆</span><span><b>${escapeHtml(t('sp_rewards_t'))}</b><small>${escapeHtml(t('sp_rewards_s'))}</small></span></button>`];
+const cards = promoRewardsOn ? [`<button type="button" class="sp-mini" data-sp-promo="chat"><span class="sp-mini-ico" aria-hidden="true">🏆</span><span><b>${escapeHtml(t('sp_rewards_t'))}</b><small>${escapeHtml(t('sp_rewards_s'))}</small></span></button>`] : [];
 if (promoStarRef && promoStarRef.enabled && promoStarRef.reward){
 cards.push(`<button type="button" class="sp-mini" data-sp-promo="stars"><span class="sp-mini-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_starref_t'))}</b><small>${escapeHtml(t('sp_starref_s').replace('{n}', promoStarRef.reward))}</small></span></button>`);
 }
@@ -472,6 +475,10 @@ renderPromo();
 fetch(API_BASE + '/api/giveaway')
 .then(r => r.ok ? r.json() : null)
 .then(d => { const c = d && d.current; promoRaffle = c && c.status === 'active' ? c : null; renderPromo(); })
+.catch(() => {});
+fetch(API_BASE + '/api/activity/rewards/info')
+.then(r => r.ok ? r.json() : null)
+.then(d => { promoRewardsOn = !!(d && d.enabled); renderPromo(); })
 .catch(() => {});
 if (typeof tg !== 'undefined' && tg && tg.initData){
 fetch(API_BASE + '/api/stars_ref/info?init_data=' + encodeURIComponent(tg.initData))
