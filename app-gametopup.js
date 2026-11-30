@@ -311,7 +311,9 @@ if (kind === 'ticket' && /pass/.test(u)) return d.gt_tag_pass;
 if (kind === 'ticket' && /month|week|member|subscri|elite|vip|welkin|blessing/.test(u)) return d.gt_tag_sub;
 return d.gt_tag_bundle;
 }
-function gtOfferArt(p, kind){
+function gtOfferArt(p, kind, o){
+// Своё фото пакета из админки — главнее всего.
+if (o && o.photo) return `<span class="gt-offer-art gt-offer-photo"><img src="${escapeHtml(o.photo)}" alt="" loading="lazy"></span>`;
 const t = gtCurrent && gtCurrent.category && gtCurrent.category.type;
 if ((kind === 'ticket' || kind === 'chest') && t === 'topup' && gtCover && gtCover.image){
 return `<span class="gt-offer-art"><img src="${escapeHtml(gtCover.image)}" alt="" loading="lazy"><span class="gt-offer-art-tag">${escapeHtml(gtOfferTag(p, kind))}</span></span>`;
@@ -326,7 +328,7 @@ return `<button type="button" class="gt-offer" data-gt-offer="${escapeHtml(o.id)
 ${p.bonus && !inSection ? `<span class="gt-offer-badge">${escapeHtml(d.gt_first_bonus)}</span>` : ''}
 ${best ? `<span class="gt-offer-best">${escapeHtml(d.gt_best_value)}</span>` : ''}
 <span class="gt-offer-check" aria-hidden="true">✓</span>
-${gtOfferArt(p, kind)}
+${gtOfferArt(p, kind, o)}
 <span class="gt-offer-big${show.unit ? '' : ' is-text'}">${escapeHtml(show.big)}</span>
 ${show.unit ? `<span class="gt-offer-unit">${escapeHtml(show.unit)}</span>` : ''}
 <span class="gt-offer-price">${o.in_stock ? formatCoins(o.price_uzs) : escapeHtml(d.gt_out_of_stock)}</span></button>`;
@@ -729,13 +731,35 @@ const cover = gtCover || {};
 const name = cover.type === 'steam' ? 'Steam' : (cover.name || '');
 box.innerHTML = (cover.image ? `<img class="gt-pv-bg" src="${escapeHtml(cover.image)}" alt="">` : '')
 + `<span class="gt-pv-sheen" aria-hidden="true"></span>`
-+ `<div class="gt-pv-art">${cover.image ? `<img src="${escapeHtml(cover.image)}" alt="">` : gtCoverHtml(cover, 'gt-pv-ph')}<span class="gt-pv-icon">${gtOfferIcon(p, kind)}</span></div>`
++ (gtOffer.photo
+// Своё фото пакета: крупно, без значка валюты; нажатие — на весь экран.
+? `<button type="button" class="gt-pv-art gt-pv-photo" data-gt-photo="${escapeHtml(gtOffer.photo)}" aria-label="${escapeHtml(label)}"><img src="${escapeHtml(gtOffer.photo)}" alt=""></button>`
+: `<div class="gt-pv-art">${cover.image ? `<img src="${escapeHtml(cover.image)}" alt="">` : gtCoverHtml(cover, 'gt-pv-ph')}<span class="gt-pv-icon">${gtOfferIcon(p, kind)}</span></div>`)
 + `<div class="gt-pv-txt"><span class="gt-pv-game">${escapeHtml(name)}</span><b class="gt-pv-offer">${escapeHtml(label)}</b>`
 + `<span class="gt-pv-meta"><span class="gt-pv-price">${escapeHtml(formatCoins(gtOffer.price_uzs))}</span><span>⚡ ${escapeHtml(d.gt_time)}</span></span></div>`;
 box.classList.remove('gt-pv-in');
 void box.offsetWidth;
 box.classList.add('gt-pv-in');
 }
+
+// Фото пакета на весь экран: нажатие по фото в карточке, закрыть — нажатием.
+function gtOpenPhoto(src){
+let v = document.getElementById('gtPhotoView');
+if (!v){
+v = document.createElement('div');
+v.id = 'gtPhotoView';
+v.className = 'gt-photo-view';
+v.innerHTML = '<img alt=""><button type="button" aria-label="✕">✕</button>';
+v.addEventListener('click', () => v.classList.remove('show'));
+document.body.appendChild(v);
+}
+v.querySelector('img').src = src;
+v.classList.add('show');
+}
+document.addEventListener('click', (e) => {
+const ph = e.target.closest('[data-gt-photo]');
+if (ph) gtOpenPhoto(ph.dataset.gtPhoto);
+});
 
 function gtBindPreviewTilt(box){
 const calm = () => typeof dgMotionCalm === 'function' && dgMotionCalm();
