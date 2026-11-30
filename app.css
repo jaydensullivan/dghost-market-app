@@ -5483,14 +5483,14 @@ body.theme-light #gtPayBox{ background:rgba(255, 255, 255, .92); }
 .gt-recip-saved[hidden], .gt-recip-save[hidden], #gtFieldWrap[hidden]{ display:none; }
 .gt-adm-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
 .gt-adm-cell{ display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
-.gt-adm-cell input, .gt-adm-add input{ min-height:44px; }
+.gt-adm-cell input, .gt-adm-add input, .gt-adm-pick > input{ min-height:44px; }
 .gt-adm-row{ display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 10px; margin-bottom:6px; border-radius:12px; border:1px solid var(--red-dim); background:var(--surface); font-size:13px; }
 .gt-adm-row span{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gt-adm-del{ width:36px; height:36px; border:none; border-radius:10px; background:var(--red-dim); color:var(--text); cursor:pointer; }
 .gt-adm-add{ display:grid; grid-template-columns:1fr 80px 52px; gap:8px; align-items:center; margin-top:6px; }
 .gt-adm-add .steam-link-btn{ margin:0; min-height:44px; padding:0; }
-.gt-adm-cell input, .gt-adm-add input{ width:100%; padding:10px 12px; border-radius:4px; border:1px solid var(--red-dim); background:rgba(255,255,255,0.03); color:var(--silver); font-family:'Inter', sans-serif; font-size:14px; }
-.gt-adm-cell input:focus, .gt-adm-add input:focus{ outline:none; border-color:var(--red); }
+.gt-adm-cell input, .gt-adm-add input, .gt-adm-pick > input{ width:100%; padding:10px 12px; border-radius:4px; border:1px solid var(--red-dim); background:rgba(255,255,255,0.03); color:var(--silver); font-family:'Inter', sans-serif; font-size:14px; }
+.gt-adm-cell input:focus, .gt-adm-add input:focus, .gt-adm-pick > input:focus{ outline:none; border-color:var(--red); }
 .gt-adm-pick{ position:relative; }
 .gt-adm-results{ position:absolute; left:0; right:-140px; top:calc(100% + 4px); z-index:20; max-height:320px; overflow-y:auto; padding:4px; border-radius:12px; border:1px solid var(--red); background:var(--surface); box-shadow:0 10px 30px rgba(0, 0, 0, .5); }
 .gt-adm-results[hidden]{ display:none; }
@@ -6228,12 +6228,12 @@ body.theme-light .gt-field-select{ background:#fff; }
 .gt-offer-art-tag{ position:absolute; left:0; right:0; bottom:0; padding:2px 0; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#fff; background:linear-gradient(90deg, #7B2CFF, #C4169F); }
 
 /* Карточка выбранного пакета: что покупаешь — крупно. */
-.gt-preview{ --rx:0deg; --ry:0deg; --mx:50%; position:relative; display:flex; flex-direction:row; flex-wrap:nowrap; justify-content:flex-start; text-align:left; gap:16px; align-items:center; margin:14px 0 12px; padding:14px; border-radius:20px; overflow:hidden; isolation:isolate;
+.gt-pv-card{ --rx:0deg; --ry:0deg; --mx:50%; position:relative; display:flex; flex-direction:row; flex-wrap:nowrap; justify-content:flex-start; text-align:left; gap:16px; align-items:center; margin:14px 0 12px; padding:14px; border-radius:20px; overflow:hidden; isolation:isolate;
   border:1px solid color-mix(in srgb, var(--gt-accent, #7B2CFF) 45%, transparent); background:var(--surface);
   transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)); transition:transform .18s ease-out; box-shadow:0 10px 28px color-mix(in srgb, var(--gt-accent, #7B2CFF) 30%, transparent); }
-.gt-preview[hidden]{ display:none; }
+.gt-pv-card[hidden]{ display:none; }
 .gt-pv-bg{ position:absolute; inset:-20px; width:calc(100% + 40px); height:calc(100% + 40px); object-fit:cover; filter:blur(22px) saturate(1.4); opacity:.45; z-index:-2; }
-.gt-preview::after{ content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(10,7,16,.55), rgba(10,7,16,.85)); }
+.gt-pv-card::after{ content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgba(10,7,16,.55), rgba(10,7,16,.85)); }
 .gt-pv-sheen{ position:absolute; inset:0; z-index:1; pointer-events:none; background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.16) 50%, transparent 65%); background-size:220% 100%; background-position:calc(100% - var(--mx)) 0; }
 .gt-pv-art{ position:relative; flex:0 0 84px; width:84px; height:84px; border-radius:18px; overflow:visible; }
 .gt-pv-art > img, .gt-pv-art > .gt-pv-ph{ width:84px; height:84px; border-radius:18px; object-fit:cover; display:grid; place-items:center; box-shadow:0 8px 20px rgba(0,0,0,.45); }
@@ -6244,15 +6244,15 @@ body.theme-light .gt-field-select{ background:#fff; }
 .gt-pv-offer{ font-size:20px; font-weight:800; line-height:1.15; }
 .gt-pv-meta{ display:flex; gap:10px; align-items:center; font-size:12px; color:#cbb8ee; }
 .gt-pv-price{ font-size:15px; font-weight:800; color:#fff; }
-.gt-preview.gt-pv-in{ animation:gtPvIn .42s cubic-bezier(.2,.9,.3,1.2) both; }
-.gt-preview.gt-pv-in .gt-pv-sheen{ animation:gtPvSheen 1.1s ease-out .15s both; }
-.gt-preview.gt-pv-in .gt-pv-icon{ animation:gtPvPop .5s cubic-bezier(.2,.9,.3,1.4) .12s both; }
+.gt-pv-card.gt-pv-in{ animation:gtPvIn .42s cubic-bezier(.2,.9,.3,1.2) both; }
+.gt-pv-card.gt-pv-in .gt-pv-sheen{ animation:gtPvSheen 1.1s ease-out .15s both; }
+.gt-pv-card.gt-pv-in .gt-pv-icon{ animation:gtPvPop .5s cubic-bezier(.2,.9,.3,1.4) .12s both; }
 @keyframes gtPvIn{ from{ opacity:0; transform:perspective(700px) translateY(10px) scale(.96); } to{ opacity:1; transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)); } }
 @keyframes gtPvSheen{ from{ background-position:120% 0; } to{ background-position:-20% 0; } }
 @keyframes gtPvPop{ from{ opacity:0; transform:scale(.4) rotate(-12deg); } to{ opacity:1; transform:none; } }
-html.dg-calm .gt-preview, html.dg-calm .gt-preview *{ animation:none !important; transition:none !important; }
-html.dg-calm .gt-preview{ transform:none; }
-@media (prefers-reduced-motion: reduce){ .gt-preview, .gt-preview *{ animation:none !important; } .gt-preview{ transform:none; } }
+html.dg-calm .gt-pv-card, html.dg-calm .gt-pv-card *{ animation:none !important; transition:none !important; }
+html.dg-calm .gt-pv-card{ transform:none; }
+@media (prefers-reduced-motion: reduce){ .gt-pv-card, .gt-pv-card *{ animation:none !important; } .gt-pv-card{ transform:none; } }
 
 /* Админка: фото пакетов. */
 .pp-list{ display:flex; flex-direction:column; gap:6px; margin-top:8px; }
