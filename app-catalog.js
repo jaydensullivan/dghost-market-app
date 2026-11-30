@@ -707,11 +707,15 @@ function skinsWanted(){
 if (skinsLoadedOnce) return true;
 const html = document.documentElement;
 if (html.classList.contains('sp-home-open')) return false;
-let sp = html.dataset.space;
-if (!sp){ try { sp = localStorage.getItem('dg_space'); } catch(e) { sp = null; } }
-// Нет сохранённого раздела — при старте покажется HOME (выбор мира).
-if (!sp){ try { return !!new URLSearchParams(location.search).get('open') || !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param); } catch(e) { return false; } }
-return sp === 'skins';
+// До старта app-spaces (раньше него каталог зовут app-auctions и запуск):
+// без ссылки на экран откроется HOME — каталог не нужен.
+if (!html.dataset.space){
+let target = '';
+try { target = new URLSearchParams(location.search).get('open') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) || ''; } catch(e) {}
+// Ссылка в Подарки или Пополнения — каталог скинов тоже не нужен.
+return !!target && !/^space_(gifts|topup)$/.test(target);
+}
+return html.dataset.space === 'skins';
 }
 function dgFlushSkins(){
 if (!skinsPending || !skinsWanted()) return;

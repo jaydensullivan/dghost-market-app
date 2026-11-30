@@ -572,11 +572,10 @@ try { target = new URLSearchParams(location.search).get('open'); } catch(e) {}
 if (!target && typeof tg !== 'undefined' && tg && tg.initDataUnsafe && typeof tg.initDataUnsafe.start_param === 'string') target = tg.initDataUnsafe.start_param;
 const spaceLink = target && /^space_(skins|gifts|topup)$/.exec(target);
 
+// Каждое новое открытие мини-аппа — с HOME (выбор мира), а не с последнего
+// раздела. Ссылка на раздел или экран (?open=…, startapp) — сразу туда.
 if (spaceLink) enter(spaceLink[1]);
 else if (target) { /* openScreenFromLaunch откроет нужный экран сам */ }
-else if (!saved()) showHome(false);
-else if (current !== 'skins') enter(current);
-// Пришёл в Скины сразу (последний раздел) — знакомство, если ещё не было.
-else maybeIntro('skins');
+else showHome(false);
 applyNav(typeof currentTab !== 'undefined' ? currentTab : 'shop');
 })();
