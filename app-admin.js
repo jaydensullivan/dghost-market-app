@@ -2483,3 +2483,93 @@ humoPost('/api/admin/humo/settings/logout').then(renderHumo).catch(code => {
 document.getElementById('adminHumoStatus').textContent = humoErr(code);
 });
 });
+
+
+// ---------------- Фото пакетов ----------------
+// Игры — из витрины Пополнений (слаги FazerCards); пакеты и фото — с сервера.
+// Фото сжимаем на телефоне до 1024 px — сервер сам обрежет в квадрат 512.
+let ppGames = null, ppSlug = null, ppPack = null;
+function ppDict(){ return I18N[currentLang] || I18N.ru; }
+function ppLoadGames(){
+if (ppGames) return Promise.resolve(ppGames);
+return fetch(API_BASE + '/api/game_topup/catalog').then(r => r.json()).then(d => {
+ppGames = (d.items || []).filter(c => c.slug);
+return ppGames;
+}).catch(() => []);
+}
+function ppRenderResults(){
+const box = document.getElementById('adminPpResults');
+const q = document.getElementById('adminPpPick').value.trim().toLowerCase();
+if (!q){ box.hidden = true; box.innerHTML = ''; return; }
+ppLoadGames().then(list => {
+const hits = list.filter(c => (c.name || '').toLowerCase().includes(q)).slice(0, 10);
+box.hidden = false;
+box.innerHTML = hits.length ? hits.map(c => `<button type="button" data-pp-pick="${escapeHtml(c.slug)}"><span>${escapeHtml(c.name)}</span></button>`).join('')
+: `<div class="shop-hint">${escapeHtml(ppDict().gt_nothing_found)}</div>`;
+});
+}
+function ppLoadPacks(){
+const list = document.getElementById('adminPpList');
+if (!ppSlug){ list.innerHTML = ''; return; }
+list.innerHTML = `<div class="shop-hint">${escapeHtml(ppDict().loading)}</div>`;
+adminApiFetch('/api/admin/game_topup/settings/pack_photos?slug=' + encodeURIComponent(ppSlug))
+.then(d => {
+const dict = ppDict();
+list.innerHTML = (d.packs || []).map(p => `<div class="pp-row">
+<span class="pp-thumb">${p.photo ? `<img src="${escapeHtml(p.photo)}" alt="">` : '📷'}</span>
+<span class="pp-name">${escapeHtml(p.name)}</span>
+<button type="button" class="steam-link-btn secondary" data-pp-up="${escapeHtml(p.name)}">${escapeHtml(p.photo ? dict.admin_pp_replace : dict.admin_pp_upload)}</button>
+${p.photo ? `<button type="button" class="pp-del" data-pp-del="${escapeHtml(p.name)}" aria-label="${escapeHtml(dict.admin_pp_remove)}">✕</button>` : ''}
+</div>`).join('') || `<div class="shop-hint">${escapeHtml(dict.gt_nothing_found)}</div>`;
+})
+.catch(err => { list.innerHTML = `<div class="shop-hint">${escapeHtml(err.message)}</div>`; });
+}
+function ppShrink(file){
+return new Promise((resolve, reject) => {
+const img = new Image();
+const url = URL.createObjectURL(file);
+img.onload = () => {
+const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+const c = document.createElement('canvas');
+c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+URL.revokeObjectURL(url);
+resolve(c.toDataURL('image/jpeg', 0.9));
+};
+img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad_image')); };
+img.src = url;
+});
+}
+document.getElementById('adminPpPick').addEventListener('input', () => { ppSlug = null; ppRenderResults(); });
+document.getElementById('adminPpResults').addEventListener('click', (e) => {
+const b = e.target.closest('[data-pp-pick]');
+if (!b) return;
+ppSlug = b.dataset.ppPick;
+const c = (ppGames || []).find(x => x.slug === ppSlug);
+document.getElementById('adminPpPick').value = c ? c.name : '';
+document.getElementById('adminPpResults').hidden = true;
+ppLoadPacks();
+});
+document.getElementById('adminPpList').addEventListener('click', (e) => {
+const up = e.target.closest('[data-pp-up]');
+const del = e.target.closest('[data-pp-del]');
+const status = document.getElementById('adminPpStatus');
+if (up){ ppPack = up.dataset.ppUp; document.getElementById('adminPpFile').click(); return; }
+if (del){
+status.textContent = ppDict().loading;
+adminApiFetch('/api/admin/game_topup/settings/pack_photos', { method: 'POST', body: { slug: ppSlug, pack: del.dataset.ppDel, remove: true } })
+.then(() => { status.textContent = ppDict().admin_pp_removed; ppLoadPacks(); })
+.catch(err => { status.textContent = err.message; });
+}
+});
+document.getElementById('adminPpFile').addEventListener('change', (e) => {
+const file = e.target.files && e.target.files[0];
+e.target.value = '';
+const status = document.getElementById('adminPpStatus');
+if (!file || !ppSlug || !ppPack) return;
+status.textContent = ppDict().loading;
+ppShrink(file)
+.then(image => adminApiFetch('/api/admin/game_topup/settings/pack_photos', { method: 'POST', body: { slug: ppSlug, pack: ppPack, image: image } }))
+.then(() => { status.textContent = ppDict().admin_pp_saved; ppLoadPacks(); })
+.catch(err => { status.textContent = err.message === 'bad_image' ? ppDict().admin_pp_bad : err.message; });
+});

@@ -6253,3 +6253,22 @@ body.theme-light .gt-field-select{ background:#fff; }
 html.dg-calm .gt-preview, html.dg-calm .gt-preview *{ animation:none !important; transition:none !important; }
 html.dg-calm .gt-preview{ transform:none; }
 @media (prefers-reduced-motion: reduce){ .gt-preview, .gt-preview *{ animation:none !important; } .gt-preview{ transform:none; } }
+
+/* Админка: фото пакетов. */
+.pp-list{ display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.pp-row{ display:flex; align-items:center; gap:10px; padding:6px; border-radius:12px; background:rgba(255,255,255,.03); border:1px solid var(--red-dim); }
+.pp-thumb{ flex:0 0 44px; width:44px; height:44px; border-radius:10px; overflow:hidden; display:grid; place-items:center; background:rgba(255,255,255,.05); font-size:18px; }
+.pp-thumb img{ width:100%; height:100%; object-fit:cover; }
+.pp-name{ flex:1; min-width:0; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pp-row .steam-link-btn{ width:auto; padding:8px 10px; font-size:12px; margin:0; }
+.pp-del{ flex:0 0 32px; height:32px; border-radius:8px; border:1px solid var(--red-dim); background:none; color:var(--muted); cursor:pointer; }
+
+/* Своё фото пакета: на плитке — крупнее и без метки, в карточке — кнопка на весь экран. */
+.gt-offer-photo{ width:76px; height:76px; border-radius:18px; }
+.gt-pv-photo{ padding:0; border:0; background:none; cursor:zoom-in; }
+.gt-pv-photo img{ width:84px; height:84px; border-radius:18px; object-fit:cover; display:block; box-shadow:0 8px 20px rgba(0,0,0,.45); }
+.gt-photo-view{ position:fixed; inset:0; z-index:20000; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(5,3,10,.92); backdrop-filter:blur(6px); cursor:zoom-out; }
+.gt-photo-view.show{ display:flex; animation:gtPvIn .25s ease-out both; }
+.gt-photo-view img{ max-width:min(92vw, 560px); max-height:80vh; border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+.gt-photo-view button{ position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; font-size:18px; }
+html.dg-calm .gt-photo-view.show{ animation:none; }
