@@ -716,7 +716,7 @@ let box = document.getElementById('gtPreview');
 if (!box){
 box = document.createElement('div');
 box.id = 'gtPreview';
-box.className = 'gt-preview';
+box.className = 'gt-pv-card';
 const pay = document.getElementById('gtPayBox');
 pay.parentNode.insertBefore(box, pay);
 gtBindPreviewTilt(box);
