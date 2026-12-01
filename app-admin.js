@@ -55,6 +55,8 @@ return adminPermissions.includes(chip);
 function sectionAllowed(el){
 // «Донат» (пополнения Arcadezy) — только владелец, как и на сервере.
 if (el.dataset.view === 'donat' && !isOwner) return false;
+// «Обзор» с оборотом и прибылью — тоже только владелец.
+if (el.id === 'adminOverviewSection' && !isOwner) return false;
 return (!ADMIN_ONLY_SECTIONS.has(el.id) || isAdmin) && hasChipPermission(el.dataset.group);
 }
 
@@ -1325,6 +1327,7 @@ grid.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] |
 function startAdminStatsLive(){
 stopAdminStatsLive();
 loadAdminStats();
+if (isOwner) loadAdminOverview();
 // Обновляем не слишком часто — это счётчики за сутки/неделю,
 // секундная точность не нужна, а лишние запросы ни к чему.
 adminStatsLiveTimer = setInterval(loadAdminStats, 15000);
@@ -1333,6 +1336,123 @@ adminStatsLiveTimer = setInterval(loadAdminStats, 15000);
 function stopAdminStatsLive(){
 if (adminStatsLiveTimer){ clearInterval(adminStatsLiveTimer); adminStatsLiveTimer = null; }
 }
+
+// ---------------- «Обзор»: оборот и прибыль DGhost (только владелец) ----------------
+// GET /api/admin/overview?days= — суммы по дням и направлениям, поставщики, лента.
+let adminOvDays = 7;
+const ADMIN_OV_KINDS = { skins: '🔫', topup: '⚡', gifts: '💎', giftshop: '🎁' };
+
+function ovShort(n){
+const dict = I18N[currentLang] || I18N.ru;
+const v = Math.abs(Number(n) || 0), sign = n < 0 ? '−' : '';
+if (v >= 1e6) return sign + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1).replace('.', ',') + ' ' + dict.admin_ov_mln;
+if (v >= 1e3) return sign + Math.round(v / 1e3) + ' ' + dict.admin_ov_k;
+return sign + Math.round(v);
+}
+
+function ovDelta(cur, prev){
+if (!prev) return '';
+const p = Math.round((cur - prev) / Math.abs(prev) * 100);
+return `<em class="${p < 0 ? 'down' : ''}">${p < 0 ? '▼' : '▲'} ${Math.abs(p)}%</em>`;
+}
+
+// Мини-график: линия по значениям (или столбики), без подписей.
+function ovSpark(values, color, bars){
+const w = 120, h = 22, max = Math.max(1, ...values);
+if (bars){
+const bw = w / values.length;
+return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${values.map((v, i) =>
+`<rect x="${(i * bw + bw * 0.15).toFixed(1)}" y="${(h - Math.max(1.5, v / max * h)).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(1.5, v / max * h).toFixed(1)}" rx="1.5" fill="${color}" opacity="${i === values.length - 1 ? 1 : .55}"/>`).join('')}</svg>`;
+}
+const pts = values.map((v, i) => `${(values.length < 2 ? w : i / (values.length - 1) * w).toFixed(1)},${(h - 2 - v / max * (h - 4)).toFixed(1)}`).join(' ');
+return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`;
+}
+
+function ovChart(series){
+const w = 300, h = 96, n = series.length;
+const max = Math.max(1, ...series.map(s => s.gmv));
+const x = i => n < 2 ? w / 2 : i / (n - 1) * w;
+const y = v => h - 4 - v / max * (h - 12);
+const line = key => series.map((s, i) => `${x(i).toFixed(1)},${y(s[key]).toFixed(1)}`).join(' ');
+return `<svg class="adm-ov-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+<defs><linearGradient id="ovFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A855F7" stop-opacity=".45"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></linearGradient></defs>
+<polygon points="0,${h} ${line('gmv')} ${w},${h}" fill="url(#ovFill)"/>
+<polyline points="${line('gmv')}" fill="none" stroke="#A855F7" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+<polyline points="${line('profit')}" fill="none" stroke="#E879F9" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+<line id="adminOvCursor" x1="0" x2="0" y1="0" y2="${h}" stroke="#7a3ac0" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" visibility="hidden"/></svg>`;
+}
+
+function ovAgo(iso){
+const dict = I18N[currentLang] || I18N.ru;
+const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+if (min < 60) return dict.admin_ov_min.replace('{n}', min);
+if (min < 48 * 60) return dict.admin_age_hours.replace('{n}', Math.floor(min / 60));
+return dict.admin_age_days.replace('{n}', Math.floor(min / 1440));
+}
+
+function renderAdminOverview(d){
+const dict = I18N[currentLang] || I18N.ru;
+const box = document.getElementById('adminOvBody');
+const s = d.series || [];
+const t = d.totals || {}, p = d.prev || {}, u = d.users || {}, pu = d.prev_users || {};
+const kinds = Object.entries(d.by_kind || {}).sort((a, b) => b[1].profit - a[1].profit);
+const maxProfit = Math.max(1, ...kinds.map(([, k]) => Math.abs(k.profit)));
+const providers = (d.providers || []).map(pr => {
+const low = pr.usd != null && pr.low > 0 && pr.usd < pr.low;
+return `<div class="adm-ov-prov${low ? ' low' : ''}"><small>${escapeHtml(pr.name)}</small><b>${pr.usd == null ? '—' : '$' + Number(pr.usd).toFixed(2)}</b><span>${escapeHtml(low ? dict.admin_ov_low : dict.admin_ov_ok)}</span></div>`;
+}).join('');
+const pay = d.pending_payouts || {};
+box.innerHTML = `
+<div class="adm-ov-kpi">
+<div><small>${escapeHtml(dict.admin_ov_gmv)}</small><b>${ovShort(t.gmv)}</b>${ovDelta(t.gmv, p.gmv)}${ovSpark(s.map(x => x.gmv), '#A855F7')}</div>
+<div class="hl"><small>${escapeHtml(dict.admin_ov_profit)}</small><b>${ovShort(t.profit)}</b>${ovDelta(t.profit, p.profit)}${ovSpark(s.map(x => x.profit), '#E879F9')}</div>
+<div><small>${escapeHtml(dict.admin_ov_orders)}</small><b>${t.orders || 0}</b>${ovDelta(t.orders, p.orders)}${ovSpark(s.map(x => x.orders), '#8b5cf6', true)}</div>
+<div><small>${escapeHtml(dict.admin_ov_users)}</small><b>${u.new || 0} / ${u.active || 0}</b>${ovDelta(u.new, pu.new)}</div>
+</div>
+${s.length > 1 ? `<div class="adm-ov-chart" id="adminOvChart"><div class="adm-ov-legend"><span><i style="background:#A855F7"></i>${escapeHtml(dict.admin_ov_chart_gmv)}</span><span><i style="background:#E879F9"></i>${escapeHtml(dict.admin_ov_chart_profit)}</span></div>${ovChart(s)}<div class="adm-ov-tip" id="adminOvTip" hidden></div></div>` : ''}
+${providers || pay.count ? `<div class="adm-ov-provs">${providers}<div class="adm-ov-prov"><small>${escapeHtml(dict.admin_ov_payouts)}</small><b>${ovShort(pay.sum)}</b><span>${pay.count || 0}</span></div></div>` : ''}
+${kinds.length ? `<div class="adm-ov-sub">${escapeHtml(dict.admin_ov_by_kind)}</div><div class="adm-ov-bars">${kinds.map(([k, v]) => `<div><span>${ADMIN_OV_KINDS[k] || '•'} ${escapeHtml(dict['admin_ov_kind_' + k] || k)}</span><em><i style="width:${Math.max(3, Math.abs(v.profit) / maxProfit * 100).toFixed(0)}%"></i></em><b>${ovShort(v.profit)}</b></div>`).join('')}</div>` : ''}
+${!d.rate_known && (d.by_kind || {}).topup ? `<div class="shop-hint u-mt8">${escapeHtml(dict.admin_ov_no_rate)}</div>` : ''}
+<div class="adm-ov-sub">${escapeHtml(dict.admin_ov_feed)}</div>
+<div class="adm-ov-feed">${(d.feed || []).map(e => `<div><i>${ADMIN_OV_KINDS[e.kind] || '•'}</i><span class="n">${escapeHtml(e.title || dict['admin_ov_kind_' + e.kind] || '')}</span><span class="m">+${escapeHtml(ovShort(e.profit))}</span><span class="t">${escapeHtml(ovAgo(e.at))}</span></div>`).join('') || `<div class="adm-ov-empty">${escapeHtml(dict.admin_ov_empty)}</div>`}</div>`;
+box._series = s;
+}
+
+function loadAdminOverview(){
+const box = document.getElementById('adminOvBody');
+if (!box) return;
+adminApiFetch('/api/admin/overview?days=' + adminOvDays)
+.then(renderAdminOverview)
+.catch(err => { box.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml(friendlyErrorMessage(err))}</div>`; });
+}
+
+document.getElementById('adminOvSeg').addEventListener('click', (e) => {
+const b = e.target.closest('[data-ov-days]');
+if (!b) return;
+adminOvDays = Number(b.dataset.ovDays);
+document.querySelectorAll('#adminOvSeg [data-ov-days]').forEach(x => x.classList.toggle('on', x === b));
+loadAdminOverview();
+});
+
+// Нажал на график — подсказка за ближайший день.
+document.getElementById('adminOvBody').addEventListener('click', (e) => {
+const chart = e.target.closest('#adminOvChart');
+const box = document.getElementById('adminOvBody');
+if (!chart || !box._series || box._series.length < 2) return;
+const dict = I18N[currentLang] || I18N.ru;
+const svg = chart.querySelector('svg');
+const r = svg.getBoundingClientRect();
+const n = box._series.length;
+const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left) / r.width * (n - 1))));
+const day = box._series[i];
+const cursor = document.getElementById('adminOvCursor');
+const x = (i / (n - 1) * 300).toFixed(1);
+cursor.setAttribute('x1', x); cursor.setAttribute('x2', x); cursor.setAttribute('visibility', 'visible');
+const tip = document.getElementById('adminOvTip');
+const [, m, dd] = day.day.split('-');
+tip.textContent = `${dd}.${m} · ${ovShort(day.gmv)} / +${ovShort(day.profit)} · ${dict.admin_ov_orders.toLowerCase()} ${day.orders}`;
+tip.hidden = false;
+});
 
 // ---------------- Список сохранённых premium-эмодзи (общий пикер) ----------------
 
