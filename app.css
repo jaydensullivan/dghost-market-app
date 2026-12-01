@@ -6338,3 +6338,43 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-sec-sum{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .adm-sec-sum:empty{ display:none; }
 .steam-link-btn.adm-dirty{ background:var(--cta-gradient); color:#fff; border-color:transparent; }
+
+/* ---- Админка: «Обзор» (app-admin.js: renderAdminOverview) ---- */
+.adm-ov-head{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+.adm-ov-head .profile-section-title{ margin:0; }
+.adm-ov-seg{ display:flex; gap:2px; padding:3px; border-radius:11px; background:var(--surface); border:1px solid var(--red-dim); }
+.adm-ov-seg button{ border:0; background:none; color:var(--muted); font:inherit; font-size:11px; padding:5px 8px; border-radius:8px; cursor:pointer; }
+.adm-ov-seg button.on{ background:linear-gradient(135deg,#7B2CFF,#A855F7); color:#fff; font-weight:700; }
+.adm-ov-kpi{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.adm-ov-kpi > div{ position:relative; padding:10px 11px 7px; border-radius:15px; background:var(--surface); border:1px solid var(--red-dim); overflow:hidden; min-width:0; }
+.adm-ov-kpi > div.hl{ background:linear-gradient(145deg, rgba(123,44,255,.32), var(--surface)); border-color:rgba(168,85,247,.55); box-shadow:0 8px 22px rgba(123,44,255,.22); }
+.adm-ov-kpi small{ font-size:11px; color:var(--muted); }
+.adm-ov-kpi b{ display:block; font-size:19px; margin:2px 0 1px; color:var(--text); white-space:nowrap; }
+.adm-ov-kpi em{ font-style:normal; font-size:10.5px; font-weight:800; color:#4ADE80; }
+.adm-ov-kpi em.down{ color:#F87171; }
+.adm-ov-kpi svg{ display:block; width:100%; height:22px; margin-top:4px; }
+.adm-ov-chart{ position:relative; margin-top:10px; padding:10px 11px 6px; border-radius:15px; background:var(--surface); border:1px solid var(--red-dim); cursor:crosshair; }
+.adm-ov-legend{ display:flex; gap:12px; font-size:10.5px; color:var(--muted); margin-bottom:4px; }
+.adm-ov-legend i{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+.adm-ov-svg{ display:block; width:100%; height:96px; }
+.adm-ov-tip{ position:absolute; left:50%; top:8px; transform:translateX(-50%); font-size:11px; white-space:nowrap; padding:4px 8px; border-radius:8px; background:var(--surface); border:1px solid rgba(168,85,247,.6); color:var(--text); }
+.adm-ov-provs{ display:flex; gap:8px; margin-top:10px; }
+.adm-ov-prov{ flex:1; min-width:0; padding:8px 10px; border-radius:13px; background:var(--surface); border:1px solid var(--red-dim); }
+.adm-ov-prov small{ display:block; font-size:10.5px; color:var(--muted); }
+.adm-ov-prov b{ display:block; font-size:14px; color:var(--text); }
+.adm-ov-prov span{ font-size:10px; color:var(--muted); }
+.adm-ov-prov.low{ border-color:#a07a14; background:linear-gradient(145deg, rgba(251,191,36,.16), var(--surface)); }
+.adm-ov-prov.low b, .adm-ov-prov.low span{ color:#FBBF24; }
+.adm-ov-sub{ margin:14px 0 6px; font-size:13px; font-weight:700; color:var(--text); }
+.adm-ov-bars > div{ display:flex; align-items:center; gap:8px; margin:6px 0; font-size:12px; }
+.adm-ov-bars span{ width:136px; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.adm-ov-bars em{ flex:1; height:7px; border-radius:4px; background:rgba(168,85,247,.12); overflow:hidden; }
+.adm-ov-bars em i{ display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#7B2CFF,#E879F9); }
+.adm-ov-bars b{ width:62px; text-align:right; font-size:12px; color:var(--text); }
+.adm-ov-feed > div{ display:flex; align-items:center; gap:9px; padding:7px 0; border-bottom:1px solid var(--red-dim); font-size:12px; }
+.adm-ov-feed > div:last-child{ border-bottom:0; }
+.adm-ov-feed i{ font-style:normal; width:28px; height:28px; flex:0 0 auto; border-radius:9px; display:grid; place-items:center; background:rgba(168,85,247,.14); }
+.adm-ov-feed .n{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+.adm-ov-feed .m{ color:#4ADE80; font-weight:800; white-space:nowrap; }
+.adm-ov-feed .t{ color:var(--muted); font-size:10.5px; white-space:nowrap; min-width:44px; text-align:right; }
+.adm-ov-empty{ color:var(--muted); justify-content:center; }
