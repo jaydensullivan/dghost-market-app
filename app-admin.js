@@ -1542,6 +1542,7 @@ return;
 }
 box.innerHTML = prizeSkinHtml(adminGwPrizeSkin, true);
 box.style.display = '';
+document.getElementById('adminGwStatus').textContent = '';   // «выбери приз» больше не нужно
 const titleInput = document.getElementById('adminRfTitle');
 if (!titleInput.value.trim() || titleInput.dataset.auto === '1'){
 titleInput.value = adminGwPrizeSkin.title.slice(0, 100);
@@ -1772,6 +1773,7 @@ post_media: media === 'gif' && !hasGif ? 'card' : media,
 }))
 .then(res => {
 status.textContent = res.post_failed ? dict.admin_rf_post_failed : dict.status_done_ok;
+clearRfDraft();
 setAdminGwPrizeSkin(null);
 document.getElementById('adminRfTitle').value = '';
 document.getElementById('adminRfValue').value = '';
@@ -1783,6 +1785,157 @@ if (typeof loadRaffle === 'function') loadRaffle();
 .catch(err => { status.textContent = friendlyErrorMessage(err); })
 .finally(() => { btn.disabled = false; });
 });
+
+// ---------------- Новый розыгрыш: 4 шага ----------------
+// Приз → Условия → Время и анонс → Запуск (предпросмотр как у участника и
+// проверки). Поля и запуск — те же, что раньше (adminGwStartBtn). Черновик
+// полей — в памяти телефона (adm_rf_draft), приз из инвентаря — нет.
+const RF_FIELDS = ['adminRfTitle', 'adminRfValue', 'adminRfStars', 'adminRfWinners', 'adminRfInvites', 'adminRfTarget',
+'adminRfDays', 'adminRfHours', 'adminRfUseGif', 'adminRfRequireSub', 'adminRfPost', 'adminGwPostMedia'];
+const RF_DRAFT_KEY = 'adm_rf_draft';
+let rfStep = 1;
+
+function rfVal(id){ return document.getElementById(id).value.trim(); }
+function rfHours(){ return Number(rfVal('adminRfDays') || 0) * 24 + Number(rfVal('adminRfHours') || 0); }
+
+// Конец розыгрыша по Ташкенту: «пт, 05.12 в 21:30».
+function rfEndAt(hours){
+const end = new Date(Date.now() + hours * 3600000);
+const local = new Date(end.getTime() + (end.getTimezoneOffset() + 300) * 60000);
+const lang = currentLang === 'en' ? 'en-GB' : (currentLang === 'uz' ? 'uz-UZ' : 'ru-RU');
+let wd = '';
+try { wd = local.toLocaleDateString(lang, { weekday: 'short' }); } catch (_) {}
+const pad = n => String(n).padStart(2, '0');
+return { hour: local.getHours(), text: `${wd ? wd + ', ' : ''}${pad(local.getDate())}.${pad(local.getMonth() + 1)} · ${pad(local.getHours())}:${pad(local.getMinutes())}` };
+}
+
+function renderRfEnd(){
+const dict = I18N[currentLang] || I18N.ru;
+const h = rfHours();
+document.getElementById('adminRfEndAt').textContent = h > 0 ? dict.admin_rf_ends.replace('{when}', rfEndAt(h).text) : '';
+}
+
+function rfCheckStep(n){
+const dict = I18N[currentLang] || I18N.ru;
+if (n === 1 && !adminGwPrizeSkin && !rfVal('adminRfTitle') && !(Number(rfVal('adminRfStars')) > 0)) return dict.admin_gw_media_need_prize;
+if (n === 3 && !(rfHours() > 0)) return dict.admin_rf_need_duration;
+return '';
+}
+
+function renderRfPreview(){
+const dict = I18N[currentLang] || I18N.ru;
+const stars = Math.max(0, Math.floor(Number(rfVal('adminRfStars')) || 0));
+const title = rfVal('adminRfTitle') || (adminGwPrizeSkin && adminGwPrizeSkin.title) || (stars ? stars + ' ⭐ Stars' : '');
+const gif = document.getElementById('adminGwGifPreview');
+const img = gif && gif.style.display !== 'none' && gif.src ? gif.src : (adminGwPrizeSkin && adminGwPrizeSkin.photo_url) || '';
+const winners = Number(rfVal('adminRfWinners')) || 1, invites = Number(rfVal('adminRfInvites')) || 1;
+const hours = rfHours(), value = Number(rfVal('adminRfValue')) || 0;
+const pad = n => String(n).padStart(2, '0');
+const cells = [[Math.floor(hours / 24), dict.admin_rf_cd_days], [hours % 24, dict.admin_rf_cd_hours], [0, dict.admin_rf_cd_min]];
+document.getElementById('adminRfPreview').innerHTML = `
+<div class="rf-pv-top">${img ? `<img class="rf-pv-img" src="${escapeHtml(img)}" alt="">` : `<div class="rf-pv-star">⭐<b>${stars || ''}</b></div>`}
+<img class="rf-pv-shady" src="logo-120.webp" alt="">
+<span class="rf-pv-lab">🎁 ${escapeHtml(dict.admin_rf_pv_label)}</span>${value ? `<span class="rf-pv-val">≈ ${escapeHtml(formatCoins(value))}</span>` : ''}
+<i class="rf-cf" style="left:12%;top:22%;background:#E879F9"></i><i class="rf-cf" style="left:22%;top:72%;background:#FBBF24"></i><i class="rf-cf" style="left:82%;top:18%;background:#4ADE80"></i><i class="rf-cf" style="left:64%;top:78%;background:#38BDF8"></i></div>
+<div class="rf-pv-body"><b class="rf-pv-title">${escapeHtml(title || '—')}</b>
+<div class="rf-pv-meta">${escapeHtml(dict.admin_rf_pv_meta.replace('{w}', winners).replace('{n}', invites))}</div>
+<div class="rf-pv-cd">${cells.map(([n, l]) => `<div><b>${pad(n)}</b><small>${escapeHtml(l)}</small></div>`).join('')}</div>
+<div class="rf-pv-inv"><span>${escapeHtml(dict.admin_rf_pv_friends)}</span><em><i></i></em><b>0 / ${invites}</b></div></div>`;
+// Проверки: ✓ — всё хорошо, ! — стоит посмотреть.
+const checks = [];
+if (adminGwPrizeSkin) checks.push(['ok', dict.admin_rf_chk_skin]);
+else if (stars) checks.push(['ok', dict.admin_rf_chk_stars.replace('{n}', stars)]);
+else checks.push(['warn', dict.admin_rf_chk_manual]);
+checks.push(['ok', dict.admin_rf_chk_free]);
+if (!value && !stars) checks.push(['warn', dict.admin_rf_chk_no_value]);
+if (hours > 0){
+const end = rfEndAt(hours);
+checks.push(end.hour < 9 ? ['warn', dict.admin_rf_chk_night.replace('{when}', end.text)] : ['ok', dict.admin_rf_ends.replace('{when}', end.text)]);
+}
+checks.push(document.getElementById('adminRfPost').checked ? ['ok', dict.admin_rf_chk_post] : ['warn', dict.admin_rf_chk_no_post]);
+if (document.getElementById('adminRfRequireSub').checked) checks.push(['ok', dict.admin_rf_chk_sub]);
+document.getElementById('adminRfChecks').innerHTML = checks.map(([k, t]) => `<div class="${k}"><i>${k === 'ok' ? '✓' : '!'}</i><span>${escapeHtml(t)}</span></div>`).join('');
+}
+
+function showRfStep(n){
+rfStep = n;
+document.querySelectorAll('#adminRfCreate [data-rf-step]').forEach(el => { el.hidden = Number(el.dataset.rfStep) !== n; });
+document.querySelectorAll('#adminRfSteps [data-rf-go]').forEach(b => {
+const k = Number(b.dataset.rfGo);
+b.classList.toggle('done', k < n);
+b.classList.toggle('on', k === n);
+const i = b.querySelector('i');
+if (i) i.textContent = k < n ? '✓' : String(k);
+});
+document.querySelectorAll('#adminRfSteps b').forEach((line, i) => line.classList.toggle('done', i + 1 < n));
+document.getElementById('adminRfBack').hidden = n === 1;
+document.getElementById('adminRfNext').hidden = n === 4;
+document.getElementById('adminGwStartBtn').hidden = n !== 4;
+document.getElementById('adminGwStatus').textContent = '';
+if (n === 3) renderRfEnd();
+if (n === 4) renderRfPreview();
+saveRfDraft();
+}
+
+// Вперёд — только через проверку шагов, которые пропускаем; назад — всегда.
+function goRfStep(n){
+for (let k = rfStep; k < n; k++){
+const err = rfCheckStep(k);
+if (err){
+if (k !== rfStep) showRfStep(k);
+document.getElementById('adminGwStatus').textContent = err;
+if (typeof dgShake === 'function') dgShake(document.getElementById('adminRfNext'));
+return;
+}
+}
+showRfStep(n);
+const sec = document.getElementById('adminGiveawaySection');
+if (sec && sec.getBoundingClientRect().top < 0) sec.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
+function saveRfDraft(){
+const values = {};
+RF_FIELDS.forEach(id => { const el = document.getElementById(id); values[id] = el.type === 'checkbox' ? el.checked : el.value; });
+const empty = !values.adminRfTitle && !values.adminRfValue && !values.adminRfStars && !values.adminRfDays && !values.adminRfHours;
+try {
+if (empty) localStorage.removeItem(RF_DRAFT_KEY);
+else localStorage.setItem(RF_DRAFT_KEY, JSON.stringify({ values, step: rfStep }));
+} catch (_) {}
+document.getElementById('adminRfDraft').hidden = empty;
+}
+
+function clearRfDraft(){
+try { localStorage.removeItem(RF_DRAFT_KEY); } catch (_) {}
+['adminRfDays', 'adminRfHours'].forEach(id => { document.getElementById(id).value = ''; });
+document.getElementById('adminRfDraft').hidden = true;
+setTimeout(() => showRfStep(1), 0);
+}
+
+(function initRfWizard(){
+let draft = null;
+try { draft = JSON.parse(localStorage.getItem(RF_DRAFT_KEY) || 'null'); } catch (_) {}
+if (draft && draft.values){
+RF_FIELDS.forEach(id => {
+const el = document.getElementById(id);
+if (!el || !(id in draft.values)) return;
+if (el.type === 'checkbox') el.checked = !!draft.values[id]; else el.value = draft.values[id];
+});
+}
+const box = document.getElementById('adminRfCreate');
+box.addEventListener('input', () => {
+saveRfDraft();
+if (rfStep === 3) renderRfEnd();
+if (rfStep < 4 && !rfCheckStep(rfStep)) document.getElementById('adminGwStatus').textContent = '';
+});
+box.addEventListener('change', () => { saveRfDraft(); if (rfStep === 4) renderRfPreview(); });
+document.getElementById('adminRfSteps').addEventListener('click', (e) => {
+const b = e.target.closest('[data-rf-go]');
+if (b) goRfStep(Number(b.dataset.rfGo));
+});
+document.getElementById('adminRfNext').addEventListener('click', () => goRfStep(rfStep + 1));
+document.getElementById('adminRfBack').addEventListener('click', () => showRfStep(Math.max(1, rfStep - 1)));
+showRfStep(1);
+})();
 
 // ---------------- Балансы ----------------
 
