@@ -1058,6 +1058,75 @@ try { localStorage.setItem('admGtCards', JSON.stringify(now)); } catch (_) {}
 }, true);
 })();
 
+// ---------------- «Настройки»: каждый блок сворачивается, итог — в заголовке ----------------
+// Заголовок блока становится кнопкой; свёрнутый блок показывает только итог.
+// Изменил поле — кнопка «Сохранить» этого блока подсвечивается до нажатия.
+const SETTINGS_CARDS = {
+adminTopupDetailsSection: ['💳', d => {
+const v = document.getElementById('adminCardNumber').value.trim();
+const digits = v.replace(/\D/g, '');
+return v ? (digits.length >= 4 ? '•• ' + digits.slice(-4) : v) : d.admin_sum_not_set;
+}],
+adminFeatureTogglesSection: ['🔀', d => {
+const on = id => document.getElementById(id).checked;
+return d.admin_sum_features
+.replace('{topup}', on('toggleTopupCard') ? '✅' : '⛔')
+.replace('{withdraw}', on('toggleWithdrawCard') ? '✅' : '⛔')
+.replace('{lot}', on('toggleDirectP2pPurchase') || on('toggleOcto') ? '✅' : '⛔');
+}],
+adminHumoSection: ['🏦', () => document.getElementById('adminHumoState').textContent.split('\n')[0]],
+adminPromoSection: ['🎉', () => document.getElementById('adminPromoStatus2').textContent],
+adminReferralSection: ['🤝', d => d.admin_sum_percent.replace('{p}', document.getElementById('adminReferralPercent').value || '0')],
+admin3dSection: ['🧊', d => d.admin_sum_test],
+};
+
+function updateSettingsSummaries(){
+const dict = I18N[currentLang] || I18N.ru;
+Object.entries(SETTINGS_CARDS).forEach(([id, [, sum]]) => {
+const el = document.querySelector('#' + id + ' .adm-sec-sum');
+if (el) el.textContent = sum(dict) || '';
+});
+}
+
+(function initSettingsCards(){
+let open = [];
+try { open = JSON.parse(localStorage.getItem('admSettingsCards') || '[]'); } catch (_) {}
+Object.entries(SETTINGS_CARDS).forEach(([id, [icon]]) => {
+const sec = document.getElementById(id);
+const title = sec && sec.querySelector(':scope > .profile-section-title');
+if (!title) return;
+const head = document.createElement('button');
+head.type = 'button';
+head.className = 'adm-sec-head';
+head.innerHTML = `<span class="adm-card-ico">${icon}</span><span class="adm-card-head"></span>`;
+const text = head.querySelector('.adm-card-head');
+title.replaceWith(head);
+text.appendChild(title);
+const sum = document.createElement('small');
+sum.className = 'adm-sec-sum';
+text.appendChild(sum);
+sec.classList.add('adm-collapsible');
+sec.classList.toggle('collapsed', !open.includes(id));
+head.setAttribute('aria-expanded', String(open.includes(id)));
+head.addEventListener('click', () => {
+const collapsed = sec.classList.toggle('collapsed');
+head.setAttribute('aria-expanded', String(!collapsed));
+const now = Object.keys(SETTINGS_CARDS).filter(k => { const el = document.getElementById(k); return el && !el.classList.contains('collapsed'); });
+try { localStorage.setItem('admSettingsCards', JSON.stringify(now)); } catch (_) {}
+});
+const saves = [...sec.querySelectorAll('button[data-i18n="btn_save"]')];
+const dirty = (e) => {
+if (e.target.closest('#adminHumoLogin')) return;
+saves.forEach(b => b.classList.add('adm-dirty'));
+updateSettingsSummaries();
+};
+sec.addEventListener('input', dirty);
+sec.addEventListener('change', dirty);
+saves.forEach(b => b.addEventListener('click', () => saves.forEach(x => x.classList.remove('adm-dirty'))));
+});
+updateSettingsSummaries();
+})();
+
 // ---------------- Промокоды на пополнения ----------------
 
 function gtpScopeText(p){
@@ -2003,6 +2072,7 @@ octoToggle.checked = data.octo_enabled !== false;
 octoToggle.disabled = !data.octo_configured;
 document.getElementById('adminOctoState').textContent = (I18N[currentLang] || I18N.ru)[
 !data.octo_configured ? 'admin_octo_no_keys' : (data.octo_test ? 'admin_octo_test' : 'admin_octo_live')];
+updateSettingsSummaries();
 })
 .catch(() => {});
 loadAdminFinanceSummary();
@@ -2644,6 +2714,7 @@ document.getElementById('adminHumoConnected').hidden = !s.connected;
 document.getElementById('adminHumoEnabled').checked = !!s.enabled;
 document.getElementById('adminHumoMax').value = s.max || '';
 document.getElementById('adminHumoLast4').value = s.card_last4 || '';
+updateSettingsSummaries();
 const list = document.getElementById('adminHumoCredits');
 list.innerHTML = '';
 (s.credits || []).forEach(c => {
