@@ -63,9 +63,9 @@ return [...document.querySelectorAll('.admin-group')].some(el => (el.dataset.vie
 }
 
 function applyChipVisibility(){
-document.querySelectorAll('#adminChips [data-admin-group]').forEach(chip => {
-chip.style.display = chipAllowed(chip.dataset.adminGroup) ? '' : 'none';
-});
+// Кнопки разделов сверху — только раздела текущей вкладки снизу (showTabChips).
+applyTabVisibility();
+showTabChips(currentAdminTab);
 }
 
 let currentAdminChip = 'overview';
@@ -78,19 +78,132 @@ el.style.display = (matchesView && sectionAllowed(el)) ? '' : 'none';
 });
 }
 
-document.getElementById('adminChips').addEventListener('click', (e) => {
-const chip = e.target.closest('[data-admin-group]');
-if (!chip) return;
-document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.remove('active'));
-chip.classList.add('active');
-applyAdminChipFilter(chip.dataset.adminGroup);
+function selectAdminChip(group){
+document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.toggle('active', c.dataset.adminGroup === group));
+applyAdminChipFilter(group);
 loadAdminCounts();
-if (chip.dataset.adminGroup === 'support') loadAdminSupport();
-if (chip.dataset.adminGroup === 'overview' && isAdmin){
+if (group === 'support') loadAdminSupport();
+if (group === 'overview' && isAdmin){
 startAdminStatsLive();
 } else {
 stopAdminStatsLive();
 }
+document.dispatchEvent(new CustomEvent('adminchip', { detail: group }));
+}
+
+document.getElementById('adminChips').addEventListener('click', (e) => {
+const chip = e.target.closest('[data-admin-group]');
+if (!chip) return;
+selectAdminChip(chip.dataset.adminGroup);
+});
+
+// ---------------- Новая админка: разделы снизу, «Ждут тебя», поиск ----------------
+// Вкладка снизу (data-admin-tab) собирает несколько прежних разделов (кнопок сверху):
+// Сегодня — обзор; Очередь — заявки, сделки, поддержка; Деньги — финансы;
+// Каталог — витрина и донат; Люди — клиенты и команда; Ещё — настройки и рилс.
+
+let currentAdminTab = 'today';
+
+function chipsOfTab(tab){
+return [...document.querySelectorAll('#adminChips [data-admin-tab="' + tab + '"]')];
+}
+
+function tabOfGroup(group){
+const chip = document.querySelector('#adminChips [data-admin-group="' + group + '"]');
+return chip ? chip.dataset.adminTab : null;
+}
+
+function tabAllowed(tab){
+return chipsOfTab(tab).some(c => chipAllowed(c.dataset.adminGroup));
+}
+
+function applyTabVisibility(){
+document.querySelectorAll('#adminNav [data-admin-tab]').forEach(b => { b.hidden = !tabAllowed(b.dataset.adminTab); });
+}
+
+function showTabChips(tab){
+let visible = 0;
+document.querySelectorAll('#adminChips [data-admin-group]').forEach(chip => {
+const on = chip.dataset.adminTab === tab && chipAllowed(chip.dataset.adminGroup);
+chip.style.display = on ? '' : 'none';
+if (on) visible++;
+});
+// Один раздел во вкладке — кнопки сверху не нужны.
+document.getElementById('adminChips').hidden = visible < 2;
+}
+
+function selectAdminTab(tab, group){
+if (!tabAllowed(tab)) return;
+currentAdminTab = tab;
+document.querySelectorAll('#adminNav [data-admin-tab]').forEach(b => b.classList.toggle('active', b.dataset.adminTab === tab));
+showTabChips(tab);
+const first = chipsOfTab(tab).find(c => chipAllowed(c.dataset.adminGroup));
+const target = group && tabOfGroup(group) === tab && chipAllowed(group) ? group : (first && first.dataset.adminGroup);
+if (target) selectAdminChip(target);
+}
+
+document.getElementById('adminNav').addEventListener('click', (e) => {
+const btn = e.target.closest('[data-admin-tab]');
+if (!btn) return;
+selectAdminTab(btn.dataset.adminTab);
+window.scrollTo({ top: 0 });
+});
+
+// «Ждут тебя»: что требует действия — из /api/admin/pending_counts.
+// [вкладка, раздел, блок для прокрутки, иконка, ключ текста]
+const ADMIN_TASKS = {
+withdrawals: ['queue', 'requests', 'adminWithdrawalsSection', '💸', 'admin_task_withdrawals'],
+p2p: ['queue', 'requests', 'adminP2pSection', '🧾', 'admin_task_p2p'],
+topups: ['queue', 'requests', 'adminTopupsSection', '💳', 'admin_task_topups'],
+disputes: ['queue', 'deals', 'adminDisputesSection', '⚖️', 'admin_task_disputes'],
+kyc: ['queue', 'requests', 'adminKycSection', '🪪', 'admin_task_kyc'],
+card: ['catalog', 'donat', 'adminGameTopupSection', '🧾', 'admin_task_donat_card'],
+stuck: ['catalog', 'donat', 'adminGameTopupSection', '⚡', 'admin_task_donat_stuck'],
+fraud: ['people', 'clients', 'adminFraudSection', '🚩', 'admin_task_fraud'],
+};
+
+function renderAdminToday(data){
+const box = document.getElementById('adminTodayList');
+if (!box) return;
+const dict = I18N[currentLang] || I18N.ru;
+const flat = {};
+Object.values(data || {}).forEach(group => Object.entries(group || {}).forEach(([k, v]) => { flat[k] = Number(v) || 0; }));
+const rows = Object.entries(ADMIN_TASKS).filter(([k]) => flat[k] > 0);
+if (!rows.length){
+box.innerHTML = `<div class="admin-today-empty">✅ ${escapeHtml(dict.admin_today_empty)}</div>`;
+return;
+}
+box.innerHTML = rows.map(([k, [tab, group, section, icon, label]]) => `<button type="button" class="admin-task" data-task-tab="${tab}" data-task-group="${group}" data-task-section="${section}">
+<span class="admin-task-ico">${icon}</span><span class="admin-task-name">${escapeHtml(dict[label] || k)}</span><span class="admin-task-count">${flat[k] > 99 ? '99+' : flat[k]}</span></button>`).join('');
+}
+
+document.getElementById('adminTodayList').addEventListener('click', (e) => {
+const task = e.target.closest('[data-task-tab]');
+if (!task) return;
+selectAdminTab(task.dataset.taskTab, task.dataset.taskGroup);
+setTimeout(() => {
+const sec = document.getElementById(task.dataset.taskSection);
+if (sec && sec.style.display !== 'none') sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}, 60);
+});
+
+// Поиск человека: ID — история клиента, иначе — поиск по продавцам и балансам.
+document.getElementById('adminSearchForm').addEventListener('submit', (e) => {
+e.preventDefault();
+const q = document.getElementById('adminSearchInput').value.trim().replace(/^@/, '');
+if (!q || !tabAllowed('people')) return;
+selectAdminTab('people', 'clients');
+if (/^\d{3,}$/.test(q)){
+document.getElementById('adminClientHistoryId').value = q;
+document.getElementById('adminClientHistoryBtn').click();
+setTimeout(() => document.getElementById('adminClientsSection').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+} else {
+const input = document.getElementById('adminSellersSearch');
+input.value = q;
+input.dispatchEvent(new Event('input'));
+setTimeout(() => document.getElementById('adminSellersSection').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+document.getElementById('adminSearchInput').blur();
 });
 
 // ---------------- Сеты оружия (админка) ----------------
@@ -263,13 +376,21 @@ if (auctionEl) auctionEl.innerHTML = renderHistoryList(auctionItems);
 function loadAdminPanel(){
 applyChipVisibility();
 
-if (!chipAllowed(currentAdminChip)){
-const firstAllowed = document.querySelector('#adminChips [data-admin-group]:not([style*="display: none"])');
-if (firstAllowed){
-document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.remove('active'));
-firstAllowed.classList.add('active');
-currentAdminChip = firstAllowed.dataset.adminGroup;
+// Вкладка снизу — та, где текущий раздел (прямые ссылки ставят currentAdminChip);
+// нет доступа — первая доступная.
+let tab = chipAllowed(currentAdminChip) ? tabOfGroup(currentAdminChip) : null;
+if (!tab || !tabAllowed(tab)){
+const firstTab = [...document.querySelectorAll('#adminNav [data-admin-tab]')].find(b => tabAllowed(b.dataset.adminTab));
+tab = firstTab ? firstTab.dataset.adminTab : 'today';
 }
+currentAdminTab = tab;
+document.querySelectorAll('#adminNav [data-admin-tab]').forEach(b => b.classList.toggle('active', b.dataset.adminTab === tab));
+showTabChips(tab);
+const startGroup = chipAllowed(currentAdminChip) && tabOfGroup(currentAdminChip) === tab ? currentAdminChip
+: ((chipsOfTab(tab).find(c => chipAllowed(c.dataset.adminGroup)) || {}).dataset || {}).adminGroup;
+if (startGroup){
+currentAdminChip = startGroup;
+document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.toggle('active', c.dataset.adminGroup === startGroup));
 }
 
 applyAdminChipFilter(currentAdminChip);
@@ -1621,6 +1742,10 @@ const total = Object.values(group).reduce((a, b) => a + (Number(b) || 0), 0);
 badge.textContent = total > 99 ? '99+' : String(total);
 badge.hidden = !total;
 });
+const queue = ['requests', 'deals'].reduce((sum, g) => sum + Object.values(data[g] || {}).reduce((a, b) => a + (Number(b) || 0), 0), 0);
+const navBadge = document.getElementById('adminNavQueueBadge');
+if (navBadge){ navBadge.textContent = queue > 99 ? '99+' : String(queue); navBadge.hidden = !queue; }
+renderAdminToday(data);
 })
 .catch(() => {});
 }
@@ -2400,10 +2525,8 @@ btn.disabled = !(reelsOptions && reelsOptions.configured);
 });
 });
 
-document.getElementById('adminChips').addEventListener('click', (e) => {
-const chip = e.target.closest('[data-admin-group]');
-if (!chip) return;
-if (chip.dataset.adminGroup === 'reels') loadAdminReels();
+document.addEventListener('adminchip', (e) => {
+if (e.detail === 'reels') loadAdminReels();
 else { stopReelsPreview(); clearTimeout(reelsPollTimer); }
 });
 
