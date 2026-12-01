@@ -6378,3 +6378,47 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-ov-feed .m{ color:#4ADE80; font-weight:800; white-space:nowrap; }
 .adm-ov-feed .t{ color:var(--muted); font-size:10.5px; white-space:nowrap; min-width:44px; text-align:right; }
 .adm-ov-empty{ color:var(--muted); justify-content:center; }
+
+/* ---- Админка: новый розыгрыш в 4 шага (app-admin.js: showRfStep) ---- */
+.rf-top{ display:flex; align-items:center; justify-content:space-between; margin:4px 0 10px; }
+.rf-new{ font-size:15px; font-weight:800; color:var(--text); }
+.rf-draft{ font-size:11px; color:#4ADE80; }
+.rf-steps{ display:flex; align-items:flex-start; margin-bottom:14px; }
+.rf-steps button{ display:flex; flex-direction:column; align-items:center; gap:4px; width:62px; flex:0 0 auto; padding:0; border:0; background:none; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
+.rf-steps i{ width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:12px; font-weight:800; background:var(--surface); border:1px solid var(--red-dim); transition:background var(--m-t2) var(--m-ease), box-shadow var(--m-t2); }
+.rf-steps button.done i{ background:linear-gradient(135deg,#7B2CFF,#A855F7); border-color:transparent; color:#fff; }
+.rf-steps button.on{ color:var(--text); font-weight:700; }
+.rf-steps button.on i{ border:2px solid #E879F9; background:rgba(123,44,255,.35); color:#fff; box-shadow:0 0 14px rgba(232,121,249,.55); }
+.rf-steps b{ flex:1; height:2px; margin-top:14px; background:var(--red-dim); transition:background var(--m-t2); }
+.rf-steps b.done{ background:linear-gradient(90deg,#7B2CFF,#A855F7); }
+.rf-step:not([hidden]){ animation:dgInUp var(--m-t2) var(--m-ease); }
+.rf-end{ margin-top:6px; font-size:12.5px; font-weight:600; color:var(--text); }
+.rf-nav{ display:flex; gap:8px; margin-top:14px; }
+.rf-nav .steam-link-btn{ margin:0; }
+.rf-nav #adminRfBack{ flex:0 0 110px; }
+.rf-nav .rf-next, .rf-nav .rf-start{ flex:1; background:var(--cta-gradient); color:#fff; border-color:transparent; box-shadow:0 8px 22px rgba(196,22,159,.3); }
+.rf-nav [hidden]{ display:none !important; }
+.rf-preview{ border-radius:18px; overflow:hidden; border:1px solid rgba(168,85,247,.6); background:var(--surface); box-shadow:0 10px 30px rgba(123,44,255,.25); }
+.rf-pv-top{ position:relative; height:150px; display:grid; place-items:center; overflow:hidden; background:radial-gradient(80% 90% at 50% 60%, #5b1fa8, #1a0f2c); }
+.rf-pv-img{ max-width:72%; max-height:130px; object-fit:contain; filter:drop-shadow(0 10px 14px rgba(0,0,0,.55)); position:relative; }
+.rf-pv-star{ font-size:52px; text-align:center; line-height:1; filter:drop-shadow(0 0 18px rgba(251,191,36,.6)); }
+.rf-pv-star b{ display:block; font-size:18px; color:#fff; margin-top:4px; }
+.rf-pv-shady{ position:absolute; right:-4px; bottom:-6px; width:74px; height:74px; filter:drop-shadow(0 0 14px rgba(232,121,249,.7)); }
+.rf-pv-lab{ position:absolute; left:10px; top:10px; font-size:10px; font-weight:900; letter-spacing:.12em; padding:4px 8px; border-radius:7px; background:linear-gradient(135deg,#E879F9,#A855F7); color:#fff; }
+.rf-pv-val{ position:absolute; right:10px; top:10px; font-size:10.5px; font-weight:800; padding:4px 7px; border-radius:7px; background:rgba(0,0,0,.5); color:#fff; }
+.rf-cf{ position:absolute; width:6px; height:10px; border-radius:2px; transform:rotate(25deg); }
+.rf-pv-body{ padding:10px 12px 12px; }
+.rf-pv-title{ display:block; font-size:15px; color:var(--text); }
+.rf-pv-meta{ font-size:11.5px; color:var(--muted); margin:3px 0 9px; }
+.rf-pv-cd{ display:flex; gap:6px; margin-bottom:9px; }
+.rf-pv-cd div{ flex:1; text-align:center; padding:5px 0; border-radius:10px; background:rgba(168,85,247,.1); border:1px solid var(--red-dim); }
+.rf-pv-cd b{ display:block; font-size:16px; color:var(--text); }
+.rf-pv-cd small{ font-size:9px; color:var(--muted); text-transform:uppercase; }
+.rf-pv-inv{ display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--text); }
+.rf-pv-inv em{ flex:1; height:7px; border-radius:4px; background:rgba(168,85,247,.12); overflow:hidden; }
+.rf-pv-inv em i{ display:block; width:6%; height:100%; background:linear-gradient(90deg,#A855F7,#E879F9); }
+.rf-checks{ margin-top:12px; }
+.rf-checks div{ display:flex; align-items:center; gap:9px; margin:7px 0; font-size:12.5px; color:var(--text); }
+.rf-checks i{ width:18px; height:18px; flex:0 0 auto; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:10px; font-weight:900; background:rgba(74,222,128,.18); color:#4ADE80; }
+.rf-checks .warn i{ background:rgba(251,191,36,.18); color:#FBBF24; }
+html.dg-calm .rf-step{ animation:none !important; }
