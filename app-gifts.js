@@ -71,23 +71,6 @@ gfAnim.addEventListener('DOMLoaded', () => hero.classList.add('is-anim'));
 
 function gfAnimUrl(item){ return item.name ? `https://nft.fragment.com/gift/${String(item.name).toLowerCase()}.lottie.json` : null; }
 
-// ---------- цена рынка (Fragment) ----------
-
-function gfTon(v){ return (Math.round(Number(v) * 10) / 10).toLocaleString('ru-RU'); }
-
-function gfDiscount(item){
-if (!item.market_uzs || !item.price_uzs || item.price_uzs >= item.market_uzs) return 0;
-return Math.round((1 - item.price_uzs / item.market_uzs) * 100);
-}
-
-function gfMarketLine(item){
-const d = gfDict();
-if (!item.market_uzs) return '';
-const base = d.gf_market_line.replace('{ton}', gfTon(item.market_ton)).replace('{sum}', item.market_uzs ? formatCoins(item.market_uzs) : '—');
-const off = gfDiscount(item);
-return `<div class="gf-market">${escapeHtml(base)}${off >= 1 ? ` <b>${escapeHtml(d.gf_cheaper.replace('{pct}', off))}</b>` : ''}</div>`;
-}
-
 function gfRarityScore(item){
 // Чем меньше доля, тем реже: суммируем «редкость» трёх признаков.
 return [item.model_rarity, item.symbol_rarity, item.backdrop_rarity].reduce((s, r) => s + (r ? 1000 / r : 0), 0);
@@ -103,7 +86,6 @@ return `<button type="button" class="gf-card${promoCls}" data-gf-id="${item.id}"
 <span class="gf-card-name">${escapeHtml(item.title)}</span>
 <span class="gf-card-model">${escapeHtml(item.model || '')} <b>${gfPct(item.model_rarity)}</b></span>
 <span class="gf-card-price">${item.price_uzs ? escapeHtml(formatCoins(item.price_uzs)) : escapeHtml(d.gf_no_price)}</span>
-${gfDiscount(item) >= 1 ? `<span class="gf-card-off">${escapeHtml(d.gf_cheaper.replace('{pct}', gfDiscount(item)))}</span>` : ''}
 </span>
 </button>`;
 }
@@ -302,7 +284,6 @@ ${listed ? `<div class="gf-detail-note">${escapeHtml(d.gf_on_sale.replace('{pric
 <input type="text" inputmode="numeric" class="gf-price-input" id="gfSellPrice" placeholder="${escapeHtml(d.gf_price_ph)}" value="${listed ? l.price_uzs : ''}">
 </div>
 <div class="gf-mine-hint" id="gfSellHint"></div>
-<div id="gfSellMarket"></div>
 ${after ? `<div class="gf-detail-note">${escapeHtml(after)}</div>` : `<div class="gf-detail-note">${escapeHtml(d.gf_sell_note)}</div>`}
 <button type="button" class="welcome-btn primary u-w100" id="gfSellBtn"${after ? ' disabled' : ''}>${escapeHtml(listed ? d.gf_btn_change : d.gf_btn_sell)}</button>
 ${listed ? `<button type="button" class="gf-link-btn" id="gfSellCancel">${escapeHtml(d.gf_btn_unlist)}</button>` : ''}
@@ -317,20 +298,6 @@ hint.textContent = price ? d.gf_you_get.replace('{sum}', formatCoins(Math.max(0,
 };
 input.addEventListener('input', updHint);
 updHint();
-// Подсказка цены: цена рынка в сумах и быстрые кнопки «рынок −5% / −10%».
-const showMarket = (m) => {
-const box = document.getElementById('gfSellMarket');
-if (!box || !m || !m.uzs) return;
-const line = d.gf_market_line.replace('{ton}', gfTon(m.ton)).replace('{sum}', m.uzs ? formatCoins(m.uzs) : '—');
-box.innerHTML = `<div class="gf-market">${escapeHtml(line)}</div>` + (m.uzs ? `<div class="gf-quick">${[0, 5, 10].map(p => {
-const v = Math.max(10000, Math.round(m.uzs * (1 - p / 100) / 1000) * 1000);
-return `<button type="button" data-gf-quick="${v}">${escapeHtml(p ? d.gf_market_minus.replace('{pct}', p) : d.gf_market_eq)}</button>`;
-}).join('')}</div>` : '');
-box.querySelectorAll('[data-gf-quick]').forEach(b => b.onclick = () => { input.value = b.dataset.gfQuick; updHint(); });
-};
-if (item.market_ton) showMarket({ ton: item.market_ton, uzs: item.market_uzs });
-else fetch(API_BASE + '/api/gifts/market?name=' + encodeURIComponent(item.name) + '&model=' + encodeURIComponent(item.model || ''))
-.then(r => r.json()).then(m => { item.market_ton = m.ton; item.market_uzs = m.uzs; showMarket(m); }).catch(() => {});
 document.getElementById('gfSellBtn').onclick = () => {
 const btn = document.getElementById('gfSellBtn');
 const status = document.getElementById('gfSellStatus');
@@ -594,7 +561,6 @@ document.getElementById('gfDetail').innerHTML = `
 <div class="gf-detail-name">${escapeHtml(item.title)}</div>
 <div class="gf-traits">${traits.map(([k, v, r]) => `<div class="gf-trait"><span>${escapeHtml(k)}</span><b>${escapeHtml(v || '—')}</b><i>${gfPct(r)}</i></div>`).join('')}</div>
 <div class="gf-detail-price">${escapeHtml(formatCoins(item.price_uzs))}</div>
-${gfMarketLine(item)}
 <div class="gf-detail-note">${escapeHtml(item.p2p ? d.gf_buy_note_p2p : (gfInfo.manual ? d.gf_buy_note_manual : d.gf_buy_note))}</div>
 <button type="button" class="welcome-btn primary u-w100" id="gfBuyBtn" data-tg-start="gift_${Number(item.id)}">${escapeHtml(d.gf_btn_buy.replace('{price}', formatCoins(item.price_uzs)))}</button>
 <div class="edit-status" id="gfBuyStatus"></div>`;
