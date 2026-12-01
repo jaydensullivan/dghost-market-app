@@ -657,12 +657,18 @@ const query = (document.getElementById('skinSearch') || {}).value || '';
 const seek = query.trim().length >= 3 && lastSkins.length
 ? `<button type="button" class="skins-empty-seek" data-seek-query="${escapeHtml(query.trim())}">${escapeHtml(dict.shop_empty_seek)}</button>`
 : '';
+skinsList._html = '';
 skinsList.innerHTML = `<div class="skins-empty">${!lastSkins.length ? dict.shop_empty_all
 : currentShopTab === 'discounts' ? dict.shop_empty_discounts : dict.shop_empty_filtered}${seek}</div>`;
 return;
 }
 
-skinsList.innerHTML = filtered.map(skinCardHtml).join('');
+// Тот же набор карточек (пришёл свежий ответ сервера без изменений) — не
+// перерисовываем: иначе картинки мигали бы сразу после входа в «Скины».
+const html = filtered.map(skinCardHtml).join('');
+if (skinsList._html === html) return;
+skinsList._html = html;
+skinsList.innerHTML = html;
 }
 
 function renderSkins(list){
@@ -748,6 +754,7 @@ return;
 const dict = I18N[currentLang] || I18N.ru;
 if (typeof haptic === 'function') haptic('error');
 renderErrorState(skinsList, dict.catalog_load_failed, () => {
+skinsList._html = '';
 skinsList.innerHTML = skeletonCardsHtml(6, 'lot');
 loadSkins();
 });
