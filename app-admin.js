@@ -933,6 +933,8 @@ const profit = d.configured ? '\n' + dict.admin_gt_profit
 const stateEl = document.getElementById('adminGtState');
 stateEl.style.whiteSpace = 'pre-line';
 stateEl.textContent = state + profit;
+document.getElementById('adminGtSaveBar').classList.remove('dirty');
+updateGtSummaries();
 })
 .catch(() => {});
 }
@@ -965,11 +967,54 @@ slugs: gtAdminMarkups.slugs || {},
 adminApiFetch('/api/admin/game_topup/settings', { method: 'POST', body: body })
 .then(() => {
 status.textContent = dict.admin_gt_saved;
+document.getElementById('adminGtSaveBar').classList.remove('dirty');
 loadAdminGameTopup();
 if (typeof loadTopupCatalog === 'function') loadTopupCatalog();
 })
 .catch(err => { status.textContent = err.message; });
 });
+
+// ---------------- «Донат»: карточки с итогом в заголовке и «Сохранить» снизу ----------------
+
+function updateGtSummaries(){
+const dict = I18N[currentLang] || I18N.ru;
+const val = id => document.getElementById(id);
+const optText = id => { const el = val(id); return el && el.selectedOptions[0] ? el.selectedOptions[0].textContent.trim() : ''; };
+const set = (key, text) => { const el = val('adminGtSum_' + key); if (el) el.textContent = text; };
+set('providers', dict.admin_sum_providers.replace('{tg}', optText('adminGtTgProvider')).replace('{catalog}', optText('adminGtCatalog')));
+const live = document.querySelectorAll('[data-gt-fazer-live]');
+set('sell', !val('adminGtEnabled').checked ? dict.admin_sum_off : dict.admin_sum_sell
+.replace('{live}', document.querySelectorAll('[data-gt-fazer-live]:checked').length).replace('{total}', live.length)
+.replace('{types}', document.querySelectorAll('[data-gt-admin-type]:checked').length));
+set('prices', dict.admin_sum_prices.replace('{m}', val('adminGtMarkup').value || '0').replace('{rate}', optText('adminGtRateMode')));
+set('stars', val('adminStarsEnabled').checked ? dict.admin_sum_stars.replace('{rate}', val('adminStarsRate').value || '—') : dict.admin_sum_off);
+set('programs', dict.admin_sum_programs.replace('{n}', [val('adminActivityRewardsOn'), val('adminStarRefOn')].filter(i => i.checked).length).replace('{total}', 2));
+}
+
+// Изменил поле — внизу «Есть несохранённые изменения». Фото пакетов и поле
+// «своя наценка» до нажатия «+» сохраняются отдельно (data-nodirty).
+(function initGtCards(){
+const section = document.getElementById('adminGameTopupSection');
+const bar = document.getElementById('adminGtSaveBar');
+const markDirty = (e) => {
+if (e.target.closest('[data-nodirty]')) return;
+bar.classList.add('dirty');
+updateGtSummaries();
+};
+section.addEventListener('input', markDirty);
+section.addEventListener('change', markDirty);
+section.addEventListener('click', (e) => {
+if (e.target.closest('#adminGtSlugAdd, [data-gt-slug-del]')) bar.classList.add('dirty');
+});
+// Какие карточки открыты — запоминаем на этом устройстве.
+let open = [];
+try { open = JSON.parse(localStorage.getItem('admGtCards') || '[]'); } catch (_) {}
+section.querySelectorAll('details.adm-card').forEach(d => { d.open = open.includes(d.dataset.card); });
+section.addEventListener('toggle', () => {
+const now = [...section.querySelectorAll('details.adm-card[open]')].map(d => d.dataset.card);
+try { localStorage.setItem('admGtCards', JSON.stringify(now)); } catch (_) {}
+}, true);
+})();
 
 // ---------------- Промокоды на пополнения ----------------
 

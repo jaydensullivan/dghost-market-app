@@ -16,7 +16,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=178">
+<link rel="stylesheet" href="app.css?v=179">
 <link rel="stylesheet" href="app-desktop.css?v=4" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -964,11 +964,13 @@
 <a class="support-tg-link" href="https://t.me/dghostmarketsupportbot" target="_blank" rel="noopener" data-i18n="support_tg_link">или в Telegram: @dghostmarketsupportbot</a>
 </div>
 
-<div class="screen-profile" id="screenAdmin" style="display:none; padding:76px 16px 100px;">
+<div class="screen-profile" id="screenAdmin" style="display:none; padding:0 16px 100px;">
 
-<button type="button" class="back-btn u-mb12" id="adminBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
-
-<div class="profile-section-title" style="font-size:16px; margin-bottom:14px;" data-i18n="admin_title">Панель администратора</div>
+<!-- Шапка админки прилипает к верху; значки шапки мини-аппа на этом экране скрыты (app.css). -->
+<div class="admin-topbar">
+<button type="button" class="back-btn" id="adminBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
+<div class="admin-topbar-title" data-i18n="admin_title">Панель администратора</div>
+</div>
 
 <!-- Новая админка: поиск человека + разделы в меню снизу (app-admin.js: ADMIN_TABS). -->
 <form class="admin-search" id="adminSearchForm" autocomplete="off">
@@ -1462,9 +1464,46 @@
 <div class="profile-section admin-group" id="adminGameTopupSection" data-group="settings" style="margin-top:10px; display:none;" data-view="donat">
 <div class="profile-section-title" data-i18n="admin_gt_title">⚡ Донат: игры, Steam, Telegram (Arcadezy)</div>
 <div class="shop-hint u-mb10" id="adminGtState"></div>
+<!-- Карточки сворачиваются (итог — в заголовке, app-admin.js: updateGtSummaries); «Сохранить» прилипает к низу. -->
+<details class="adm-card" data-card="providers">
+<summary><span class="adm-card-ico">🔌</span><span class="adm-card-head"><b data-i18n="admin_card_providers">Поставщики</b><small id="adminGtSum_providers"></small></span></summary>
+<div class="adm-card-body">
+<div class="gt-adm-grid u-mt8">
+<label class="gt-adm-cell"><span data-i18n="admin_gt_tg_provider">Telegram Stars и Premium</span><select id="adminGtTgProvider">
+<option value="fazer">FazerCards</option>
+<option value="arcadezy">Arcadezy</option></select></label>
+<label class="gt-adm-cell"><span data-i18n="admin_fazer_low_balance">Написать мне, когда на FazerCards меньше, $</span><input id="adminFazerLowBalance" type="number" min="0" step="1"></label>
+</div>
+<div class="shop-hint" id="adminFazerState"></div>
+<div class="edit-field u-mt8">
+<label for="adminGtLowBalance" data-i18n="admin_gt_low_balance">Написать мне, когда на Arcadezy меньше, $ (0 — не писать)</label>
+<input id="adminGtLowBalance" type="number" min="0" step="1">
+</div>
+<div class="gt-adm-grid u-mt8">
+<label class="gt-adm-cell"><span data-i18n="admin_gt_catalog">Что показывать в мини-аппе</span><select id="adminGtCatalog">
+<option value="fazer" data-i18n="admin_gt_catalog_fazer">Только FazerCards</option>
+<option value="arcadezy" data-i18n="admin_gt_catalog_arcadezy">Весь каталог Arcadezy</option></select></label>
+</div>
+<div class="gt-adm-grid u-mt8">
+<label class="gt-adm-cell"><span data-i18n="admin_fazer_steam_fee">Комиссия FazerCards за Steam, %</span><input id="adminFazerSteamFee" type="number" min="0" max="50" step="0.1"></label>
+</div>
+</div>
+</details>
+<details class="adm-card" data-card="sell">
+<summary><span class="adm-card-ico">🧺</span><span class="adm-card-head"><b data-i18n="admin_card_sell">Что продаём</b><small id="adminGtSum_sell"></small></span></summary>
+<div class="adm-card-body">
 <div class="admin-perm-chips">
 <label class="admin-perm-chip"><input type="checkbox" id="adminGtEnabled"> <span data-i18n="admin_gt_enabled">Раздел включён</span></label>
 </div>
+<div style="font-size:12px; color:var(--muted); margin:8px 0 4px;" data-i18n="admin_gt_fazer_live">Включённые продукты FazerCards</div>
+<div class="admin-perm-chips" id="adminGtFazerLive"></div>
+<div style="font-size:12px; color:var(--muted); margin:6px 0 4px;" data-i18n="admin_gt_types">Что показывать</div>
+<div class="admin-perm-chips" id="adminGtTypes"></div>
+</div>
+</details>
+<details class="adm-card" data-card="prices">
+<summary><span class="adm-card-ico">💲</span><span class="adm-card-head"><b data-i18n="admin_card_prices">Цены и наценка</b><small id="adminGtSum_prices"></small></span></summary>
+<div class="adm-card-body">
 <div class="edit-field u-mt8">
 <label for="adminGtMarkup" data-i18n="admin_gt_markup">Наценка, %</label>
 <input id="adminGtMarkup" type="number" min="0" max="100" step="0.5">
@@ -1478,62 +1517,54 @@
 <label class="gt-adm-cell" id="adminGtRateCell" hidden><span data-i18n="admin_gt_rate_manual">Свой курс, сум за 1 USDT</span><input id="adminGtRate" type="number" min="1000" step="10"></label>
 </div>
 <div class="shop-hint" id="adminGtRateNow"></div>
-<div class="edit-field u-mt8">
-<label for="adminStarsRate" data-i18n="admin_stars_rate">Пополнение баланса Stars: сум за 1 ⭐</label>
-<div class="gt-adm-grid"><label class="admin-perm-chip"><input type="checkbox" id="adminStarsEnabled"> <span data-i18n="admin_stars_enabled">Включено</span></label><input id="adminStarsRate" type="number" min="1" max="10000" step="1"></div>
-<div class="shop-hint" id="adminStarsState"></div>
-</div>
-<div class="edit-field u-mt8">
-<label for="adminGtLowBalance" data-i18n="admin_gt_low_balance">Написать мне, когда на Arcadezy меньше, $ (0 — не писать)</label>
-<input id="adminGtLowBalance" type="number" min="0" step="1">
-</div>
-<!-- Кто исполняет Telegram Stars и Premium: FazerCards (FAZER_API_KEY) или Arcadezy. -->
-<div class="gt-adm-grid u-mt8">
-<label class="gt-adm-cell"><span data-i18n="admin_gt_tg_provider">Telegram Stars и Premium</span><select id="adminGtTgProvider">
-<option value="fazer">FazerCards</option>
-<option value="arcadezy">Arcadezy</option></select></label>
-<label class="gt-adm-cell"><span data-i18n="admin_fazer_low_balance">Написать мне, когда на FazerCards меньше, $</span><input id="adminFazerLowBalance" type="number" min="0" step="1"></label>
-</div>
-<div class="shop-hint" id="adminFazerState"></div>
-<!-- Программы: выключили — пропадают выдача и все упоминания (HOME, чат, профиль). -->
-<div style="font-size:12px; color:var(--muted); margin:10px 0 4px;" data-i18n="admin_programs">Программы</div>
-<div class="admin-perm-chips">
-<label class="admin-perm-chip"><input type="checkbox" id="adminActivityRewardsOn"> <span data-i18n="admin_prog_activity">🏆 Награды недели (топ-3 чата)</span></label>
-<label class="admin-perm-chip"><input type="checkbox" id="adminStarRefOn"> <span data-i18n="admin_prog_starref">⭐ Stars за друзей</span></label>
-</div>
-<!-- Витрина: только продукты FazerCards (по одному) или весь каталог Arcadezy. -->
-<div class="gt-adm-grid u-mt8">
-<label class="gt-adm-cell"><span data-i18n="admin_gt_catalog">Что показывать в мини-аппе</span><select id="adminGtCatalog">
-<option value="fazer" data-i18n="admin_gt_catalog_fazer">Только FazerCards</option>
-<option value="arcadezy" data-i18n="admin_gt_catalog_arcadezy">Весь каталог Arcadezy</option></select></label>
-</div>
-<div style="font-size:12px; color:var(--muted); margin:8px 0 4px;" data-i18n="admin_gt_fazer_live">Включённые продукты FazerCards</div>
-<div class="admin-perm-chips" id="adminGtFazerLive"></div>
-<div class="gt-adm-grid u-mt8">
-<label class="gt-adm-cell"><span data-i18n="admin_fazer_steam_fee">Комиссия FazerCards за Steam, %</span><input id="adminFazerSteamFee" type="number" min="0" max="50" step="0.1"></label>
-</div>
 <div style="font-size:12px; color:var(--muted); margin:6px 0 4px;" data-i18n="admin_gt_type_markups">Наценка по разделам, % (пусто — общая)</div>
 <div class="gt-adm-grid" id="adminGtTypeMarkups"></div>
 <div style="font-size:12px; color:var(--muted); margin:10px 0 4px;" data-i18n="admin_gt_slug_markups">Своя наценка для игры</div>
 <div id="adminGtSlugMarkups"></div>
-<div class="gt-adm-add">
+<div class="gt-adm-add" data-nodirty>
 <div class="gt-adm-pick"><input id="adminGtSlugPick" placeholder="Игра" data-i18n-placeholder="admin_gt_pick_game" autocomplete="off" autocorrect="off" spellcheck="false">
 <div class="gt-adm-results" id="adminGtSlugResults" hidden></div></div>
 <input id="adminGtSlugValue" type="number" min="0" max="100" step="0.5" placeholder="%">
 <button type="button" class="steam-link-btn secondary" id="adminGtSlugAdd">+</button>
 </div>
-<!-- Свои фото пакетов: одно фото — на все регионы игры (маркет-бот topup_pack_photos). -->
-<div style="font-size:12px; color:var(--muted); margin:12px 0 4px;" data-i18n="admin_pp_title">📸 Фото пакетов (одно на все регионы игры)</div>
+<div style="font-size:12px; color:var(--muted); margin:10px 0 4px;" data-i18n="admin_gt_preview">Как будут выглядеть цены (до сохранения)</div>
+<div class="gt-preview" id="adminGtPreview"></div>
+</div>
+</details>
+<details class="adm-card" data-card="stars">
+<summary><span class="adm-card-ico">⭐</span><span class="adm-card-head"><b data-i18n="admin_card_stars">Пополнение баланса Stars</b><small id="adminGtSum_stars"></small></span></summary>
+<div class="adm-card-body">
+<div class="edit-field u-mt8">
+<label for="adminStarsRate" data-i18n="admin_stars_rate">Пополнение баланса Stars: сум за 1 ⭐</label>
+<div class="gt-adm-grid"><label class="admin-perm-chip"><input type="checkbox" id="adminStarsEnabled"> <span data-i18n="admin_stars_enabled">Включено</span></label><input id="adminStarsRate" type="number" min="1" max="10000" step="1"></div>
+<div class="shop-hint" id="adminStarsState"></div>
+</div>
+</div>
+</details>
+<details class="adm-card" data-card="programs">
+<summary><span class="adm-card-ico">🎁</span><span class="adm-card-head"><b data-i18n="admin_card_programs">Программы</b><small id="adminGtSum_programs"></small></span></summary>
+<div class="adm-card-body">
+<div class="admin-perm-chips">
+<label class="admin-perm-chip"><input type="checkbox" id="adminActivityRewardsOn"> <span data-i18n="admin_prog_activity">🏆 Награды недели (топ-3 чата)</span></label>
+<label class="admin-perm-chip"><input type="checkbox" id="adminStarRefOn"> <span data-i18n="admin_prog_starref">⭐ Stars за друзей</span></label>
+</div>
+</div>
+</details>
+<details class="adm-card" data-card="photos" data-nodirty>
+<summary><span class="adm-card-ico">📸</span><span class="adm-card-head"><b data-i18n="admin_card_photos">Фото пакетов</b><small id="adminGtSum_photos" data-i18n="admin_sum_photos">Одно фото на все регионы игры</small></span></summary>
+<div class="adm-card-body">
+<div class="shop-hint u-mb8" data-i18n="admin_pp_title">📸 Фото пакетов (одно на все регионы игры)</div>
 <div class="gt-adm-pick"><input id="adminPpPick" placeholder="Игра" data-i18n-placeholder="admin_gt_pick_game" autocomplete="off" autocorrect="off" spellcheck="false">
 <div class="gt-adm-results" id="adminPpResults" hidden></div></div>
 <div id="adminPpList" class="pp-list"></div>
 <input type="file" id="adminPpFile" accept="image/*" hidden>
 <div class="edit-status" id="adminPpStatus"></div>
-<div style="font-size:12px; color:var(--muted); margin:10px 0 4px;" data-i18n="admin_gt_preview">Как будут выглядеть цены (до сохранения)</div>
-<div class="gt-preview" id="adminGtPreview"></div>
-<div style="font-size:12px; color:var(--muted); margin:6px 0 4px;" data-i18n="admin_gt_types">Что показывать</div>
-<div class="admin-perm-chips" id="adminGtTypes"></div>
-<button type="button" id="adminGtSaveBtn" class="steam-link-btn secondary u-mt8" data-i18n="btn_save">Сохранить</button>
+</div>
+</details>
+<div class="adm-save-bar" id="adminGtSaveBar">
+<span class="adm-save-note" data-i18n="admin_unsaved">Есть несохранённые изменения</span>
+<button type="button" id="adminGtSaveBtn" class="steam-link-btn" data-i18n="btn_save">Сохранить</button>
+</div>
 <div class="edit-status" id="adminGtSaveStatus"></div>
 </div>
 
@@ -3040,8 +3071,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=112', en: 'app-i18n-en.js?v=111' };</script>
-<script src="app-i18n.js?v=234"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=113', en: 'app-i18n-en.js?v=112' };</script>
+<script src="app-i18n.js?v=235"></script>
 <script src="app-navigation.js?v=36"></script>
 <script src="app-shop.js?v=59"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3062,7 +3093,7 @@
 <script src="app-withdraw.js?v=42"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=55';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=56';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=10"></script>
