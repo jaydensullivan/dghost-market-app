@@ -26,7 +26,9 @@ shop: 'screenShop', profile: 'screenProfile', admin: 'screenAdmin', auctions: 's
 deals: 'screenDeals', buyRequests: 'screenBuyRequests', support: 'screenSupport', lots: 'screenLots',
 pro: 'screenPro', topup: 'screenTopup', timer: 'screenTimer', gifts: 'screenGifts'
 };
-const DG_PUSH_SCREENS = ['buyRequests', 'support', 'pro', 'topup', 'auctions', 'timer', 'gifts'];
+// Подарки и Пополнения — корни своих миров (вход в них — раскрытие карточки
+// на HOME, app-spaces.js), поэтому не «вглубь».
+const DG_PUSH_SCREENS = ['buyRequests', 'support', 'pro', 'auctions', 'timer'];
 let dgPrevScreen = null;
 let dgPrevNavBtn = null;
 
@@ -34,6 +36,13 @@ function dgMotionScreen(name){
 const prev = dgPrevScreen;
 dgPrevScreen = name;
 dgNavPill();
+// Вход в мир с HOME: переход — раскрытие карточки (app-spaces.js), экран
+// сам не въезжает; карточки списка поднимаются по очереди, как везде.
+if (window.dgWorldEnter){
+dgPrevNavBtn = document.querySelector('#bottomNav .nav-btn.active');
+(DG_ARM_ON_SCREEN[name] || []).forEach(id => dgCascadeNow(id, 160));
+return;
+}
 (DG_ARM_ON_SCREEN[name] || []).forEach(dgArm);
 if (prev === null){ dgPrevNavBtn = document.querySelector('#bottomNav .nav-btn.active'); return; }
 if (prev === name) return;
@@ -114,25 +123,44 @@ document.addEventListener('touchcancel', end);
 // ---------- списки: карточки появляются по очереди ----------
 // Только при первом показе (вход на экран, смена раздела), а не на каждую
 // букву в поиске. Первые 14 карточек; остальные — сразу, без ожидания.
-function dgCascade(items){
-items.slice(0, 14).forEach((el, i) => {
+// Один ритм для всех списков: 0,5 с на карточку, следующая — через 50 мс.
+function dgCascade(items, delay){
+items.slice(0, 12).forEach((el, i) => {
 el.style.setProperty('--dg-i', i);
+el.style.setProperty('--dg-d0', (delay || 0) + 'ms');
+el.classList.remove('dg-rise');
+void el.offsetWidth;
 el.classList.add('dg-rise');
 // Снимаем класс по таймеру, а не по animationend: внутри (полоски сделки)
 // свои анимации, им нужно доиграть.
-setTimeout(() => { el.classList.remove('dg-rise'); el.style.removeProperty('--dg-i'); }, i * 45 + 1500);
+setTimeout(() => { el.classList.remove('dg-rise'); el.style.removeProperty('--dg-i'); el.style.removeProperty('--dg-d0'); }, (delay || 0) + i * 50 + 1500);
 });
 }
 const dgCascadeArmed = {};
+const dgListSelector = {};
 function dgArm(id){ dgCascadeArmed[id] = true; }
+// Список уже на экране (из памяти) — поднимаем его карточки сразу; пустой —
+// взводим, и каскад сыграет, когда список придёт с сервера.
+function dgCascadeNow(id, delay){
+const box = document.getElementById(id);
+const items = box && dgListSelector[id] ? [...box.querySelectorAll(dgListSelector[id])] : [];
+if (!items.length){ dgArm(id); return; }
+dgCascadeArmed[id] = false;
+// Свежий ответ сервера может тут же заменить карточки — новые тоже поднимаем.
+dgCascadeUntil[id] = Date.now() + 900;
+if (!dgMotionCalm()) dgCascade(items, delay);
+}
+const dgCascadeUntil = {};
 function dgWatchList(id, selector){
 const box = document.getElementById(id);
 if (!box) return;
+dgListSelector[id] = selector;
 dgArm(id);
 new MutationObserver(() => {
-if (!dgCascadeArmed[id]) return;
+const replaced = Date.now() < (dgCascadeUntil[id] || 0);
+if (!dgCascadeArmed[id] && !replaced) return;
 const items = [...box.querySelectorAll(selector)];
-if (!items.length) return;
+if (!items.length || (replaced && items.every(el => el.classList.contains('dg-rise')))) return;
 dgCascadeArmed[id] = false;
 if (!dgMotionCalm()) dgCascade(items);
 }).observe(box, { childList: true, subtree: true });

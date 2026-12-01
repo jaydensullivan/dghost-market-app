@@ -172,6 +172,10 @@ memo[current] = { screen: currentTab, y: window.scrollY };
 }
 
 function enter(key){
+window.dgWorldEnter = true;   // app-motion.js: экран не въезжает сам, карточки — каскадом
+try { enterSpace(key); } finally { window.dgWorldEnter = false; }
+}
+function enterSpace(key){
 current = key;
 remember(key);
 document.documentElement.dataset.space = key;
