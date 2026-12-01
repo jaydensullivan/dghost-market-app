@@ -76,7 +76,47 @@ document.querySelectorAll('.admin-group').forEach(el => {
 const matchesView = (el.dataset.view || el.dataset.group) === group;
 el.style.display = (matchesView && sectionAllowed(el)) ? '' : 'none';
 });
+if (group === 'queue') applyQueueFilter();
 }
+
+// ---------------- «Ждут решения»: заявки, оплаты, выводы, споры и KYC одной лентой ----------------
+// Сверху фильтры с числом заявок (из pending_counts). «Все» — только блоки, где что-то ждёт;
+// решения — кнопками прямо на карточках (те же обработчики, что и раньше).
+// [ключ в pending_counts, блок, иконка, ключ текста]
+const QUEUE_KINDS = [
+['withdrawals', 'adminWithdrawalsSection', '💸', 'admin_q_withdrawals'],
+['p2p', 'adminP2pSection', '🧾', 'admin_q_p2p'],
+['topups', 'adminTopupsSection', '💳', 'admin_q_topups'],
+['disputes', 'adminDisputesSection', '⚖️', 'admin_q_disputes'],
+['kyc', 'adminKycSection', '🪪', 'admin_q_kyc'],
+];
+let queueFilter = 'all';
+let queueCounts = null;   // { withdrawals: 3, … } — пока не пришли, показываем все блоки
+
+function applyQueueFilter(){
+if (currentAdminChip !== 'queue') return;
+const dict = I18N[currentLang] || I18N.ru;
+const kinds = QUEUE_KINDS.filter(([, id]) => { const el = document.getElementById(id); return el && sectionAllowed(el); });
+if (queueFilter !== 'all' && !kinds.some(k => k[0] === queueFilter)) queueFilter = 'all';
+const count = key => queueCounts ? (queueCounts[key] || 0) : null;
+const total = queueCounts ? kinds.reduce((sum, [k]) => sum + count(k), 0) : null;
+const num = n => n == null ? '' : ` <b>${n > 99 ? '99+' : n}</b>`;
+document.getElementById('adminQueueFilters').innerHTML =
+`<button type="button" class="category-chip${queueFilter === 'all' ? ' active' : ''}" data-queue-filter="all">${escapeHtml(dict.admin_q_all)}${num(total)}</button>`
++ kinds.map(([k, , icon, label]) => `<button type="button" class="category-chip${queueFilter === k ? ' active' : ''}" data-queue-filter="${k}">${icon} ${escapeHtml(dict[label] || k)}${num(count(k))}</button>`).join('');
+kinds.forEach(([k, id]) => {
+const show = queueFilter === 'all' ? count(k) !== 0 : queueFilter === k;
+document.getElementById(id).style.display = show ? '' : 'none';
+});
+document.getElementById('adminQueueEmpty').hidden = !(queueFilter === 'all' && total === 0);
+}
+
+document.getElementById('adminQueueFilters').addEventListener('click', (e) => {
+const chip = e.target.closest('[data-queue-filter]');
+if (!chip) return;
+queueFilter = chip.dataset.queueFilter;
+applyQueueFilter();
+});
 
 function selectAdminChip(group){
 document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.toggle('active', c.dataset.adminGroup === group));
@@ -152,11 +192,11 @@ window.scrollTo({ top: 0 });
 // «Ждут тебя»: что требует действия — из /api/admin/pending_counts.
 // [вкладка, раздел, блок для прокрутки, иконка, ключ текста]
 const ADMIN_TASKS = {
-withdrawals: ['queue', 'requests', 'adminWithdrawalsSection', '💸', 'admin_task_withdrawals'],
-p2p: ['queue', 'requests', 'adminP2pSection', '🧾', 'admin_task_p2p'],
-topups: ['queue', 'requests', 'adminTopupsSection', '💳', 'admin_task_topups'],
-disputes: ['queue', 'deals', 'adminDisputesSection', '⚖️', 'admin_task_disputes'],
-kyc: ['queue', 'requests', 'adminKycSection', '🪪', 'admin_task_kyc'],
+withdrawals: ['queue', 'queue', 'adminWithdrawalsSection', '💸', 'admin_task_withdrawals'],
+p2p: ['queue', 'queue', 'adminP2pSection', '🧾', 'admin_task_p2p'],
+topups: ['queue', 'queue', 'adminTopupsSection', '💳', 'admin_task_topups'],
+disputes: ['queue', 'queue', 'adminDisputesSection', '⚖️', 'admin_task_disputes'],
+kyc: ['queue', 'queue', 'adminKycSection', '🪪', 'admin_task_kyc'],
 card: ['catalog', 'donat', 'adminGameTopupSection', '🧾', 'admin_task_donat_card'],
 stuck: ['catalog', 'donat', 'adminGameTopupSection', '⚡', 'admin_task_donat_stuck'],
 fraud: ['people', 'clients', 'adminFraudSection', '🚩', 'admin_task_fraud'],
@@ -180,6 +220,8 @@ box.innerHTML = rows.map(([k, [tab, group, section, icon, label]]) => `<button t
 document.getElementById('adminTodayList').addEventListener('click', (e) => {
 const task = e.target.closest('[data-task-tab]');
 if (!task) return;
+const kind = QUEUE_KINDS.find(k => k[1] === task.dataset.taskSection);
+if (kind) queueFilter = kind[0];
 selectAdminTab(task.dataset.taskTab, task.dataset.taskGroup);
 setTimeout(() => {
 const sec = document.getElementById(task.dataset.taskSection);
@@ -1782,7 +1824,7 @@ function loadAdminCounts(){
 adminApiFetch('/api/admin/pending_counts')
 .then(data => {
 document.querySelectorAll('#adminChips [data-badge]').forEach(badge => {
-const group = data[badge.dataset.badge] || {};
+const group = badge.dataset.badge === 'queue' ? Object.assign({}, data.requests, data.deals) : (data[badge.dataset.badge] || {});
 const total = Object.values(group).reduce((a, b) => a + (Number(b) || 0), 0);
 badge.textContent = total > 99 ? '99+' : String(total);
 badge.hidden = !total;
@@ -1791,6 +1833,8 @@ const queue = ['requests', 'deals'].reduce((sum, g) => sum + Object.values(data[
 const navBadge = document.getElementById('adminNavQueueBadge');
 if (navBadge){ navBadge.textContent = queue > 99 ? '99+' : String(queue); navBadge.hidden = !queue; }
 renderAdminToday(data);
+queueCounts = Object.assign({}, data.requests, data.deals);
+applyQueueFilter();
 })
 .catch(() => {});
 }
@@ -2358,8 +2402,9 @@ const timer = setInterval(() => {
 if (++tries > 40){ clearInterval(timer); return; }
 if (!isAdmin) return;
 clearInterval(timer);
-currentAdminChip = 'requests';
-document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.toggle('active', c.dataset.adminGroup === 'requests'));
+currentAdminChip = 'queue';
+queueFilter = 'kyc';
+document.querySelectorAll('#adminChips .category-chip').forEach(c => c.classList.toggle('active', c.dataset.adminGroup === 'queue'));
 goToScreen('admin');
 setTimeout(() => {
 const sec = document.getElementById('adminKycSection');

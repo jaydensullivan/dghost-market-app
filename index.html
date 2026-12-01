@@ -16,7 +16,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=179">
+<link rel="stylesheet" href="app.css?v=180">
 <link rel="stylesheet" href="app-desktop.css?v=4" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -979,8 +979,8 @@
 
 <div class="category-chips" id="adminChips">
 <button type="button" class="category-chip active" data-admin-group="overview" data-admin-tab="today" data-i18n="admin_chip_overview">Обзор</button>
-<button type="button" class="category-chip" data-admin-group="requests" data-admin-tab="queue"><span data-i18n="admin_chip_requests">Заявки</span><span class="admin-chip-badge" data-badge="requests" hidden></span></button>
-<button type="button" class="category-chip" data-admin-group="deals" data-admin-tab="queue"><span data-i18n="admin_chip_deals">Сделки</span><span class="admin-chip-badge" data-badge="deals" hidden></span></button>
+<button type="button" class="category-chip" data-admin-group="queue" data-admin-tab="queue"><span data-i18n="admin_chip_queue">Ждут решения</span><span class="admin-chip-badge" data-badge="queue" hidden></span></button>
+<button type="button" class="category-chip" data-admin-group="deals" data-admin-tab="queue"><span data-i18n="admin_chip_deals">Сделки</span></button>
 <button type="button" class="category-chip" data-admin-group="showcase" data-admin-tab="catalog" data-i18n="admin_chip_showcase">Витрина</button>
 <button type="button" class="category-chip" data-admin-group="clients" data-admin-tab="people"><span data-i18n="admin_chip_clients">Клиенты</span><span class="admin-chip-badge" data-badge="clients" hidden></span></button>
 <button type="button" class="category-chip" data-admin-group="finance" data-admin-tab="money" data-i18n="admin_chip_finance">Финансы</button>
@@ -1083,41 +1083,58 @@
 </div>
 </div>
 
-<!-- ===== requests ===== -->
+<!-- ===== queue: заявки, оплаты, выводы, споры и KYC одной лентой (app-admin.js: QUEUE_KINDS) ===== -->
 
-<div class="profile-section admin-group" id="adminKycSection" data-group="requests" style="margin-top:10px; display:none;" data-view="requests">
+<div class="profile-section admin-group adm-queue-head" id="adminQueueFilterSection" data-group="requests" data-view="queue">
+<div class="category-chips adm-qfilters" id="adminQueueFilters"></div>
+<div class="admin-today-empty" id="adminQueueEmpty" hidden>✅ <span data-i18n="admin_queue_empty">Всё разобрано — ничего не ждёт решения</span></div>
+</div>
+
+<div class="profile-section admin-group" id="adminWithdrawalsSection" data-group="requests" style="margin-top:10px; display:none;" data-view="queue">
+<div class="profile-section-title" data-i18n="admin_section_withdrawals">Заявки на вывод</div>
+<div id="adminWithdrawalsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
+</div>
+
+<div class="profile-section admin-group" id="adminP2pSection" data-group="requests" style="margin-top:10px; display:none;" data-view="queue">
+<div class="profile-section-title" data-i18n="admin_section_p2p">Оплаты картой за лоты</div>
+<div id="adminP2pList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
+</div>
+
+<div class="profile-section admin-group" id="adminTopupsSection" data-group="requests" style="margin-top:10px; display:none;" data-view="queue">
+<div class="profile-section-title" data-i18n="admin_section_topups">Заявки на пополнение</div>
+<div id="adminTopupsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
+</div>
+
+<div class="profile-section admin-group" id="adminDisputesSection" data-group="deals" style="margin-top:10px; display:none;" data-view="queue">
+<div class="profile-section-title" data-i18n="admin_section_disputes">Споры</div>
+<div id="adminDisputesList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
+</div>
+
+<div class="profile-section admin-group" id="adminKycSection" data-group="requests" style="margin-top:10px; display:none;" data-view="queue">
 <div class="profile-section-title" data-i18n="admin_section_kyc">Заявки продавцов</div>
 <div class="shop-hint u-mb8" data-i18n="admin_kyc_hint">Сверь ФИО с документом и лицо на селфи с фото в документе. Фото открываются только здесь и в Telegram не пересылаются.</div>
 <div id="adminKycList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 <div id="adminKycRecent"></div>
 </div>
 
-<div class="profile-section admin-group" id="adminTopupsSection" data-group="requests" style="margin-top:10px; display:none;" data-view="requests">
-<div class="profile-section-title" data-i18n="admin_section_topups">Заявки на пополнение</div>
-<div id="adminTopupsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
-</div>
 
-<div class="profile-section admin-group" id="adminP2pSection" data-group="requests" style="margin-top:10px; display:none;" data-view="requests">
-<div class="profile-section-title" data-i18n="admin_section_p2p">Оплаты картой за лоты</div>
-<div id="adminP2pList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
-</div>
+
+
+
+
+
+
 
 <div class="profile-section admin-group" id="adminDepositsSection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
 <div class="profile-section-title" data-i18n="admin_section_deposits">Депозиты гарантов</div>
 <div id="adminDepositsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
 </div>
 
-<div class="profile-section admin-group" id="adminWithdrawalsSection" data-group="requests" style="margin-top:10px; display:none;" data-view="requests">
-<div class="profile-section-title" data-i18n="admin_section_withdrawals">Заявки на вывод</div>
-<div id="adminWithdrawalsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
-</div>
+
 
 <!-- ===== deals ===== -->
 
-<div class="profile-section admin-group" id="adminDisputesSection" data-group="deals" style="margin-top:10px; display:none;" data-view="deals">
-<div class="profile-section-title" data-i18n="admin_section_disputes">Споры</div>
-<div id="adminDisputesList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
-</div>
+
 
 <div class="profile-section admin-group" id="adminDealsSection" data-group="deals" style="margin-top:10px; display:none;" data-view="deals">
 <div class="profile-section-title" data-i18n="admin_section_deals">Активные сделки</div>
@@ -3071,8 +3088,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=113', en: 'app-i18n-en.js?v=112' };</script>
-<script src="app-i18n.js?v=235"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=114', en: 'app-i18n-en.js?v=113' };</script>
+<script src="app-i18n.js?v=236"></script>
 <script src="app-navigation.js?v=36"></script>
 <script src="app-shop.js?v=59"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3093,7 +3110,7 @@
 <script src="app-withdraw.js?v=42"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=56';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=57';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=10"></script>

@@ -6315,3 +6315,9 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-save-bar.dirty{ background:var(--surface); border-color:var(--red); box-shadow:0 8px 24px rgba(0,0,0,0.45); }
 .adm-save-bar.dirty .adm-save-note{ display:block; }
 .adm-save-bar.dirty .steam-link-btn{ background:var(--cta-gradient, linear-gradient(135deg,#7B2CFF,#ff2bd6)); color:#fff; border-color:transparent; }
+
+/* ---- Админка, шаг 3: «Ждут решения» одной лентой ---- */
+.adm-queue-head{ padding-top:0; padding-bottom:0; background:none; border:none; box-shadow:none; }
+.adm-qfilters{ margin:0 0 4px; }
+.adm-qfilters .category-chip b{ margin-left:4px; padding:0 6px; border-radius:9px; background:var(--red-dim); font-size:11px; }
+.adm-qfilters .category-chip.active b{ background:var(--accent); color:#fff; }
