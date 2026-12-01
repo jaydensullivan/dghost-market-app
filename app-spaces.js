@@ -295,7 +295,7 @@ return;
 home.classList.add('sp-leaving');
 card.classList.add('sp-pick');
 enter(key);
-setTimeout(hideHome, 240);
+setTimeout(hideHome, 420);
 }
 
 // ---------- HOME: «Выбери свой мир» ----------
