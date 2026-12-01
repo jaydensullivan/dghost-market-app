@@ -6321,3 +6321,15 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-qfilters{ margin:0 0 4px; }
 .adm-qfilters .category-chip b{ margin-left:4px; padding:0 6px; border-radius:9px; background:var(--red-dim); font-size:11px; }
 .adm-qfilters .category-chip.active b{ background:var(--accent); color:#fff; }
+
+/* ---- Админка: «Настройки» сворачиваются (app-admin.js: SETTINGS_CARDS) ---- */
+.adm-sec-head{ display:flex; align-items:center; gap:12px; width:100%; padding:0; border:0; background:none; color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.adm-sec-head::after{ content:''; width:8px; height:8px; margin-left:auto; flex:0 0 auto; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(-135deg) translateY(-2px); transition:transform .2s; }
+.adm-collapsible.collapsed .adm-sec-head::after{ transform:rotate(45deg) translateY(-2px); }
+.adm-sec-head .profile-section-title{ margin:0; }
+.adm-collapsible > .adm-sec-head{ margin-bottom:12px; }
+.adm-collapsible.collapsed > .adm-sec-head{ margin-bottom:0; }
+.adm-collapsible.collapsed > :not(.adm-sec-head){ display:none !important; }
+.adm-sec-sum{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-sec-sum:empty{ display:none; }
+.steam-link-btn.adm-dirty{ background:var(--cta-gradient); color:#fff; border-color:transparent; }
