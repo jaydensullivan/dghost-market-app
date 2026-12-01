@@ -6272,3 +6272,23 @@ html.dg-calm .gt-pv-card{ transform:none; }
 .gt-photo-view img{ max-width:min(92vw, 560px); max-height:80vh; border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
 .gt-photo-view button{ position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:50%; border:0; background:rgba(255,255,255,.12); color:#fff; font-size:18px; }
 html.dg-calm .gt-photo-view.show{ animation:none; }
+
+/* ===== Новая админка: поиск, «Ждут тебя», разделы снизу ===== */
+#adminChips[hidden]{ display:none; }
+.admin-search{ margin:0 0 12px; }
+.admin-search input{ width:100%; height:44px; border-radius:14px; border:1px solid var(--red-dim); background:var(--surface); color:var(--text); padding:0 14px; font-size:15px; }
+.admin-today-list{ display:flex; flex-direction:column; gap:8px; }
+.admin-task{ display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--red-dim); background:var(--surface); color:var(--text); font:inherit; text-align:left; cursor:pointer; }
+.admin-task:active{ transform:scale(.99); }
+.admin-task-ico{ width:36px; height:36px; border-radius:11px; display:grid; place-items:center; background:var(--red-dim); font-size:18px; flex:none; }
+.admin-task-name{ flex:1; font-weight:600; font-size:15px; }
+.admin-task-count{ min-width:26px; height:24px; padding:0 8px; border-radius:12px; display:grid; place-items:center; background:var(--accent); color:#fff; font-size:13px; font-weight:800; }
+.admin-today-empty{ padding:14px; border-radius:14px; background:var(--surface); color:var(--muted); font-size:14px; }
+.admin-nav{ position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; justify-content:space-around; border-top:1px solid var(--red-dim); background:rgba(8,7,13,0.94); backdrop-filter:blur(10px); padding:6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.admin-nav button{ position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; border:0; background:none; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
+.admin-nav button[hidden]{ display:none; }
+.admin-nav button.active{ color:var(--text); font-weight:700; }
+.admin-nav-ico{ font-size:20px; line-height:1.2; }
+.admin-nav button.active .admin-nav-ico{ filter:drop-shadow(0 0 8px var(--accent)); }
+.admin-nav-badge{ position:absolute; top:0; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#F87171; color:#fff; font-size:10.5px; font-weight:800; display:grid; place-items:center; }
+@media (min-width:600px){ .admin-nav{ left:50%; right:auto; transform:translateX(-50%); width:min(560px, 100vw); border:1px solid var(--red-dim); border-bottom:none; border-radius:16px 16px 0 0; } }
