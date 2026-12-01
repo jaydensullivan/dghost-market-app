@@ -5940,7 +5940,7 @@ html:not(.dg-desk) #newbieTip *{ white-space:nowrap; overflow:hidden; text-overf
 .sp-home-sub{ color:#a99bc4; font-size:14px; margin:0 6px 18px; }
 .sp-cards{ display:flex; flex-direction:column; gap:12px; }
 .sp-card{ position:relative; display:flex; flex-direction:column; justify-content:flex-end; height:186px; padding:18px; border-radius:24px; overflow:hidden; text-align:left; color:#fff; cursor:pointer;
-  border:1px solid rgba(255,255,255,.1); font:inherit; transition:transform .26s cubic-bezier(.2,.8,.2,1), opacity .22s ease; }
+  border:1px solid rgba(255,255,255,.1); font:inherit; transition:transform .42s cubic-bezier(.22,1,.36,1), opacity .34s ease; }
 .sp-card:active{ transform:scale(.98); }
 .sp-card .sp-num{ position:absolute; top:16px; left:18px; color:rgba(255,255,255,.8); }
 .sp-card-txt b{ display:block; font-size:24px; font-weight:800; }
@@ -5956,35 +5956,38 @@ html:not(.dg-desk) #newbieTip *{ white-space:nowrap; overflow:hidden; text-overf
 .sp-card-gifts .sp-gift.b{ width:86px; height:86px; border-radius:20px; right:22px; top:34px; transform:rotate(10deg); }
 .sp-card-topup .sp-art img{ width:88px; height:88px; border-radius:22px; right:30px; top:20px; }
 /* выход: выбранная приближается, остальные уезжают в стороны */
-.sp-home.sp-leaving{ animation:spFadeOut .24s ease forwards; }
+.sp-home.sp-leaving{ animation:spFadeOut .42s ease forwards; }
 .sp-home.sp-leaving .sp-card.sp-pick{ transform:scale(1.05); }
 .sp-home.sp-leaving .sp-card-skins:not(.sp-pick), .sp-home.sp-leaving .sp-card-topup:not(.sp-pick){ transform:translateX(-115%); opacity:0; }
 .sp-home.sp-leaving .sp-card-gifts:not(.sp-pick){ transform:translateX(115%); opacity:0; }
-.sp-home.sp-enter .sp-card{ animation:spCardIn .34s cubic-bezier(.2,.8,.2,1) both; }
-.sp-home.sp-enter .sp-card-gifts{ animation-delay:.05s; }
-.sp-home.sp-enter .sp-card-topup{ animation-delay:.1s; }
+.sp-home.sp-enter .sp-card{ animation:spCardIn .5s cubic-bezier(.22,1,.36,1) both; }
+.sp-home.sp-enter .sp-card-gifts{ animation-delay:.06s; }
+.sp-home.sp-enter .sp-card-topup{ animation-delay:.12s; }
 @keyframes spFadeOut{ 60%{ opacity:1; } to{ opacity:0; } }
 @keyframes spCardIn{ from{ opacity:0; transform:translateY(18px) scale(.97); } to{ opacity:1; transform:none; } }
 html.dg-calm .sp-home *, html.dg-calm .sp-home{ animation:none !important; transition:none !important; }
 /* View Transitions (app-spaces.js): карточка раскрывается в пространство.
    --sp-ct/--sp-cr/--sp-cb/--sp-cl — отступы рамки карточки от краёв экрана. */
-html.sp-vt-in::view-transition-old(root){ animation:spVtFade .34s ease both; }
-html.sp-vt-in::view-transition-new(root){ animation:spVtReveal .34s cubic-bezier(.2,.8,.2,1) both; }
-html.sp-vt-out::view-transition-old(root){ z-index:2; animation:spVtShrink .3s cubic-bezier(.4,0,.2,1) both; }
+/* Вход: две другие карточки плавно уезжают, выбранная раскрывается на весь экран
+   (быстрый старт, мягкая остановка), а сам раздел чуть «подплывает» из глубины. */
+html.sp-vt-in::view-transition-old(root){ animation:spVtFade .44s cubic-bezier(.4,0,.2,1) both; }
+html.sp-vt-in::view-transition-new(root){ animation:spVtReveal .58s cubic-bezier(.22,1,.36,1) both; }
+html.sp-vt-out::view-transition-old(root){ z-index:2; animation:spVtShrink .5s cubic-bezier(.4,0,.2,1) both; }
 html.sp-vt-out::view-transition-new(root){ animation:none; }
-html.sp-vt-in::view-transition-old(sp-other-1){ animation:spVtOutL .28s cubic-bezier(.4,0,.2,1) both; }
-html.sp-vt-in::view-transition-old(sp-other-2){ animation:spVtOutR .28s cubic-bezier(.4,0,.2,1) both; }
-html.sp-vt-out::view-transition-new(sp-other-1){ animation:spVtInL .3s cubic-bezier(.2,.8,.2,1) both; }
-html.sp-vt-out::view-transition-new(sp-other-2){ animation:spVtInR .3s cubic-bezier(.2,.8,.2,1) both; }
-html.sp-vt::view-transition-group(*){ animation-duration:.34s; }
-@keyframes spVtFade{ to{ opacity:0; } }
+html.sp-vt-in::view-transition-old(sp-other-1){ animation:spVtOutL .4s cubic-bezier(.4,0,.2,1) both; }
+html.sp-vt-in::view-transition-old(sp-other-2){ animation:spVtOutR .4s cubic-bezier(.4,0,.2,1) .04s both; }
+html.sp-vt-out::view-transition-new(sp-other-1){ animation:spVtInL .48s cubic-bezier(.22,1,.36,1) .08s both; }
+html.sp-vt-out::view-transition-new(sp-other-2){ animation:spVtInR .48s cubic-bezier(.22,1,.36,1) .12s both; }
+html.sp-vt::view-transition-group(*){ animation-duration:.58s; }
+@keyframes spVtFade{ to{ opacity:0; transform:scale(.97); } }
 @keyframes spVtReveal{
-  from{ clip-path:inset(var(--sp-ct) var(--sp-cr) var(--sp-cb) var(--sp-cl) round 24px); }
-  to{ clip-path:inset(0 0 0 0 round 0); } }
+  from{ clip-path:inset(var(--sp-ct) var(--sp-cr) var(--sp-cb) var(--sp-cl) round 24px); transform:scale(1.03); opacity:.6; }
+  40%{ opacity:1; }
+  to{ clip-path:inset(0 0 0 0 round 0); transform:none; } }
 @keyframes spVtShrink{
   from{ clip-path:inset(0 0 0 0 round 0); }
-  75%{ opacity:1; }
-  to{ clip-path:inset(var(--sp-ct) var(--sp-cr) var(--sp-cb) var(--sp-cl) round 24px); opacity:0; } }
+  70%{ opacity:1; }
+  to{ clip-path:inset(var(--sp-ct) var(--sp-cr) var(--sp-cb) var(--sp-cl) round 24px); transform:scale(.97); opacity:0; } }
 @keyframes spVtOutL{ to{ transform:translateX(-115%); opacity:0; } }
 @keyframes spVtOutR{ to{ transform:translateX(115%); opacity:0; } }
 @keyframes spVtInL{ from{ transform:translateX(-115%); opacity:0; } }
