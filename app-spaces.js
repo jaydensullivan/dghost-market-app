@@ -288,53 +288,237 @@ if (home) nameOthers('', false);
 
 function openSpace(card){
 const key = card.dataset.spaceGo;
-if (calm()){ hideHome(); enter(key); return; }
+// Действие плитки после входа: открыть Stars, игры, лот… (homeAct).
+const go = () => { enter(key); homeAct(card.dataset.act || ''); };
+if (calm()){ hideHome(); go(); return; }
 if (canVT){
 setCardRect(card);
 nameOthers(key, true);
-runVT('in', () => { nameOthers(key, false); hideHome(); enter(key); });
+runVT('in', () => { nameOthers(key, false); hideHome(); go(); });
 return;
 }
 // Без View Transitions: выбранная приближается, остальные уезжают.
 home.classList.add('sp-leaving');
 card.classList.add('sp-pick');
-enter(key);
+go();
 setTimeout(hideHome, 420);
 }
 
-// ---------- HOME: «Выбери свой мир» ----------
+// ---------- HOME: главная (вариант А) ----------
+// Шапка (онлайн, баланс, профиль) · баннер-карусель (раздача, выгода дня,
+// Stars за друзей, награды недели) · «Только что купили» · 6 категорий ·
+// «Продай Stars» · популярные лоты · подарки · пополнения · доверие ·
+// поддержка. Данные: /api/home (онлайн, популярное, счётчики — кэш минута),
+// /api/recent_sales, /api/gifts/shop, каталог пополнений из памяти.
+// Каталог скинов и 3D на HOME не грузим.
 let home = null;
+let homeData = null;
 
 function buildHome(){
 home = document.createElement('div');
 home.id = 'spacesHome';
 home.className = 'sp-home';
 home.hidden = true;
-home.innerHTML = `<div class="sp-home-in">
-<div class="sp-brand"><img src="logo-120.webp" alt="" width="44" height="44"><div><b>DGhost</b><span>DIGITAL MARKETPLACE</span></div></div>
-<h1 class="sp-home-title" data-i18n="sp_home_title">${escapeHtml(t('sp_home_title'))}</h1>
-<p class="sp-home-sub" data-i18n="sp_home_sub">${escapeHtml(t('sp_home_sub'))}</p>
-<div class="sp-promo" id="spPromo" hidden><button type="button" class="sp-raffle" id="spRaffle" hidden></button><div class="sp-promo-row" id="spPromoRow"></div></div>
-<div class="sp-cards">
-${['skins', 'gifts', 'topup'].map(key => `<button type="button" class="sp-card sp-card-${key}" data-space-go="${key}">
-<span class="sp-num">${SPACES[key].num}</span>
-<span class="sp-art">${key === 'gifts'
-? `<img class="sp-gift a" src="${ART.gifts[0]}" alt="" loading="lazy"><img class="sp-gift b" src="${ART.gifts[1]}" alt="" loading="lazy">`
-: `<img src="${ART[key]}" alt="" loading="lazy">`}</span>
-<span class="sp-card-txt"><b data-i18n="${SPACES[key].title}">${escapeHtml(t(SPACES[key].title))}</b><small data-i18n="${SPACES[key].desc}">${escapeHtml(t(SPACES[key].desc))}</small></span>
-<span class="sp-go" aria-hidden="true">→</span>
-</button>`).join('')}
-</div>
+home.innerHTML = `<div class="sp-home-in hm">
+<div class="hm-top"><img class="hm-logo" src="logo-120.webp" alt="" width="40" height="40">
+<div class="hm-brand"><b>DGhost</b><small id="hmOnline">DIGITAL MARKETPLACE</small></div>
+<button type="button" class="hm-bal" id="hmBal" hidden><img src="coin.webp" alt="" width="18" height="18"><span></span><i>+</i></button>
+<button type="button" class="hm-av" id="hmAv" aria-label="${escapeHtml(t('header_menu_profile'))}"><img src="icons/profile.webp" alt=""></button></div>
+<div class="hm-hero"><div class="hm-track" id="hmTrack"></div><div class="hm-dots" id="hmDots"></div></div>
+<div class="hm-live" id="hmLive" hidden></div>
+<div class="hm-h"><b data-i18n="hm_cats">${escapeHtml(t('hm_cats'))}</b></div>
+<div class="hm-cats" id="hmCats"></div>
+<div id="spPromoRow" class="hm-sell"></div>
+<div class="hm-h" id="hmPopH" hidden><b>🔥 <span data-i18n="hm_popular">${escapeHtml(t('hm_popular'))}</span></b><button type="button" data-space-go="skins" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-pop" id="hmPop"></div>
+<div class="hm-h" id="hmGiftsH" hidden><b>🎁 <span data-i18n="hm_gifts">${escapeHtml(t('hm_gifts'))}</span></b><button type="button" data-space-go="gifts" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-strip" id="hmGifts"></div>
+<div class="hm-h" id="hmTopH" hidden><b>⚡ <span data-i18n="hm_topups">${escapeHtml(t('hm_topups'))}</span></b><button type="button" data-space-go="topup" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-strip" id="hmTopups"></div>
+<div class="hm-trust" id="hmTrust" hidden></div>
+<button type="button" class="hm-help" id="hmHelp"><img src="logo-120.webp" alt="" width="52" height="52"><span><b data-i18n="hm_help_t">${escapeHtml(t('hm_help_t'))}</b><small data-i18n="hm_help_s">${escapeHtml(t('hm_help_s'))}</small></span><i data-i18n="hm_help_btn">${escapeHtml(t('hm_help_btn'))}</i></button>
 </div>`;
 document.body.appendChild(home);
-renderGiftsDesc();
+renderHome();
 refreshGiftsFrom();
 loadPromo();
+loadHomeData();
 home.addEventListener('click', (e) => {
 if (promoClick(e)) return;
+const slide = e.target.closest('[data-hm-slide]');
+if (slide){ heroAction(Number(slide.dataset.hmSlide)); return; }
+if (e.target.closest('#hmBal, #hmAv')){ hideHome(); goToScreen('profile'); return; }
+if (e.target.closest('#hmHelp')){ hideHome(); if (typeof openSupport === 'function') openSupport(); else goToScreen('support'); return; }
 const card = e.target.closest('[data-space-go]');
 if (card) openSpace(card);
 });
+const track = home.querySelector('#hmTrack');
+track.addEventListener('scroll', () => {
+const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+home.querySelectorAll('#hmDots i').forEach((d, j) => d.classList.toggle('on', j === i));
+}, { passive: true });
+track.addEventListener('touchstart', () => { heroPausedUntil = Date.now() + 8000; }, { passive: true });
+}
+
+// Действие плитки после входа в мир (openSpace).
+function homeAct(act){
+if (!act) return;
+const [kind, arg] = act.split(':');
+if (kind === 'gt' && typeof openTopupCategory === 'function'){ openTopupCategory(arg); return; }
+if (kind === 'gttype' && typeof renderTopupCatalog === 'function'){
+gtType = arg === 'all' ? '' : arg; gtGenre = '';
+goToScreen('topup');
+if (typeof showTopupView === 'function') showTopupView(false);
+renderTopupCatalog(gtItems);
+return;
+}
+if (kind === 'lot' && homeData && typeof openBuySheet === 'function'){
+const lot = (homeData.popular || []).find(x => String(x.id) === arg);
+if (lot){ goToScreen('shop'); setTimeout(() => openBuySheet(lot), 60); }
+}
+}
+
+function loadHomeData(){
+fetch(API_BASE + '/api/home')
+.then(r => r.ok ? r.json() : null)
+.then(data => { if (data && Array.isArray(data.popular)){ data._at = Date.now(); homeData = data; renderHome(); } })
+.catch(() => {});
+fetch(API_BASE + '/api/recent_sales')
+.then(r => r.ok ? r.json() : null)
+.then(data => { liveItems = (data && data.items) || []; liveIndex = 0; renderLive(); })
+.catch(() => {});
+setTimeout(() => {
+fetch(API_BASE + '/api/gifts/shop?lang=' + encodeURIComponent(currentLang || 'ru'))
+.then(r => r.ok ? r.json() : null)
+.then(data => {
+homeGifts = ((data && data.enabled !== false && data.items) || []).filter(g => g.price_uzs > 0).sort((a, b) => a.price_uzs - b.price_uzs).slice(0, 8);
+const from = homeGifts.length ? homeGifts[0].price_uzs : 0;
+if (from) window.dgGiftsFrom(from);
+renderHomeGifts();
+})
+.catch(() => {});
+// Пополнения: каталог из памяти телефона; нет — подгружаем (тот же запрос, что и в Маркете).
+if (typeof gtItems !== 'undefined' && !gtItems.length && typeof loadTopupCatalog === 'function') loadTopupCatalog().catch(() => {});
+renderHomeTopups();
+}, 700);
+}
+
+let liveItems = [], liveIndex = 0, homeGifts = [];
+function liveAgo(iso){
+const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000));
+if (m < 60) return t('dt_ago_min').replace('{n}', m);
+const h = Math.round(m / 60);
+return h < 24 ? t('dt_ago_h').replace('{n}', h) : t('dt_ago_d').replace('{n}', Math.round(h / 24));
+}
+function renderLive(){
+const box = home && home.querySelector('#hmLive');
+if (!box) return;
+if (!liveItems.length){ box.hidden = true; return; }
+const it = liveItems[liveIndex % liveItems.length];
+const img = it.photo_url && typeof steamImg === 'function' ? `<img src="${escapeHtml(steamImg(it.photo_url, 64, 48))}" alt="" onerror="this.remove()">` : '';
+box.innerHTML = `<span class="hm-live-tag">LIVE</span>${img}<span class="hm-live-txt">${escapeHtml(t('hm_bought').replace('{title}', it.title).replace('{price}', formatCoins(it.price)))}</span><span class="hm-live-ago">${escapeHtml(liveAgo(it.sold_at))}</span>`;
+box.hidden = false;
+box.classList.remove('hm-live-in'); void box.offsetWidth; box.classList.add('hm-live-in');
+}
+setInterval(() => {
+if (!home || home.hidden || document.hidden || liveItems.length < 2) return;
+liveIndex++; renderLive();
+}, 4500);
+
+function shortCount(n){ return Number(n || 0).toLocaleString('ru-RU'); }
+
+function renderCats(){
+const box = home && home.querySelector('#hmCats');
+if (!box) return;
+const sk = (homeData && homeData.skins) || {};
+const gf = giftsFrom();
+const gtOn = typeof gtEnabled !== 'undefined' && gtEnabled;
+const items = typeof gtItems !== 'undefined' ? gtItems : [];
+const games = items.filter(c => typeof gtIsService === 'function' && !gtIsService(c));
+const stars = items.find(c => /stars/.test(c.slug || ''));
+const steam = items.find(c => c.type === 'steam');
+const cards = items.filter(c => c.type === 'giftcard');
+const tiles = [
+['skins', '', 'hm-c1', '🎯', 'hm_cat_skins', sk.count ? t('hm_cat_lots').replace('{n}', shortCount(sk.count)) : t('hm_cat_skins_s'), sk.count > 0],
+['gifts', '', 'hm-c2', '🎁', 'hm_cat_gifts', gf ? t('hm_from').replace('{price}', shortCount(gf.price)) : t('hm_cat_gifts_s')],
+['topup', stars ? 'gt:' + stars.slug : 'gttype:services', 'hm-c3', '⭐', 'hm_cat_stars', stars && stars.from_uzs ? t('hm_from').replace('{price}', shortCount(stars.from_uzs)) : t('hm_cat_fast')],
+['topup', 'gttype:games', 'hm-c4', '🕹️', 'hm_cat_games', games.length ? t('hm_cat_games_n').replace('{n}', games.length) : t('hm_cat_fast')],
+['topup', steam ? 'gt:' + steam.slug : 'gttype:services', 'hm-c6', '🖥️', 'hm_cat_steam', steam && steam.from_uzs ? t('hm_from').replace('{price}', shortCount(steam.from_uzs)) : t('hm_cat_fast')],
+['topup', 'gttype:services', 'hm-c5', '💳', 'hm_cat_cards', cards.length ? t('hm_cat_cards_n').replace('{n}', cards.length) : t('hm_cat_services')],
+];
+// Без пополнений (раздел выключен) — только скины и подарки, во всю ширину.
+const shown = gtOn ? tiles : tiles.slice(0, 2);
+box.classList.toggle('hm-cats-2', !gtOn);
+box.innerHTML = shown.map(([key, act, cls, ico, title, sub, hot]) => `<button type="button" class="hm-cat ${cls}" data-space-go="${key}" data-act="${escapeHtml(act)}">${hot ? '<span class="hm-hot">HOT</span>' : ''}<span class="hm-cat-ico" aria-hidden="true">${ico}</span><b>${escapeHtml(t(title))}</b><small>${escapeHtml(sub || '')}</small></button>`).join('');
+}
+
+function lotCard(s){
+const market = Number(s.market_price_uzs || s.market_price) || 0;
+const pct = market > 0 && s.price > 0 ? Math.round((1 - s.price / market) * 100) : 0;
+const meta = [s.wear || '', s.float_value != null ? Number(s.float_value).toFixed(3) : ''].filter(Boolean).join(' · ');
+const img = s.photo_url && typeof steamImg === 'function' ? steamImg(s.photo_url, 192, 144) : (s.photo_url || '');
+return `<button type="button" class="hm-lot" data-space-go="skins" data-act="lot:${s.id}">
+<span class="hm-lot-im">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}${s.view_count ? `<span class="hm-lot-views">👁 ${shortCount(s.view_count)}</span>` : ''}</span>
+<span class="hm-lot-b"><span class="hm-lot-n">${escapeHtml(s.title || '')}</span><span class="hm-lot-w">${escapeHtml(meta)}</span>
+<span class="hm-lot-p">${escapeHtml(formatCoins(s.price))}${pct >= 3 ? `<em>−${pct}%</em>` : ''}</span></span></button>`;
+}
+
+function renderPopular(){
+const box = home && home.querySelector('#hmPop');
+if (!box) return;
+const list = ((homeData && homeData.popular) || []).slice(0, 4);
+home.querySelector('#hmPopH').hidden = !list.length;
+box.innerHTML = list.map(lotCard).join('');
+}
+
+function renderHomeGifts(){
+const box = home && home.querySelector('#hmGifts');
+if (!box) return;
+home.querySelector('#hmGiftsH').hidden = !homeGifts.length;
+box.innerHTML = homeGifts.map(g => `<button type="button" class="hm-gift" data-space-go="gifts" data-act=""><img src="${escapeHtml(API_BASE + g.img)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${escapeHtml(g.emoji || '🎁')}'))"><b>${escapeHtml(shortCount(g.price_uzs))}</b><small>${escapeHtml(g.name || '')}</small></button>`).join('');
+}
+
+function renderHomeTopups(){
+const box = home && home.querySelector('#hmTopups');
+if (!box) return;
+const on = typeof gtEnabled !== 'undefined' && gtEnabled && typeof gtItems !== 'undefined';
+const items = on ? gtItems : [];
+const services = items.filter(c => typeof gtIsService === 'function' && gtIsService(c));
+const popular = items.filter(c => typeof gtGenreOf === 'function' && !gtIsService(c) && gtGenreOf(c, 'popular'));
+const list = services.concat(popular).slice(0, 8);
+home.querySelector('#hmTopH').hidden = !list.length;
+box.innerHTML = list.map(c => `<button type="button" class="hm-svc" data-space-go="topup" data-act="gt:${escapeHtml(c.slug)}">${typeof gtCoverHtml === 'function' ? gtCoverHtml(c, 'hm-svc-ic') : ''}<b>${escapeHtml(c.name || '')}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', shortCount(c.from_uzs))) : '⏱ 1–5'}</small></button>`).join('');
+renderCats();
+}
+
+function renderTrust(){
+const box = home && home.querySelector('#hmTrust');
+const tr = homeData && homeData.trust;
+if (!box) return;
+box.hidden = !(tr && tr.deals >= 10);
+if (box.hidden) return;
+box.innerHTML = `<div><b>${shortCount(tr.deals)}</b><small>${escapeHtml(t('hm_trust_deals'))}</small></div>`
++ (tr.no_dispute_pct != null ? `<div><b>${tr.no_dispute_pct}%</b><small>${escapeHtml(t('hm_trust_clean'))}</small></div>` : '')
++ `<div><b>${escapeHtml(t('hm_trust_garant'))}</b><small>${escapeHtml(t('hm_trust_garant_s'))}</small></div>`;
+}
+
+function renderHead(){
+if (!home) return;
+const online = homeData && homeData.online;
+const el = home.querySelector('#hmOnline');
+el.classList.toggle('on', online >= 3);
+el.textContent = online >= 3 ? t('hm_online').replace('{n}', shortCount(online)) : 'DIGITAL MARKETPLACE';
+const bal = document.getElementById('balanceAmount');
+const pill = document.getElementById('balancePill');
+const btn = home.querySelector('#hmBal');
+btn.hidden = !(bal && pill && pill.style.display !== 'none' && bal.textContent.trim() && bal.textContent.trim() !== '—');
+if (!btn.hidden) btn.querySelector('span').textContent = bal.textContent.trim();
+const av = document.querySelector('#headerAvatarBtn img');
+if (av && av.src) home.querySelector('#hmAv img').src = av.src;
+}
+
+function renderHome(){
+renderHead(); renderCats(); renderPopular(); renderHomeGifts(); renderHomeTopups(); renderTrust(); renderLive(); renderPromo();
 }
 
 function showHome(animate){
@@ -355,6 +539,9 @@ openHome(animate);
 function openHome(animate){
 home.hidden = false;
 renderPromo();
+renderHead();
+// Вернулись на HOME спустя время — цифры и популярное обновим (кэш сервера — минута).
+if (homeData && Date.now() - (homeData._at || 0) > 120000) loadHomeData();
 home.classList.remove('sp-leaving');
 home.querySelectorAll('.sp-pick').forEach(c => c.classList.remove('sp-pick'));
 home.classList.toggle('sp-enter', !!animate && !calm());
@@ -378,18 +565,7 @@ const GS_FROM_KEY = 'dg_gs_from';
 function giftsFrom(){
 try { const v = JSON.parse(localStorage.getItem(GS_FROM_KEY) || 'null'); return v && v.price > 0 ? v : null; } catch(e) { return null; }
 }
-function renderGiftsDesc(){
-const el = home && home.querySelector('.sp-card-gifts .sp-card-txt small');
-if (!el) return;
-const v = giftsFrom();
-if (v && typeof formatCoins === 'function'){
-el.removeAttribute('data-i18n');
-el.textContent = t('sp_gifts_desc_from').replace('{price}', formatCoins(v.price));
-} else {
-el.setAttribute('data-i18n', 'sp_gifts_desc');
-el.textContent = t('sp_gifts_desc');
-}
-}
+function renderGiftsDesc(){ renderCats(); }
 window.dgGiftsFrom = function(price){
 try { localStorage.setItem(GS_FROM_KEY, JSON.stringify({ price: price, at: Date.now() })); } catch(e) {}
 renderGiftsDesc();
@@ -413,8 +589,7 @@ if (typeof setLanguage === 'function'){
 const baseSetLanguage = setLanguage;
 setLanguage = function(lang){
 baseSetLanguage(lang);
-renderGiftsDesc();
-renderPromo();
+if (home){ heroKey = ''; renderHome(); }
 if (typeof renderGiftStrip === 'function') renderGiftStrip();
 // Каталог Пополнений и Подарков тоже собирается кодом (вкладки, жанры,
 // подписи, «от … сум», пустой список) — перерисовываем на новом языке.
@@ -454,33 +629,84 @@ const days = Math.floor(ms / 864e5);
 if (days >= 1) return t('sp_raffle_left_days').replace('{n}', days).replace('{w}', plural(days, t('sp_day_1'), t('sp_day_2'), t('sp_day_5')));
 return t('sp_raffle_left_hours').replace('{n}', Math.max(1, Math.ceil(ms / 36e5)));
 }
+// Баннер-карусель: раздача → выгода дня → Stars за друзей → награды недели → о маркете.
+let heroSlides = [], heroKey = '', heroPausedUntil = 0;
+function heroDeal(){
+let best = null, bestPct = 0;
+((homeData && homeData.popular) || []).forEach(s => {
+const market = Number(s.market_price_uzs || s.market_price) || 0;
+const pct = market > 0 && s.price > 0 ? Math.round((1 - s.price / market) * 100) : 0;
+if (s.photo_url && pct >= 5 && pct > bestPct){ best = s; bestPct = pct; }
+});
+return best ? { lot: best, pct: bestPct } : null;
+}
 function renderPromo(){
-const box = home && home.querySelector('#spPromo');
-if (!box) return;
+if (!home) return;
+const slides = [];
 const r = promoRaffle;
-const rb = box.querySelector('#spRaffle');
 const left = r ? promoLeft(r.ends_at) : '';
-rb.hidden = !(r && left);
-if (!rb.hidden){
+if (r && left){
 const w = Number(r.winners_count) || 1;
-rb.innerHTML = `<span class="sp-raffle-ico" aria-hidden="true">🎁</span>
-<span class="sp-raffle-txt"><span class="sp-raffle-tag">${escapeHtml(t('sp_raffle_tag'))}<span class="sp-raffle-left">⏳ ${escapeHtml(left)}</span></span>
-<b class="sp-raffle-title">${escapeHtml(r.title || '')}</b>
-<span class="sp-raffle-meta">${escapeHtml(t('sp_raffle_meta').replace('{w}', w).replace('{ww}', plural(w, t('sp_winner_1'), t('sp_winner_2'), t('sp_winner_5'))).replace('{p}', Number(r.participants) || 0))}</span></span>
-<span class="sp-raffle-btn">${escapeHtml(t('sp_raffle_btn'))} →</span>`;
+const img = r.gif_url || (r.prize_skin && r.prize_skin.photo_url) || '';
+slides.push({ key: 'raffle' + r.id, kicker: '🎁 ' + t('sp_raffle_tag') + ' · ⏳ ' + left, title: r.title || '', em: t('hm_free'),
+text: t('sp_raffle_meta').replace('{w}', w).replace('{ww}', plural(w, t('sp_winner_1'), t('sp_winner_2'), t('sp_winner_5'))).replace('{p}', Number(r.participants) || 0),
+btn: t('sp_raffle_btn'), img, go: () => { hideHome(); goToScreen('timer'); } });
 }
-const cards = promoRewardsOn ? [`<button type="button" class="sp-mini" data-sp-promo="chat"><span class="sp-mini-ico" aria-hidden="true">🏆</span><span><b>${escapeHtml(t('sp_rewards_t'))}</b><small>${escapeHtml(t('sp_rewards_s'))}</small></span></button>`] : [];
+const deal = heroDeal();
+if (deal){
+slides.push({ key: 'deal' + deal.lot.id, kicker: '🔥 ' + t('hm_deal'), title: deal.lot.title, em: '−' + deal.pct + '%',
+text: t('hm_deal_s').replace('{price}', formatCoins(deal.lot.price)), btn: t('hm_look'),
+img: typeof steamImg === 'function' ? steamImg(deal.lot.photo_url, 256, 192) : deal.lot.photo_url, act: ['skins', 'lot:' + deal.lot.id] });
+}
 if (promoStarRef && promoStarRef.enabled && promoStarRef.reward){
-cards.push(`<button type="button" class="sp-mini" data-sp-promo="stars"><span class="sp-mini-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_starref_t'))}</b><small>${escapeHtml(t('sp_starref_s').replace('{n}', promoStarRef.reward))}</small></span></button>`);
+slides.push({ key: 'starref', kicker: '⭐ ' + t('sp_starref_t'), title: t('hm_starref_t'), em: '+' + promoStarRef.reward + ' ⭐',
+text: t('sp_starref_s').replace('{n}', promoStarRef.reward), btn: t('hm_invite'), shady: true, promo: 'stars' });
 }
-// Продать Stars — первой, во всю ширину: деньги сразу, это цепляет.
+if (promoRewardsOn){
+slides.push({ key: 'rewards', kicker: '🏆 ' + t('sp_rewards_t'), title: t('hm_rewards_t'), em: '', text: t('sp_rewards_s'), btn: t('hm_to_chat'), shady: true, promo: 'chat' });
+}
+slides.push({ key: 'brand', kicker: '✦ DGHOST MARKET', title: t('hm_brand_t'), em: t('hm_brand_em'), text: t('hm_brand_s'), btn: t('hm_to_catalog'), shady: true, act: ['skins', ''] });
+const key = slides.map(x => x.key + (x.title || '')).join('|') + currentLang;
+if (key !== heroKey){
+heroKey = key;
+heroSlides = slides;
+const track = home.querySelector('#hmTrack');
+track.innerHTML = slides.map((x, i) => `<button type="button" class="hm-slide hm-s-${x.key.replace(/\d+/g, '')}" data-hm-slide="${i}"${x.act ? ` data-space-go="${x.act[0]}" data-act="${escapeHtml(x.act[1])}"` : ''}>
+<span class="hm-k">${escapeHtml(x.kicker)}</span>
+<b class="hm-t">${escapeHtml(x.title)}${x.em ? ` <em>${escapeHtml(x.em)}</em>` : ''}</b>
+<span class="hm-s">${escapeHtml(x.text || '')}</span>
+<span class="hm-btn">${escapeHtml(x.btn)} →</span>
+${x.img ? `<img class="hm-pic" src="${escapeHtml(x.img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+${x.shady || !x.img ? '<img class="hm-shady" src="logo.webp" alt="">' : ''}
+<i class="hm-spark" style="right:44%;top:18%"></i><i class="hm-spark" style="right:12%;top:12%"></i></button>`).join('');
+home.querySelector('#hmDots').innerHTML = slides.length > 1 ? slides.map((_, i) => `<i class="${i === 0 ? 'on' : ''}"></i>`).join('') : '';
+track.scrollLeft = 0;
+}
+// «Продай Stars боту» — отдельной полосой под категориями.
 const sell = window.dgSellStars;
-if (sell && sell.available()){
-cards.unshift(`<button type="button" class="sp-mini sp-mini-wide sp-mini-gold" data-sp-promo="sell"><span class="sp-mini-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(sell.rate())))}</small></span><span class="sp-mini-go" aria-hidden="true">→</span></button>`);
+home.querySelector('#spPromoRow').innerHTML = sell && sell.available()
+? `<button type="button" class="hm-sellbtn" data-sp-promo="sell"><span class="hm-sell-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(sell.rate())))}</small></span><i aria-hidden="true">→</i></button>` : '';
 }
-box.querySelector('#spPromoRow').innerHTML = cards.join('');
-box.hidden = false;
+function heroAction(i){
+const x = heroSlides[i];
+if (!x) return;
+if (x.go) x.go();
+else if (x.act) openSpace(home.querySelector(`[data-hm-slide="${i}"]`));
+else if (x.promo){
+const fake = home.querySelector('[data-hm-promo-proxy]') || Object.assign(document.createElement('span'), { hidden: true });
+fake.setAttribute('data-sp-promo', x.promo);
+fake.setAttribute('data-hm-promo-proxy', '');
+if (!fake.parentNode) home.appendChild(fake);
+promoClick({ target: fake });
 }
+}
+// Сам листается раз в 6 с, пока HOME открыт и палец не трогал баннер.
+setInterval(() => {
+if (!home || home.hidden || document.hidden || heroSlides.length < 2 || Date.now() < heroPausedUntil || calm()) return;
+const track = home.querySelector('#hmTrack');
+const i = (Math.round(track.scrollLeft / Math.max(1, track.clientWidth)) + 1) % heroSlides.length;
+track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+}, 6000);
 function loadPromo(){
 if (promoLoaded) { renderPromo(); return; }
 promoLoaded = true;
@@ -519,6 +745,17 @@ setTimeout(() => { const b = document.getElementById('starRefBox'); if (b && !b.
 }
 return true;
 }
+
+// Каталог пополнений пришёл (Маркет его тоже рисует) — обновим плитки и ленту на HOME.
+if (typeof renderTopupStrip === 'function'){
+const baseTopupStrip = renderTopupStrip;
+renderTopupStrip = function(){ baseTopupStrip(); if (home) renderHomeTopups(); };
+}
+// Баланс в шапке HOME — тот же, что в шапке мини-аппа (приходит позже, с профилем).
+(function watchBalance(){
+const bal = document.getElementById('balanceAmount');
+if (bal && typeof MutationObserver === 'function') new MutationObserver(() => { if (home) renderHead(); }).observe(bal, { childList: true, characterData: true, subtree: true });
+})();
 
 window.dgShowSpaces = showHome;
 
