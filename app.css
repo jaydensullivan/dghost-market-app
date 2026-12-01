@@ -6292,3 +6292,26 @@ html.dg-calm .gt-photo-view.show{ animation:none; }
 .admin-nav button.active .admin-nav-ico{ filter:drop-shadow(0 0 8px var(--accent)); }
 .admin-nav-badge{ position:absolute; top:0; left:calc(50% + 6px); min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#F87171; color:#fff; font-size:10.5px; font-weight:800; display:grid; place-items:center; }
 @media (min-width:600px){ .admin-nav{ left:50%; right:auto; transform:translateX(-50%); width:min(560px, 100vw); border:1px solid var(--red-dim); border-bottom:none; border-radius:16px 16px 0 0; } }
+
+/* ---- Админка, шаг 2: шапка, сворачиваемые карточки, «Сохранить» снизу ---- */
+body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:hidden; }
+.admin-topbar{ position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; margin:0 -16px 12px; padding:calc(14px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) 16px 10px; background:var(--bg); background:color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); border-bottom:1px solid var(--red-dim); }
+.admin-topbar-title{ font-size:17px; font-weight:800; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-card{ margin-top:10px; border:1px solid var(--red-dim); border-radius:14px; background:rgba(255,255,255,0.025); }
+.adm-card > summary{ list-style:none; display:flex; align-items:center; gap:12px; padding:12px; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.adm-card > summary::-webkit-details-marker{ display:none; }
+.adm-card > summary::after{ content:''; width:8px; height:8px; margin-left:auto; flex:0 0 auto; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform:rotate(45deg) translateY(-2px); transition:transform .2s; }
+.adm-card[open] > summary::after{ transform:rotate(-135deg) translateY(-2px); }
+.adm-card[open] > summary{ border-bottom:1px solid var(--red-dim); }
+.adm-card-ico{ width:38px; height:38px; flex:0 0 auto; border-radius:11px; display:grid; place-items:center; font-size:19px; background:var(--red-dim); }
+.adm-card-head{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.adm-card-head b{ font-size:14.5px; color:var(--text); }
+.adm-card-head small{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-card-head small:empty{ display:none; }
+.adm-card-body{ padding:4px 12px 12px; }
+.adm-save-bar{ position:sticky; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); z-index:5; display:flex; align-items:center; gap:10px; margin-top:12px; padding:8px; border-radius:14px; border:1px solid transparent; transition:background .2s, border-color .2s; }
+.adm-save-bar .steam-link-btn{ margin:0 0 0 auto; min-width:130px; }
+.adm-save-note{ display:none; font-size:12.5px; color:var(--text); }
+.adm-save-bar.dirty{ background:var(--surface); border-color:var(--red); box-shadow:0 8px 24px rgba(0,0,0,0.45); }
+.adm-save-bar.dirty .adm-save-note{ display:block; }
+.adm-save-bar.dirty .steam-link-btn{ background:var(--cta-gradient, linear-gradient(135deg,#7B2CFF,#ff2bd6)); color:#fff; border-color:transparent; }
