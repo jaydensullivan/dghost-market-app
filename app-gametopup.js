@@ -479,6 +479,7 @@ return `<button type="button" class="gt-svc" data-gt-slug="${escapeHtml(c.slug)}
 function renderTopupCatalog(items){
 const d = gtDict();
 const grid = document.getElementById('gtGrid');
+grid._html = '';
 if (!gtEnabled){
 grid.innerHTML = `<div class="skins-empty skins-empty-md">${d.gt_disabled}</div>`;
 document.getElementById('gtTypeChips').innerHTML = '';
@@ -517,7 +518,10 @@ for (const g of present){
 html += gameGrid(d['gt_genre_' + g.id], allGames.filter(c => gtPrimaryGenre(c) === g.id));
 }
 }
-grid.innerHTML = html || `<div class="skins-empty skins-empty-md">${d.gt_nothing_found}</div>`;
+// Свежий каталог совпал с показанным (из памяти телефона) — не трогаем:
+// иначе значки сервисов мигали бы сразу после входа в «Пополнения».
+const out = html || `<div class="skins-empty skins-empty-md">${d.gt_nothing_found}</div>`;
+if (grid._html !== out){ grid._html = out; grid.innerHTML = out; }
 }
 
 function showTopupView(detail){

@@ -15,6 +15,10 @@ let promoKey = '';
 // «Выгода дня» — лот с самой большой скидкой к рынку (тот же расчёт,
 // что у плашки «−N% к рынку» на карточке). Нет такого — нет слайда.
 function promoDealSkin(){
+// Пока не знаем, кто открыл (профиль ещё грузится), «Выгоду дня» не
+// показываем: иначе это мог оказаться свой лот, и баннер через миг
+// сам перескакивал бы на другой слайд.
+if (!currentUserId && typeof tg !== 'undefined' && tg && tg.initData) return null;
 let best = null, bestPct = 0;
 (typeof lastSkins !== 'undefined' ? lastSkins : []).forEach(s => {
 const market = Number(s.market_price_uzs || s.market_price) || 0;
@@ -110,9 +114,13 @@ ${s.image ? `<img class="promo-img" src="${escapeHtml(steamImg(s.image, 192, 144
 </div>`).join('');
 document.getElementById('promoDots').innerHTML = slides.length > 1
 ? slides.map((_, i) => `<span class="${i === 0 ? 'on' : ''}"></span>`).join('') : '';
+// Слайд, который сейчас на экране, остаётся на месте, если он есть в новом наборе.
+const was = track._slides && track._slides[promoIndex];
+const keep = was ? slides.findIndex(s => s.key === was.key) : -1;
 track._slides = slides;
-promoIndex = 0;
-track.scrollLeft = 0;
+promoIndex = keep > 0 ? keep : 0;
+track.scrollLeft = promoIndex * track.clientWidth;
+document.querySelectorAll('#promoDots span').forEach((d, j) => d.classList.toggle('on', j === promoIndex));
 restartPromoTimer();
 }
 

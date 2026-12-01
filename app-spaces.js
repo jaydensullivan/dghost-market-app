@@ -162,6 +162,11 @@ setGiftsTab = function(tab){ baseGiftsTab(tab); if (current === 'gifts') applyNa
 // фильтры, вкладки и категории живут в самих экранах — их не пересоздаём,
 // только прячем, так что при возврате они те же.
 const memo = {};
+function screenOf(key, screen){
+if (SCREEN_SPACE[screen]) return SCREEN_SPACE[screen] === key;
+// «Сделки» / «Заказы» есть и в Скинах, и в Пополнениях — это их кнопка меню.
+return screen === 'deals' && key !== 'gifts';
+}
 function saveSpace(){
 memo[current] = { screen: currentTab, y: window.scrollY };
 }
@@ -172,8 +177,12 @@ remember(key);
 document.documentElement.dataset.space = key;
 if (key === 'skins' && typeof dgFlushSkins === 'function') setTimeout(dgFlushSkins, 0);
 if (typeof dgSyncTopupButton === 'function') dgSyncTopupButton();
+// Возвращаем только экран этого же пространства: «Продай Stars боту» и
+// «Stars за друзей» на HOME открывают профиль, и без проверки следующий
+// вход в Пополнения (или Подарки) показывал бы профиль скинов.
 const m = memo[key];
-if (m){
+if (m && !screenOf(key, m.screen)) delete memo[key];
+if (memo[key]){
 goToScreen(m.screen);
 restoreScroll(m.y);
 return;
