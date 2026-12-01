@@ -1058,9 +1058,23 @@ try { localStorage.setItem('admGtCards', JSON.stringify(now)); } catch (_) {}
 }, true);
 })();
 
-// ---------------- «Настройки»: каждый блок сворачивается, итог — в заголовке ----------------
+// ---------------- Блоки админки сворачиваются, итог — в заголовке ----------------
 // Заголовок блока становится кнопкой; свёрнутый блок показывает только итог.
 // Изменил поле — кнопка «Сохранить» этого блока подсвечивается до нажатия.
+// [иконка, итог(dict), открыт по умолчанию]. Итог списков пересчитывается сам,
+// когда список загрузился (MutationObserver).
+const listCount = id => {
+const box = document.getElementById(id);
+return box ? [...box.children].filter(c => !c.matches('.skins-empty, .shop-hint')).length : 0;
+};
+const loadedCount = (id, d, zeroKey) => {
+const box = document.getElementById(id);
+if (!box || box.querySelector('[data-i18n="loading"]')) return '';
+const n = listCount(id);
+return n ? d.admin_sum_count.replace('{n}', n) : (zeroKey ? d[zeroKey] : d.admin_sum_none);
+};
+const textOf = id => { const el = document.getElementById(id); return el ? el.textContent.trim() : ''; };
+// В итогах без эмодзи: app-emoji.js заменяет их значками, и наблюдатель переписывал бы итог по кругу.
 const SETTINGS_CARDS = {
 adminTopupDetailsSection: ['💳', d => {
 const v = document.getElementById('adminCardNumber').value.trim();
@@ -1070,28 +1084,55 @@ return v ? (digits.length >= 4 ? '•• ' + digits.slice(-4) : v) : d.admin_sum
 adminFeatureTogglesSection: ['🔀', d => {
 const on = id => document.getElementById(id).checked;
 return d.admin_sum_features
-.replace('{topup}', on('toggleTopupCard') ? '✅' : '⛔')
-.replace('{withdraw}', on('toggleWithdrawCard') ? '✅' : '⛔')
-.replace('{lot}', on('toggleDirectP2pPurchase') || on('toggleOcto') ? '✅' : '⛔');
+.replace('{topup}', on('toggleTopupCard') ? d.admin_sum_yes : d.admin_sum_no)
+.replace('{withdraw}', on('toggleWithdrawCard') ? d.admin_sum_yes : d.admin_sum_no)
+.replace('{lot}', on('toggleDirectP2pPurchase') || on('toggleOcto') ? d.admin_sum_yes : d.admin_sum_no);
 }],
 adminHumoSection: ['🏦', () => document.getElementById('adminHumoState').textContent.split('\n')[0]],
 adminPromoSection: ['🎉', () => document.getElementById('adminPromoStatus2').textContent],
 adminReferralSection: ['🤝', d => d.admin_sum_percent.replace('{p}', document.getElementById('adminReferralPercent').value || '0')],
 admin3dSection: ['🧊', d => d.admin_sum_test],
+// Финансы
+adminFinanceSummarySection: ['💰', d => textOf('adminTotalTopped') && d.admin_sum_in_out.replace('{in}', textOf('adminTotalTopped')).replace('{out}', textOf('adminTotalWithdrawn')), true],
+adminCommissionSection: ['📈', d => textOf('adminCommissionSale') && d.admin_sum_commission.replace('{sale}', textOf('adminCommissionSale')).replace('{withdraw}', textOf('adminCommissionWithdraw')), true],
+adminDepositsSection: ['🛡', d => loadedCount('adminDepositsList', d)],
+adminReportSection: ['📤', d => d.admin_sum_report],
+// Витрина
+adminAuctionSection: ['🔨', d => d.admin_sum_auction_new],
+adminActiveAuctionsSection: ['⏱', d => loadedCount('adminActiveAuctionsList', d), true],
+adminGiveawaySection: ['🎁', () => ''],
+adminSetsSection: ['🧩', () => ''],
+// Клиенты и команда
+adminSellersSection: ['💼', () => textOf('adminSellersTotals'), true],
+adminClientsSection: ['🔎', d => d.admin_sum_client_history],
+adminBalanceSection: ['➕', d => d.admin_sum_balance],
+adminFraudSection: ['🚩', d => loadedCount('adminFraudList', d, 'admin_sum_clean'), true],
+adminPeopleSection: ['👥', d => loadedCount('adminPeopleList', d), true],
 };
 
 function updateSettingsSummaries(){
 const dict = I18N[currentLang] || I18N.ru;
 Object.entries(SETTINGS_CARDS).forEach(([id, [, sum]]) => {
 const el = document.querySelector('#' + id + ' .adm-sec-sum');
-if (el) el.textContent = sum(dict) || '';
+const text = String(sum(dict) || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+if (el && el.textContent !== text) el.textContent = text;   // без лишних изменений — иначе наблюдатель зациклится
 });
 }
 
 (function initSettingsCards(){
-let open = [];
-try { open = JSON.parse(localStorage.getItem('admSettingsCards') || '[]'); } catch (_) {}
-Object.entries(SETTINGS_CARDS).forEach(([id, [icon]]) => {
+// Что открыто — на этом устройстве: { id: true/false }; нет записи — как по умолчанию.
+let state = {};
+try {
+state = JSON.parse(localStorage.getItem('admCards') || '{}') || {};
+JSON.parse(localStorage.getItem('admSettingsCards') || '[]').forEach(id => { if (!(id in state)) state[id] = true; });
+} catch (_) {}
+let sumTimer = null;
+const observer = typeof MutationObserver === 'function' ? new MutationObserver(() => {
+clearTimeout(sumTimer);
+sumTimer = setTimeout(updateSettingsSummaries, 150);
+}) : null;
+Object.entries(SETTINGS_CARDS).forEach(([id, [icon, , byDefault]]) => {
+const isOpen = id in state ? !!state[id] : !!byDefault;
 const sec = document.getElementById(id);
 const title = sec && sec.querySelector(':scope > .profile-section-title');
 if (!title) return;
@@ -1106,14 +1147,15 @@ const sum = document.createElement('small');
 sum.className = 'adm-sec-sum';
 text.appendChild(sum);
 sec.classList.add('adm-collapsible');
-sec.classList.toggle('collapsed', !open.includes(id));
-head.setAttribute('aria-expanded', String(open.includes(id)));
+sec.classList.toggle('collapsed', !isOpen);
+head.setAttribute('aria-expanded', String(isOpen));
 head.addEventListener('click', () => {
 const collapsed = sec.classList.toggle('collapsed');
 head.setAttribute('aria-expanded', String(!collapsed));
-const now = Object.keys(SETTINGS_CARDS).filter(k => { const el = document.getElementById(k); return el && !el.classList.contains('collapsed'); });
-try { localStorage.setItem('admSettingsCards', JSON.stringify(now)); } catch (_) {}
+state[id] = !collapsed;
+try { localStorage.setItem('admCards', JSON.stringify(state)); } catch (_) {}
 });
+if (observer) observer.observe(sec, { childList: true, subtree: true, characterData: true });
 const saves = [...sec.querySelectorAll('button[data-i18n="btn_save"]')];
 const dirty = (e) => {
 if (e.target.closest('#adminHumoLogin')) return;
