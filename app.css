@@ -5690,7 +5690,9 @@ html.dg-calm *, html.dg-calm *::before, html.dg-calm *::after{ animation-duratio
 .nav-pill, .edit-sheet, .buy-sheet{ transition:none; }
 }
 /* Карточки по очереди (витрина, каталог донатов, пакеты, сделки). */
-.dg-rise{ animation:dgInUp .42s var(--m-ease) both; animation-delay:calc(var(--dg-i, 0) * 45ms); }
+/* Карточки списков — один ритм везде (app-motion.js: dgCascade). */
+.dg-rise{ animation:dgRise .5s cubic-bezier(.22,1,.36,1) both; animation-delay:calc(var(--dg-d0, 0ms) + var(--dg-i, 0) * 50ms); }
+@keyframes dgRise{ from{ opacity:0; transform:translateY(14px) scale(.98); } }
 /* ♡ / ★ бьётся, искры разлетаются. */
 .dg-beat{ animation:dgBeat .45s var(--m-spring); }
 @keyframes dgBeat{ 30%{ transform:scale(1.35); } 60%{ transform:scale(.9); } }
@@ -5712,11 +5714,11 @@ html.dg-calm *, html.dg-calm *::before, html.dg-calm *::after{ animation-duratio
 .dg-money-up{ animation:dgMoneyUp 1.1s var(--m-ease); }
 @keyframes dgMoneyUp{ 0%,35%{ color:#4ade80; text-shadow:0 0 18px rgba(74,222,128,.55); } }
 /* Сделки: полоски прогресса заполняются по очереди при первом показе списка. */
-.dg-rise .deal-progress-seg.done, .dg-rise .deal-progress-seg.current{ transform-origin:left center; animation:dgFill .45s var(--m-ease) both; animation-delay:calc(var(--dg-i, 0) * 45ms + 180ms); }
-.dg-rise .deal-progress-seg:nth-child(2){ animation-delay:calc(var(--dg-i, 0) * 45ms + 300ms); }
-.dg-rise .deal-progress-seg:nth-child(3){ animation-delay:calc(var(--dg-i, 0) * 45ms + 420ms); }
-.dg-rise .deal-progress-seg:nth-child(4){ animation-delay:calc(var(--dg-i, 0) * 45ms + 540ms); }
-.dg-rise .deal-progress-seg:nth-child(5){ animation-delay:calc(var(--dg-i, 0) * 45ms + 660ms); }
+.dg-rise .deal-progress-seg.done, .dg-rise .deal-progress-seg.current{ transform-origin:left center; animation:dgFill .45s var(--m-ease) both; animation-delay:calc(var(--dg-d0, 0ms) + var(--dg-i, 0) * 50ms + 180ms); }
+.dg-rise .deal-progress-seg:nth-child(2){ animation-delay:calc(var(--dg-d0, 0ms) + var(--dg-i, 0) * 50ms + 300ms); }
+.dg-rise .deal-progress-seg:nth-child(3){ animation-delay:calc(var(--dg-d0, 0ms) + var(--dg-i, 0) * 50ms + 420ms); }
+.dg-rise .deal-progress-seg:nth-child(4){ animation-delay:calc(var(--dg-d0, 0ms) + var(--dg-i, 0) * 50ms + 540ms); }
+.dg-rise .deal-progress-seg:nth-child(5){ animation-delay:calc(var(--dg-d0, 0ms) + var(--dg-i, 0) * 50ms + 660ms); }
 @keyframes dgFill{ from{ transform:scaleX(0); } }
 /* Шаги сделки в подробностях: появляются сверху вниз, точки «встают». */
 .dstep-list .dstep{ animation:dgInUp .35s var(--m-ease) both; }
