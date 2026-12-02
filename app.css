@@ -6572,3 +6572,14 @@ html.dg-calm .shady-pic{ animation:none !important; }
 .rf-pcard b{ display:block; font-size:10.5px; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rf-pcard small{ display:block; font-size:9.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rf-pcard.on{ border:2px solid #E879F9; box-shadow:0 0 14px rgba(232,121,249,.45); }
+
+/* ---- Права по мирам в «Людях» (app-admin.js: data-world-user) ---- */
+.adm-worlds[hidden], .adm-worlds button[hidden]{ display:none; }
+.adm-world-chips{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:8px; padding-top:8px; border-top:1px dashed var(--red-dim); }
+.adm-world-chips > span{ font-size:11px; color:var(--muted); margin-right:2px; }
+.adm-wchip{ font:inherit; font-size:11px; padding:5px 9px; border-radius:9px; border:1px solid var(--red-dim); background:none; color:var(--muted); cursor:pointer; }
+.adm-wchip.on{ color:#fff; }
+.adm-wchip-cs2.on{ background:rgba(240,82,110,.22); border-color:rgba(240,82,110,.65); }
+.adm-wchip-gifts.on{ background:rgba(232,121,249,.2); border-color:rgba(232,121,249,.65); }
+.adm-wchip-topup.on{ background:rgba(79,140,255,.22); border-color:rgba(79,140,255,.65); }
+.adm-wchip-common.on{ background:rgba(168,85,247,.22); border-color:rgba(168,85,247,.65); }
