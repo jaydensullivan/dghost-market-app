@@ -16,7 +16,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=188">
+<link rel="stylesheet" href="app.css?v=189">
 <link rel="stylesheet" href="app-desktop.css?v=4" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -1245,7 +1245,16 @@
 <div class="rf-top"><span class="rf-new" data-i18n="admin_rf_new">Новый розыгрыш</span><span class="rf-draft" id="adminRfDraft" hidden>✓ <span data-i18n="admin_rf_draft_saved">черновик сохранён</span></span></div>
 <div class="rf-steps" id="adminRfSteps"><button type="button" data-rf-go="1"><i>1</i><span data-i18n="admin_rf_step_prize">Приз</span></button><b></b><button type="button" data-rf-go="2"><i>2</i><span data-i18n="admin_rf_step_rules">Условия</span></button><b></b><button type="button" data-rf-go="3"><i>3</i><span data-i18n="admin_rf_step_time">Время</span></button><b></b><button type="button" data-rf-go="4"><i>4</i><span data-i18n="admin_rf_step_launch">Запуск</span></button></div>
 <div class="rf-step" data-rf-step="1">
-<div class="edit-field">
+<!-- Тип приза: зависит от мира (app-admin.js: RF_TYPES_BY_WORLD). -->
+<div class="rf-ptype" id="adminRfPrizeType">
+<button type="button" data-rf-ptype="skin"><b>🎯 <span data-i18n="admin_rf_pt_skin">Скин</span></b><small data-i18n="admin_rf_pt_skin_s">из инвентаря Steam</small></button>
+<button type="button" data-rf-ptype="stars"><b>⭐ Stars</b><small data-i18n="admin_rf_pt_stars_s">купятся победителю</small></button>
+<button type="button" data-rf-ptype="nft"><b>💎 NFT</b><small data-i18n="admin_rf_pt_nft_s">из хранилища DGhost</small></button>
+<button type="button" data-rf-ptype="gift"><b>🎁 <span data-i18n="admin_rf_pt_gift">Подарок</span></b><small data-i18n="admin_rf_pt_gift_s">бот купит за звёзды</small></button>
+</div>
+<div class="rf-pgrid" id="adminRfNftGrid" hidden></div>
+<div class="rf-pgrid" id="adminRfGiftGrid" hidden></div>
+<div class="edit-field" id="adminRfSkinField">
 <label data-i18n="admin_rf_prize">Приз</label>
 <button type="button" id="adminGwPickPrizeBtn" class="steam-link-btn secondary" data-i18n="admin_gw_pick_prize">🎒 Выбрать из инвентаря</button>
 <div class="gw-prize-skin admin" id="adminGwPrizeSkin" style="display:none;"></div>
@@ -1258,7 +1267,7 @@
 <label for="adminRfValue" data-i18n="admin_rf_value">Примерная стоимость, сум</label>
 <input id="adminRfValue" type="number" min="0" step="1000" placeholder="350000">
 </div>
-<div class="edit-field">
+<div class="edit-field" id="adminRfStarsField">
 <label for="adminRfStars" data-i18n="admin_rf_stars">⭐ Приз в Stars каждому победителю (0 — не Stars)</label>
 <input id="adminRfStars" type="number" min="0" step="50" placeholder="100">
 <div class="shop-hint" data-i18n="admin_rf_stars_hint">Stars купятся автоматически на username победителя.</div>
@@ -3134,8 +3143,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=121', en: 'app-i18n-en.js?v=120' };</script>
-<script src="app-i18n.js?v=243"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=122', en: 'app-i18n-en.js?v=121' };</script>
+<script src="app-i18n.js?v=244"></script>
 <script src="app-navigation.js?v=37"></script>
 <script src="app-shop.js?v=59"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3156,14 +3165,14 @@
 <script src="app-withdraw.js?v=42"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=62';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=63';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>
 <script src="app-reviews.js?v=4"></script>
 <script src="app-notifications.js?v=3"></script>
 <script src="app-telegram.js?v=26"></script>
-<script src="app-raffle.js?v=15"></script>
+<script src="app-raffle.js?v=16"></script>
 <script src="app-home.js?v=18"></script>
 <script src="app-desktop.js?v=3"></script>
 <script src="app-support.js?v=5"></script>

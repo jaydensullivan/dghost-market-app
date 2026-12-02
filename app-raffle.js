@@ -85,7 +85,9 @@ function renderRaffleHero(c){
 const hero = document.getElementById('rfHero');
 const ps = c.prize_skin || {};
 const img = c.gif_url || ps.photo_url;
-hero.innerHTML = (img ? `<img src="${escapeHtml(img)}" alt="">` : `<div class="raffle-hero-empty">🎁</div>`)
+// Приз из мира «Подарки» — NFT или обычный подарок: крупный значок вместо скина.
+const pg = c.prize_gift;
+hero.innerHTML = (img ? `<img src="${escapeHtml(img)}" alt="">` : `<div class="raffle-hero-empty">${escapeHtml(pg ? (pg.type === 'nft' ? '💎' : (pg.emoji || '🎁')) : '🎁')}</div>`)
 + `<button type="button" class="raffle-3d-btn" id="rf3dBtn" style="display:none;">${rfDict().rf_open_3d}</button>`;
 const meta = [
 ps.stattrak ? 'StatTrak™' : '',
@@ -98,7 +100,7 @@ metaEl.style.display = meta ? '' : 'none';
 // 3D-модель — только у приза-скина и когда экран розыгрыша открыт: при
 // старте мини-аппа розыгрыш рисуется фоном, и app-3d.js (~100 КБ) грузился
 // у всех. Открыли экран — loadRaffle перерисует героя, кнопка 3D появится.
-if (c.prize_stars || !(ps.title || c.title) || typeof currentTab === 'undefined' || currentTab !== 'timer') return;
+if (c.prize_stars || c.prize_gift || !(ps.title || c.title) || typeof currentTab === 'undefined' || currentTab !== 'timer') return;
 rafflePrizeModel(ps.title || c.title).then(entry => {
 const btn = document.getElementById('rf3dBtn');
 if (!entry || !btn) return;
@@ -160,7 +162,7 @@ box.innerHTML = `<div class="raffle-result-title">${dict.rf_finished}</div>`
 ? `<div class="raffle-result-row">🏆 ${(c.winners && c.winners.length > 1) ? dict.rf_winners : dict.rf_winner}: <b>${escapeHtml((c.winners && c.winners.length ? c.winners : [c.winner]).join(', '))}</b>${won ? ` <span class="gw-you">${dict.gw_you}</span>` : ''}</div>`
 : `<div class="raffle-result-row">${dict.rf_no_winner}</div>`)
 + `<div class="raffle-result-row">🎁 ${dict.rf_prize}: <b>${escapeHtml(c.title)}</b></div>`
-+ (won ? `<div class="raffle-hint">${c.delivered ? dict.rf_delivered : (c.prize_stars ? dict.rf_you_won_stars : dict.rf_you_won)}</div>` : '')
++ (won ? `<div class="raffle-hint">${c.delivered ? dict.rf_delivered : (c.prize_gift ? dict.rf_you_won_gift : (c.prize_stars ? dict.rf_you_won_stars : dict.rf_you_won))}</div>` : '')
 + (!won ? `<div class="raffle-lost">${dict.rf_not_won}</div>`
 + `<button type="button" class="cta raffle-cta" id="rfMarketBtn">${dict.rf_open_market}</button>` : '');
 const btn = document.getElementById('rfMarketBtn');

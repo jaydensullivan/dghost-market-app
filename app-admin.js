@@ -61,7 +61,7 @@ adminP2pSection: 'cs2', adminDisputesSection: 'cs2', adminKycSection: 'cs2', adm
 adminDealsSection: 'cs2', adminHoldsSection: 'cs2', adminAuctionSection: 'cs2', adminActiveAuctionsSection: 'cs2',
 adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminCommissionSection: 'cs2',
 adminPromoSection: 'cs2', admin3dSection: 'cs2', adminReelsSection: 'cs2',
-adminGiveawaySection: 'cs2 topup',
+adminGiveawaySection: 'cs2 topup gifts',
 adminGameTopupSection: 'topup', adminGtPromoSection: 'topup',
 adminGiftsWorldSection: 'gifts',
 };
@@ -122,6 +122,8 @@ applyTabVisibility();
 // Вкладка без блоков этого мира — на «Сегодня».
 selectAdminTab(tabAllowed(currentAdminTab) ? currentAdminTab : 'today');
 if (adminOvRaw) renderAdminOverview(adminOvRaw);
+if (adminRfHistoryRaw) renderAdminRaffleHistory(adminRfHistoryRaw);
+setRfPrizeType(rfPrizeType);
 loadAdminCounts();
 });
 applyAdminWorld();
@@ -1780,7 +1782,11 @@ adminApiFetch('/api/admin/giveaway/cancel', { method: 'POST' })
 };
 }
 
+let adminRfHistoryRaw = null;
 function renderAdminRaffleHistory(items){
+adminRfHistoryRaw = items;
+// В мире — только его раздачи.
+if (items && typeof currentAdminWorld !== 'undefined' && currentAdminWorld !== 'all') items = items.filter(h => (h.world || 'cs2') === currentAdminWorld);
 const dict = I18N[currentLang] || I18N.ru;
 const box = document.getElementById('adminGiveawayHistoryList');
 if (!items || !items.length){
@@ -1827,7 +1833,8 @@ const title = document.getElementById('adminRfTitle').value.trim();
 const hours = Number(document.getElementById('adminRfDays').value || 0) * 24
 + Number(document.getElementById('adminRfHours').value || 0);
 const stars = Math.max(0, Math.floor(Number(document.getElementById('adminRfStars').value) || 0));
-if (!adminGwPrizeSkin && !title && !stars){ status.textContent = dict.admin_gw_media_need_prize; return; }
+const err1 = rfCheckStep(1);
+if (err1){ status.textContent = err1; return; }
 if (!(hours > 0)){ status.textContent = dict.admin_rf_need_duration; return; }
 const post = document.getElementById('adminRfPost').checked;
 const media = document.getElementById('adminGwPostMedia').value;
@@ -1838,13 +1845,17 @@ ensureAdminGwGif(status)
 method: 'POST',
 body: {
 title: title || undefined,
-prize_skin: adminGwPrizeSkin,
+prize_skin: rfPrizeType === 'skin' ? adminGwPrizeSkin : null,
+world: typeof currentAdminWorld !== 'undefined' && currentAdminWorld !== 'all' ? currentAdminWorld : ({ skin: 'cs2', stars: 'topup', nft: 'gifts', gift: 'gifts' })[rfPrizeType],
+prize_type: rfPrizeType,
+prize_nft_id: rfPrizeType === 'nft' && rfNft ? rfNft.id : undefined,
+prize_gift_id: rfPrizeType === 'gift' && rfGift ? rfGift.id : undefined,
 prize_value: Number(document.getElementById('adminRfValue').value) || null,
 hours,
 use_gif: hasGif,
 post_to_channels: post,
 require_sub: document.getElementById('adminRfRequireSub').checked,
-prize_stars: stars || null,
+prize_stars: rfPrizeType === 'stars' ? (stars || null) : null,
 winners: Number(document.getElementById('adminRfWinners').value) || 1,
 invites: Number(document.getElementById('adminRfInvites').value) || 1,
 invite_target: document.getElementById('adminRfTarget').value,
@@ -1854,6 +1865,7 @@ post_media: media === 'gif' && !hasGif ? 'card' : media,
 .then(res => {
 status.textContent = res.post_failed ? dict.admin_rf_post_failed : dict.status_done_ok;
 clearRfDraft();
+rfNft = null; rfGift = null; rfPrizeOptions = null;
 setAdminGwPrizeSkin(null);
 document.getElementById('adminRfTitle').value = '';
 document.getElementById('adminRfValue').value = '';
@@ -1895,9 +1907,66 @@ const h = rfHours();
 document.getElementById('adminRfEndAt').textContent = h > 0 ? dict.admin_rf_ends.replace('{when}', rfEndAt(h).text) : '';
 }
 
+// ---------- тип приза по миру: CS2 — скин, Пополнения — Stars, Подарки — NFT / подарок ----------
+const RF_TYPES_BY_WORLD = { all: ['skin', 'stars', 'nft', 'gift'], cs2: ['skin'], topup: ['stars'], gifts: ['nft', 'gift'] };
+let rfPrizeType = 'skin';
+let rfNft = null, rfGift = null, rfPrizeOptions = null;
+function rfWorldTypes(){ return RF_TYPES_BY_WORLD[typeof currentAdminWorld !== 'undefined' ? currentAdminWorld : 'all'] || RF_TYPES_BY_WORLD.all; }
+function setRfPrizeType(type){
+const types = rfWorldTypes();
+rfPrizeType = types.includes(type) ? type : types[0];
+document.querySelectorAll('#adminRfPrizeType [data-rf-ptype]').forEach(b => {
+b.hidden = !types.includes(b.dataset.rfPtype);
+b.classList.toggle('on', b.dataset.rfPtype === rfPrizeType);
+});
+document.getElementById('adminRfPrizeType').classList.toggle('single', types.length < 2);
+document.getElementById('adminRfSkinField').hidden = rfPrizeType !== 'skin';
+document.getElementById('adminRfStarsField').hidden = rfPrizeType !== 'stars';
+document.getElementById('adminRfNftGrid').hidden = rfPrizeType !== 'nft';
+document.getElementById('adminRfGiftGrid').hidden = rfPrizeType !== 'gift';
+// Один NFT — один победитель.
+const w = document.getElementById('adminRfWinners');
+if (rfPrizeType === 'nft'){ w.value = 1; w.disabled = true; } else w.disabled = false;
+if (rfPrizeType === 'nft' || rfPrizeType === 'gift') loadRfPrizeOptions();
+}
+function loadRfPrizeOptions(){
+if (rfPrizeOptions){ renderRfPrizeOptions(); return; }
+const dict = I18N[currentLang] || I18N.ru;
+['adminRfNftGrid', 'adminRfGiftGrid'].forEach(id => { document.getElementById(id).innerHTML = `<div class="shop-hint">${escapeHtml(dict.loading)}</div>`; });
+adminApiFetch('/api/admin/giveaway/prize_options')
+.then(d => { rfPrizeOptions = d || { nfts: [], gifts: [] }; renderRfPrizeOptions(); })
+.catch(err => { ['adminRfNftGrid', 'adminRfGiftGrid'].forEach(id => { document.getElementById(id).innerHTML = `<div class="shop-hint">${escapeHtml(friendlyErrorMessage(err))}</div>`; }); });
+}
+function renderRfPrizeOptions(){
+const dict = I18N[currentLang] || I18N.ru;
+const o = rfPrizeOptions || { nfts: [], gifts: [] };
+document.getElementById('adminRfNftGrid').innerHTML = (o.nfts || []).length
+? o.nfts.map(n => `<button type="button" class="rf-pcard${rfNft && rfNft.id === n.id ? ' on' : ''}" data-rf-nft="${n.id}"><span>💎</span><b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.model || '')}</small></button>`).join('')
+: `<div class="shop-hint">${escapeHtml(dict.admin_rf_no_nft)}</div>`;
+document.getElementById('adminRfGiftGrid').innerHTML = (o.gifts || []).length
+? o.gifts.map(g => `<button type="button" class="rf-pcard${rfGift && rfGift.id === g.id ? ' on' : ''}" data-rf-gift="${escapeHtml(g.id)}"><img src="${escapeHtml(API_BASE + g.img)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${escapeHtml(g.emoji || '🎁')}'))"><b>${escapeHtml(g.name || '')}</b><small>${g.stars} ⭐</small></button>`).join('')
+: `<div class="shop-hint">${escapeHtml(dict.admin_rf_no_gifts)}</div>`;
+}
+document.getElementById('adminRfPrizeType').addEventListener('click', (e) => {
+const b = e.target.closest('[data-rf-ptype]');
+if (b) { setRfPrizeType(b.dataset.rfPtype); saveRfDraft(); }
+});
+['adminRfNftGrid', 'adminRfGiftGrid'].forEach(id => document.getElementById(id).addEventListener('click', (e) => {
+const n = e.target.closest('[data-rf-nft]'), g = e.target.closest('[data-rf-gift]');
+const o = rfPrizeOptions || {};
+const title = document.getElementById('adminRfTitle');
+if (n){ rfNft = (o.nfts || []).find(x => String(x.id) === n.dataset.rfNft) || null; if (rfNft && (!title.value.trim() || title.dataset.auto === '1')){ title.value = rfNft.title; title.dataset.auto = '1'; } }
+if (g){ rfGift = (o.gifts || []).find(x => x.id === g.dataset.rfGift) || null; if (rfGift && (!title.value.trim() || title.dataset.auto === '1')){ title.value = `${rfGift.emoji || '🎁'} ${rfGift.name}`; title.dataset.auto = '1'; } }
+document.getElementById('adminGwStatus').textContent = '';
+renderRfPrizeOptions();
+}));
+
 function rfCheckStep(n){
 const dict = I18N[currentLang] || I18N.ru;
-if (n === 1 && !adminGwPrizeSkin && !rfVal('adminRfTitle') && !(Number(rfVal('adminRfStars')) > 0)) return dict.admin_gw_media_need_prize;
+if (n === 1 && rfPrizeType === 'nft' && !rfNft) return dict.admin_rf_need_nft;
+if (n === 1 && rfPrizeType === 'gift' && !rfGift) return dict.admin_rf_need_gift;
+if (n === 1 && rfPrizeType === 'stars' && !(Number(rfVal('adminRfStars')) > 0)) return dict.admin_rf_need_stars;
+if (n === 1 && rfPrizeType === 'skin' && !adminGwPrizeSkin && !rfVal('adminRfTitle')) return dict.admin_gw_media_need_prize;
 if (n === 3 && !(rfHours() > 0)) return dict.admin_rf_need_duration;
 return '';
 }
@@ -1907,7 +1976,8 @@ const dict = I18N[currentLang] || I18N.ru;
 const stars = Math.max(0, Math.floor(Number(rfVal('adminRfStars')) || 0));
 const title = rfVal('adminRfTitle') || (adminGwPrizeSkin && adminGwPrizeSkin.title) || (stars ? stars + ' ⭐ Stars' : '');
 const gif = document.getElementById('adminGwGifPreview');
-const img = gif && gif.style.display !== 'none' && gif.src ? gif.src : (adminGwPrizeSkin && adminGwPrizeSkin.photo_url) || '';
+const img = rfPrizeType === 'gift' && rfGift ? API_BASE + rfGift.img
+: (rfPrizeType === 'skin' ? (gif && gif.style.display !== 'none' && gif.src ? gif.src : (adminGwPrizeSkin && adminGwPrizeSkin.photo_url) || '') : '');
 const winners = Number(rfVal('adminRfWinners')) || 1, invites = Number(rfVal('adminRfInvites')) || 1;
 const hours = rfHours(), value = Number(rfVal('adminRfValue')) || 0;
 const pad = n => String(n).padStart(2, '0');
@@ -1923,7 +1993,9 @@ document.getElementById('adminRfPreview').innerHTML = `
 <div class="rf-pv-inv"><span>${escapeHtml(dict.admin_rf_pv_friends)}</span><em><i></i></em><b>0 / ${invites}</b></div></div>`;
 // Проверки: ✓ — всё хорошо, ! — стоит посмотреть.
 const checks = [];
-if (adminGwPrizeSkin) checks.push(['ok', dict.admin_rf_chk_skin]);
+if (rfPrizeType === 'nft' && rfNft) checks.push(['ok', dict.admin_rf_chk_nft]);
+else if (rfPrizeType === 'gift' && rfGift) checks.push(['ok', dict.admin_rf_chk_gift.replace('{n}', rfGift.stars * (Number(rfVal('adminRfWinners')) || 1))]);
+else if (adminGwPrizeSkin && rfPrizeType === 'skin') checks.push(['ok', dict.admin_rf_chk_skin]);
 else if (stars) checks.push(['ok', dict.admin_rf_chk_stars.replace('{n}', stars)]);
 else checks.push(['warn', dict.admin_rf_chk_manual]);
 checks.push(['ok', dict.admin_rf_chk_free]);
@@ -2014,6 +2086,7 @@ if (b) goRfStep(Number(b.dataset.rfGo));
 });
 document.getElementById('adminRfNext').addEventListener('click', () => goRfStep(rfStep + 1));
 document.getElementById('adminRfBack').addEventListener('click', () => showRfStep(Math.max(1, rfStep - 1)));
+setRfPrizeType(rfPrizeType);
 showRfStep(1);
 })();
 

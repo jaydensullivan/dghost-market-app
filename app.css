@@ -6555,3 +6555,20 @@ html.dg-calm .shady-pic{ animation:none !important; }
 .adm-gw-cmds div{ display:flex; align-items:baseline; gap:9px; padding:6px 0; border-bottom:1px solid var(--red-dim); font-size:12px; color:var(--muted); }
 .adm-gw-cmds div:last-child{ border-bottom:0; }
 .adm-gw-cmds code{ flex:0 0 auto; font-size:12px; color:var(--text); background:rgba(168,85,247,.14); border-radius:6px; padding:2px 6px; }
+
+/* ---- Розыгрыш: тип приза по миру (app-admin.js: setRfPrizeType) ---- */
+.rf-ptype{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:12px; }
+.rf-ptype.single{ display:none; }
+.rf-ptype button{ text-align:left; padding:9px 10px; border-radius:13px; border:1px solid var(--red-dim); background:var(--surface); color:var(--text); font:inherit; cursor:pointer; }
+.rf-ptype button[hidden]{ display:none; }
+.rf-ptype button b{ display:block; font-size:12.5px; }
+.rf-ptype button small{ font-size:10.5px; color:var(--muted); }
+.rf-ptype button.on{ border-color:#E879F9; background:linear-gradient(145deg, rgba(232,121,249,.2), var(--surface)); box-shadow:0 0 0 1px rgba(232,121,249,.45); }
+.rf-pgrid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:7px; margin-bottom:12px; }
+.rf-pgrid[hidden]{ display:none; }
+.rf-pgrid > .shop-hint{ grid-column:1 / -1; }
+.rf-pcard{ padding:8px 6px; border-radius:13px; border:1px solid var(--red-dim); background:linear-gradient(160deg, rgba(123,44,255,.22), var(--surface)); color:var(--text); font:inherit; text-align:center; cursor:pointer; font-size:28px; line-height:1.1; }
+.rf-pcard img{ width:44px; height:44px; object-fit:contain; display:block; margin:0 auto; }
+.rf-pcard b{ display:block; font-size:10.5px; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rf-pcard small{ display:block; font-size:9.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rf-pcard.on{ border:2px solid #E879F9; box-shadow:0 0 14px rgba(232,121,249,.45); }
