@@ -170,7 +170,7 @@ return;
 const mine = (typeof lastSkins !== 'undefined' ? lastSkins : []).filter(s => s.seller_id === currentUserId);
 box.innerHTML = mine.length
 ? mine.map(skinCardHtml).join('')
-: `<div class="skins-empty">${dict.lots_empty}</div>`;
+: shadyEmpty('cool', dict.lots_empty, dict.shady_lots_s, '');
 // «📣 Продвинуть» под каждым своим лотом (окно — app-pro.js: openPromo).
 box.querySelectorAll('[data-card]').forEach(card => {
 const btn = document.createElement('button');

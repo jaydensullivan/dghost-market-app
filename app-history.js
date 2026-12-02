@@ -210,7 +210,7 @@ const list = document.getElementById('historyList');
 const dict = I18N[currentLang] || I18N.ru;
 
 if (!historyItems.length && !historyRequests.length){
-list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.history_empty}</div>`;
+list.innerHTML = shadyEmpty('calm', dict.history_empty, '', 'sm');
 return;
 }
 

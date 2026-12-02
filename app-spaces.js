@@ -226,7 +226,7 @@ const render = () => {
 const dots = [0, 1, 2].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('');
 box.innerHTML = `<div class="sp-intro-card">
 <button type="button" class="sp-intro-skip" data-intro="skip">${escapeHtml(t('sp_intro_skip'))}</button>
-<div class="sp-intro-ico" aria-hidden="true">${INTRO_ICONS[key][step]}</div>
+<div class="sp-intro-ico sp-intro-shady" aria-hidden="true">${typeof shadyPic === 'function' ? shadyPic(['welcome', 'hand', 'deal'][step]) : INTRO_ICONS[key][step]}</div>
 <div class="sp-intro-num">${escapeHtml(SPACES[key].num)} · ${step + 1}/3</div>
 <h2 class="sp-intro-t">${escapeHtml(t(`sp_intro_${key}_${step + 1}_t`))}</h2>
 <p class="sp-intro-s">${escapeHtml(t(`sp_intro_${key}_${step + 1}_s`))}</p>

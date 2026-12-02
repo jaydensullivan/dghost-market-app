@@ -1073,7 +1073,7 @@ return `<div class="gt-order gt-order-balance">
 function renderTopupOrders(){
 const d = gtDict();
 const list = document.getElementById('gtOrdersList');
-if (!gtOrderRows.length){ list.innerHTML = `<div class="skins-empty skins-empty-md">${d.sp_orders_empty}</div>`; return; }
+if (!gtOrderRows.length){ list.innerHTML = shadyEmpty('hand', d.sp_orders_empty, '', 'md'); return; }
 const chips = ['all', 'work', 'done', 'back'].map(f =>
 `<button type="button" class="gt-genre${f === gtOrderFilter ? ' active' : ''}" data-gt-of="${f}">${escapeHtml(d['gt_of_' + f])}</button>`).join('');
 const rows = gtOrderRows.filter(r => gtOrderFilter === 'all' || gtOrderState(r) === gtOrderFilter);

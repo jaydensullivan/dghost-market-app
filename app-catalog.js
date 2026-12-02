@@ -658,8 +658,9 @@ const seek = query.trim().length >= 3 && lastSkins.length
 ? `<button type="button" class="skins-empty-seek" data-seek-query="${escapeHtml(query.trim())}">${escapeHtml(dict.shop_empty_seek)}</button>`
 : '';
 skinsList._html = '';
-skinsList.innerHTML = `<div class="skins-empty">${!lastSkins.length ? dict.shop_empty_all
-: currentShopTab === 'discounts' ? dict.shop_empty_discounts : dict.shop_empty_filtered}${seek}</div>`;
+// Поиск без результата — Shady думает; лотов нет совсем — выглядывает.
+skinsList.innerHTML = `<div class="skins-empty shady-empty">${shadyPic(lastSkins.length ? 'think' : 'peek')}<b class="shady-empty-t">${!lastSkins.length ? dict.shop_empty_all
+: currentShopTab === 'discounts' ? dict.shop_empty_discounts : dict.shop_empty_filtered}</b>${seek}</div>`;
 return;
 }
 

@@ -292,7 +292,7 @@ fetch(API_BASE + '/api/buy_requests/mine?init_data=' + encodeURIComponent(tg.ini
 .then(data => {
 const items = (data && data.items) || [];
 if (!items.length){
-el.innerHTML = `<div class="skins-empty skins-empty-md">${dict.br_no_my_requests}</div>`;
+el.innerHTML = shadyEmpty('love', dict.br_no_my_requests, '', 'md');
 return;
 }
 el.innerHTML = items.map(req => {
@@ -409,7 +409,7 @@ fetch(API_BASE + '/api/buy_requests')
 .then(data => {
 const items = ((data && data.items) || []).filter(r => r.buyer_id !== currentUserId);
 if (!items.length){
-el.innerHTML = `<div class="skins-empty skins-empty-md">${dict.br_no_public_requests}</div>`;
+el.innerHTML = shadyEmpty('peek', dict.br_no_public_requests, '', 'md');
 return;
 }
 el.innerHTML = items.map(req => `
@@ -1104,7 +1104,7 @@ fetch(API_BASE + '/api/sets')
 .then(data => {
 const items = data.items || [];
 if (!items.length){
-list.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml((I18N[currentLang] || I18N.ru).sets_empty)}</div>`;
+list.innerHTML = shadyEmpty('peek', escapeHtml((I18N[currentLang] || I18N.ru).sets_empty), '', 'sm');
 return;
 }
 list.innerHTML = items.map(renderSetCard).join('');

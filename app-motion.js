@@ -245,7 +245,7 @@ box = document.createElement('div');
 box.id = 'dgSuccess';
 box.className = 'dg-success';
 box.setAttribute('role', 'status');
-box.innerHTML = '<div class="dg-success-box"><svg class="dg-success-ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="38" transform="rotate(-90 42 42)"/><path d="M26 43l11 11 21-23"/></svg><div class="dg-success-title"></div><div class="dg-success-sub"></div></div>';
+box.innerHTML = '<div class="dg-success-box">' + (typeof shadyPic === 'function' ? '<div class="dg-success-shady">' + shadyPic('deal') + '</div>' : '') + '<svg class="dg-success-ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="38" transform="rotate(-90 42 42)"/><path d="M26 43l11 11 21-23"/></svg><div class="dg-success-title"></div><div class="dg-success-sub"></div></div>';
 box.addEventListener('click', () => dgSuccessHide());
 document.body.appendChild(box);
 }
