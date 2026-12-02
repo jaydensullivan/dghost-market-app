@@ -221,14 +221,46 @@ onAction: onRetry || null,
 
 // Экран ошибки прямо на месте списка — с кнопкой «Повторить».
 // onRetry не передан — только текст (например, лимит обновлений).
+// ---------- Shady: маскот на пустых экранах, успехе и ошибках ----------
+// Позы — shady/shady-<поза>.webp (shady/README.md: какая поза где). Появится
+// анимированный вариант позы — впишите его в SHADY_ANIM: на Android и ПК
+// покажется анимация (webm с прозрачностью), на iPhone (Safari не умеет
+// прозрачный webm) — та же картинка.
+const SHADY_ANIM = {
+cool: 'shady/animated/shady_finger_guns_sticker.webm',
+};
+const SHADY_ANIM_OK = (() => {
+const ua = navigator.userAgent || '';
+const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua));
+if (apple) return false;
+try { return !!document.createElement('video').canPlayType('video/webm; codecs="vp9"'); } catch (e) { return false; }
+})();
+function shadyPic(pose, cls){
+const img = 'shady/shady-' + pose + '.webp';
+const anim = SHADY_ANIM_OK && !document.documentElement.classList.contains('dg-calm') && SHADY_ANIM[pose];
+const c = 'shady-pic' + (cls ? ' ' + cls : '');
+return anim
+? `<video class="${c}" src="${anim}" poster="${img}" autoplay loop muted playsinline aria-hidden="true"></video>`
+: `<img class="${c}" src="${img}" alt="" loading="lazy" decoding="async">`;
+}
+// Пустой список: Shady + текст (+ подпись). size: 'sm' | 'md' | '' — как у skins-empty.
+function shadyEmpty(pose, text, sub, size){
+return `<div class="skins-empty shady-empty${size ? ' skins-empty-' + size : ''}">${shadyPic(pose)}<b class="shady-empty-t">${text}</b>${sub ? `<small class="shady-empty-s">${sub}</small>` : ''}</div>`;
+}
+// Поддержка ночью (0–8 по Ташкенту) — Shady спит, днём — за ноутбуком.
+function shadySupportPose(){
+const h = (new Date().getUTCHours() + 5) % 24;
+return h < 8 ? 'sleep' : 'work';
+}
+
 function renderErrorState(container, message, onRetry){
 const dict = I18N[currentLang] || I18N.ru;
 container.innerHTML = '';
 const box = document.createElement('div');
 box.className = 'error-state';
 const icon = document.createElement('div');
-icon.className = 'error-state-icon';
-icon.textContent = '📡';
+icon.className = 'error-state-icon shady-err';
+icon.innerHTML = shadyPic('facepalm');
 const text = document.createElement('div');
 text.textContent = message;
 box.append(icon, text);

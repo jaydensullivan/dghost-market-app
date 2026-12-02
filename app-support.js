@@ -47,7 +47,7 @@ return API_BASE + '/api/support/photo?id=' + id + '&init_data=' + encodeURICompo
 function renderSupportMessages(el, messages, mine, clientLabel){
 const dict = supportDict();
 if (!messages.length){
-el.innerHTML = `<div class="skins-empty skins-empty-md">${escapeHtml(dict.support_empty)}</div>`;
+el.innerHTML = mine === 'client' ? shadyEmpty(shadySupportPose(), escapeHtml(dict.support_empty), escapeHtml(dict[shadySupportPose() === 'sleep' ? 'shady_support_night' : 'shady_support_day'] || ''), 'md') : `<div class="skins-empty skins-empty-md">${escapeHtml(dict.support_empty)}</div>`;
 return;
 }
 el.innerHTML = messages.map(m => {

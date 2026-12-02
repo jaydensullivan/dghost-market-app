@@ -113,7 +113,7 @@ else if (sort === 'rare') list = list.slice().sort((a, b) => gfRarityScore(b) - 
 // Продвижение (бот: promo) — только при витринной сортировке «Новые».
 if (sort === 'new' && typeof dgPromoOrder === 'function') list = dgPromoOrder(list, true);
 grid.innerHTML = list.length ? list.map(gfCardHtml).join('')
-: `<div class="skins-empty skins-empty-md">${escapeHtml(gfItems.length ? d.gf_nothing_found : d.gf_empty)}</div>`;
+: shadyEmpty(gfItems.length ? 'think' : 'peek', escapeHtml(gfItems.length ? d.gf_nothing_found : d.gf_empty), '', 'md');
 }
 
 function renderGiftChips(){
@@ -165,7 +165,7 @@ const box = document.getElementById('gfMine');
 // Выставленное из профиля показываем в сетке профиля; здесь — сделки и хранилище.
 const list = gfMineItems.filter(it => !(it.p2p && it.status === 'listed'));
 if (!list.length){
-box.innerHTML = `<div class="skins-empty skins-empty-md">${escapeHtml(d.gf_mine_empty)}</div>`;
+box.innerHTML = shadyEmpty('peek', escapeHtml(d.gf_mine_empty), '', 'md');
 return;
 }
 box.innerHTML = list.map(it => it.p2p ? `

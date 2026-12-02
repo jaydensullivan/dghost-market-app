@@ -316,7 +316,7 @@ fetch(API_BASE + '/api/deals?init_data=' + encodeURIComponent(tg.initData))
 .then(data => {
 lastDeals = (data && data.items) || [];
 if (!lastDeals.length){
-dealsList.innerHTML = `<div class="skins-empty skins-empty-md">${dict.no_active_deals}</div>`
+dealsList.innerHTML = shadyEmpty('hand', dict.no_active_deals, dict.shady_deals_s, 'md')
 + `<button type="button" class="steam-link-btn secondary" onclick="goToScreen('shop')">${dict.rf_open_market}</button>`;
 return;
 }
@@ -397,7 +397,7 @@ fetch(API_BASE + '/api/trade_offers?init_data=' + encodeURIComponent(tg.initData
 const items = (data && data.items) || [];
 const active = items.filter(o => o.status !== 'declined' && o.status !== 'cancelled' && o.status !== 'expired');
 if (!active.length){
-el.innerHTML = `<div class="skins-empty skins-empty-md">${dict.trade_none}</div>`;
+el.innerHTML = shadyEmpty('calm', dict.trade_none, '', 'md');
 return;
 }
 el.innerHTML = active.map(tradeOfferCardHtml).join('');
