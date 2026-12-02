@@ -57,6 +57,8 @@ progressEl.style.display = 'none';
 let p2pCardDetails = '';
 let withdrawCardEnabled = true;
 let adminPermissions = [];
+// Миры админки, доступные этому админу (null — все; владелец — всегда все).
+let adminWorlds = null;
 
 let adminStatsLiveTimer = null;
 let isAuctioneer = false;

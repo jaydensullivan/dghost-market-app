@@ -70,8 +70,13 @@ const WORLD_KINDS = { cs2: ['skins'], gifts: ['gifts', 'giftshop'], topup: ['top
 const TASK_WORLD = { p2p: 'cs2', disputes: 'cs2', kyc: 'cs2', card: 'topup', stuck: 'topup', gift_transfer: 'gifts' };
 let currentAdminWorld = 'all';
 try { const w = localStorage.getItem('adm_world'); if (['all', 'cs2', 'gifts', 'topup'].includes(w)) currentAdminWorld = w; } catch (_) {}
+// Миры этого админа (/api/me: admin_worlds; null — все). common — кошелёк и общее.
+function worldRestricted(){ return !isOwner && Array.isArray(adminWorlds); }
+function worldPermitted(w){ return !worldRestricted() || adminWorlds.includes(w); }
 function worldAllows(el){
 const w = SECTION_WORLD[el.id] || 'common';
+// Блок только из чужих миров — не показываем совсем (и сервер его не отдаст).
+if (w !== 'any' && worldRestricted() && !w.split(' ').some(worldPermitted)) return false;
 if (w === 'any') return true;
 if (currentAdminWorld === 'all') return w !== 'gifts';
 return w.split(' ').includes(currentAdminWorld);
@@ -108,7 +113,15 @@ if (group === 'queue') applyQueueFilter();
 }
 
 function applyAdminWorld(){
-document.querySelectorAll('#adminWorlds [data-world]').forEach(b => b.classList.toggle('on', b.dataset.world === currentAdminWorld));
+// Чужие миры прячем; «Все» — только если есть общее (кошелёк, клиенты…) или ограничений нет.
+const visible = w => w === 'all' ? worldPermitted('common') : worldPermitted(w);
+if (!visible(currentAdminWorld)) currentAdminWorld = ['cs2', 'gifts', 'topup', 'all'].find(visible) || 'all';
+document.querySelectorAll('#adminWorlds [data-world]').forEach(b => {
+b.hidden = !visible(b.dataset.world);
+b.classList.toggle('on', b.dataset.world === currentAdminWorld);
+});
+const shown = [...document.querySelectorAll('#adminWorlds [data-world]')].filter(b => !b.hidden).length;
+document.getElementById('adminWorlds').hidden = shown < 2;
 const screen = document.getElementById('screenAdmin');
 if (screen) screen.dataset.world = currentAdminWorld;
 }
@@ -474,6 +487,7 @@ if (auctionEl) auctionEl.innerHTML = renderHistoryList(auctionItems);
 }
 
 function loadAdminPanel(){
+applyAdminWorld();   // миры этого админа могли прийти с /api/me после загрузки файла
 applyChipVisibility();
 
 // Вкладка снизу — та, где текущий раздел (прямые ссылки ставят currentAdminChip);
@@ -2696,6 +2710,9 @@ const rows = [];
 rows.push(`<div class="deal-meta" style="margin-bottom:8px;">${(I18N[currentLang] || I18N.ru).admin_owner_label} ${data.owner_id}</div>`);
 const chipLabels = data.chip_labels || {};
 const permsMap = data.permissions || {};
+const worldLabels = data.world_labels || {};
+const worldsMap = data.worlds || {};
+const dict = I18N[currentLang] || I18N.ru;
 (data.admins || []).forEach(id => {
 const perms = permsMap[String(id)] || [];
 let chipsHtml = '';
@@ -2706,6 +2723,13 @@ const checked = perms.includes(chip) ? 'checked' : '';
 return `<label class="admin-perm-chip"><input type="checkbox" data-perm-user="${id}" data-perm-chip="${chip}" ${checked}> ${escapeHtml(chipLabels[chip])}</label>`;
 }).join('') +
 `</div>`;
+// Миры: какие из CS2 / Подарков / Пополнений / общего видит админ (null — все).
+const worlds = worldsMap[String(id)];
+const icons = { cs2: '🎯', gifts: '🎁', topup: '⚡', common: '🌐' };
+chipsHtml += `<div class="adm-world-chips"><span>${escapeHtml(dict.admin_worlds_label)}</span>` + Object.keys(worldLabels).map(w => {
+const on = !Array.isArray(worlds) || worlds.includes(w);
+return `<button type="button" class="adm-wchip adm-wchip-${w}${on ? ' on' : ''}" data-world-user="${id}" data-world-key="${w}">${icons[w] || ''} ${escapeHtml(worldLabels[w])}</button>`;
+}).join('') + `</div>`;
 }
 rows.push(`<div class="deal-card" style="padding:8px 12px; flex-direction:column; align-items:stretch;"><div style="display:flex; justify-content:space-between; align-items:center;"><div class="deal-info"><div class="deal-title" style="font-size:13px;">Админ · ${id}</div></div>${data.is_owner ? `<div class="deal-actions"><button class="deal-action secondary" data-remove-admin="${id}" type="button">Снять</button></div>` : ''}</div>${chipsHtml}</div>`);
 });
@@ -2740,6 +2764,19 @@ enabled: checkbox.checked,
 });
 
 document.getElementById('adminPeopleList').addEventListener('click', (e) => {
+// Мир админа: нажал — включил/выключил; все включены — без ограничений (null).
+const wchip = e.target.closest('[data-world-user]');
+if (wchip){
+const uid = wchip.dataset.worldUser;
+wchip.classList.toggle('on');
+const chips = [...document.querySelectorAll(`[data-world-user="${uid}"]`)];
+const on = chips.filter(c => c.classList.contains('on')).map(c => c.dataset.worldKey);
+wchip.disabled = true;
+adminApiFetch('/api/admin/people/set_worlds', { method: 'POST', body: { user_id: Number(uid), worlds: on.length === chips.length ? null : on } })
+.catch(() => { wchip.classList.toggle('on'); showAlert((I18N[currentLang] || I18N.ru).admin_change_right_failed); })
+.finally(() => { wchip.disabled = false; });
+return;
+}
 const removeAdminBtn = e.target.closest('[data-remove-admin]');
 const removeAuctBtn = e.target.closest('[data-remove-auctioneer]');
 if (removeAdminBtn){

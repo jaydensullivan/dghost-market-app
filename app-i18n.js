@@ -1827,6 +1827,7 @@ admin_rf_chk_night: "Конец ночью ({when}) — лучше вечеро�
 admin_rf_chk_post: "Анонс уйдёт в каналы",
 admin_rf_chk_no_post: "Без анонса в каналах — о раздаче узнают только в мини-аппе",
 admin_rf_chk_sub: "Условие: подписка на канал",
+admin_worlds_label: "Миры:",
 admin_w_all: "Все",
 admin_w_gifts: "Подарки",
 admin_w_topup: "Пополнения",

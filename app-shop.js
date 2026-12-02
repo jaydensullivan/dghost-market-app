@@ -563,6 +563,7 @@ balancePill.style.display = '';
 isAdmin = !!data.is_admin;
 isOwner = !!data.is_owner;
 adminPermissions = data.admin_permissions || [];
+adminWorlds = Array.isArray(data.admin_worlds) ? data.admin_worlds : null;
 isAuctioneer = !!data.is_auctioneer;
 // До applySupportMe: кнопка «Открыть» из бота поддержки сразу ведёт в
 // админку, а запрос кода 2FA там смотрит на этот статус.
@@ -659,6 +660,7 @@ if (!data || data.error) throw new Error();
 isAdmin = !!data.is_admin;
 isOwner = !!data.is_owner;
 adminPermissions = data.admin_permissions || [];
+adminWorlds = Array.isArray(data.admin_worlds) ? data.admin_worlds : null;
 isAuctioneer = !!data.is_auctioneer;
 // До applySupportMe: кнопка «Открыть» из бота поддержки сразу ведёт в
 // админку, а запрос кода 2FA там смотрит на этот статус.
