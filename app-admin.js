@@ -52,7 +52,33 @@ return adminPermissions.includes(chip);
 // разделе data-view, а доступ к нему даёт право data-group (как на
 // сервере). Например, «Витрина» собирает аукционы, раздачу и сеты —
 // у каждого своё право; кнопка видна, если доступен хоть один блок.
+// ---------- Миры админки: CS2 · Подарки · Пополнения · «Все» ----------
+// Блок — в своём мире; common — общее (кошелёк, клиенты, команда, поддержка,
+// платёжки) — только во «Все»; any — во всех мирах (Обзор, «Ждут тебя»).
+const SECTION_WORLD = {
+adminTodaySection: 'any', adminOverviewSection: 'any', adminQueueFilterSection: 'cs2',
+adminP2pSection: 'cs2', adminDisputesSection: 'cs2', adminKycSection: 'cs2', adminDepositsSection: 'cs2',
+adminDealsSection: 'cs2', adminHoldsSection: 'cs2', adminAuctionSection: 'cs2', adminActiveAuctionsSection: 'cs2',
+adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminCommissionSection: 'cs2',
+adminPromoSection: 'cs2', admin3dSection: 'cs2', adminReelsSection: 'cs2',
+adminGiveawaySection: 'cs2 topup',
+adminGameTopupSection: 'topup', adminGtPromoSection: 'topup',
+adminGiftsWorldSection: 'gifts',
+};
+const WORLD_KINDS = { cs2: ['skins'], gifts: ['gifts', 'giftshop'], topup: ['topup'] };
+// Что ждёт решения — в каком мире.
+const TASK_WORLD = { p2p: 'cs2', disputes: 'cs2', kyc: 'cs2', card: 'topup', stuck: 'topup', gift_transfer: 'gifts' };
+let currentAdminWorld = 'all';
+try { const w = localStorage.getItem('adm_world'); if (['all', 'cs2', 'gifts', 'topup'].includes(w)) currentAdminWorld = w; } catch (_) {}
+function worldAllows(el){
+const w = SECTION_WORLD[el.id] || 'common';
+if (w === 'any') return true;
+if (currentAdminWorld === 'all') return w !== 'gifts';
+return w.split(' ').includes(currentAdminWorld);
+}
+
 function sectionAllowed(el){
+if (!worldAllows(el)) return false;
 // «Донат» (пополнения Arcadezy) — только владелец, как и на сервере.
 if (el.dataset.view === 'donat' && !isOwner) return false;
 // «Обзор» с оборотом и прибылью — тоже только владелец.
@@ -80,6 +106,25 @@ el.style.display = (matchesView && sectionAllowed(el)) ? '' : 'none';
 });
 if (group === 'queue') applyQueueFilter();
 }
+
+function applyAdminWorld(){
+document.querySelectorAll('#adminWorlds [data-world]').forEach(b => b.classList.toggle('on', b.dataset.world === currentAdminWorld));
+const screen = document.getElementById('screenAdmin');
+if (screen) screen.dataset.world = currentAdminWorld;
+}
+document.getElementById('adminWorlds').addEventListener('click', (e) => {
+const b = e.target.closest('[data-world]');
+if (!b || b.dataset.world === currentAdminWorld) return;
+currentAdminWorld = b.dataset.world;
+try { localStorage.setItem('adm_world', currentAdminWorld); } catch (_) {}
+applyAdminWorld();
+applyTabVisibility();
+// Вкладка без блоков этого мира — на «Сегодня».
+selectAdminTab(tabAllowed(currentAdminTab) ? currentAdminTab : 'today');
+if (adminOvRaw) renderAdminOverview(adminOvRaw);
+loadAdminCounts();
+});
+applyAdminWorld();
 
 // ---------------- «Ждут решения»: заявки, оплаты, выводы, споры и KYC одной лентой ----------------
 // Сверху фильтры с числом заявок (из pending_counts). «Все» — только блоки, где что-то ждёт;
@@ -200,6 +245,7 @@ topups: ['queue', 'queue', 'adminTopupsSection', '💳', 'admin_task_topups'],
 disputes: ['queue', 'queue', 'adminDisputesSection', '⚖️', 'admin_task_disputes'],
 kyc: ['queue', 'queue', 'adminKycSection', '🪪', 'admin_task_kyc'],
 card: ['catalog', 'donat', 'adminGameTopupSection', '🧾', 'admin_task_donat_card'],
+gift_transfer: ['today', 'overview', 'adminGiftsWorldSection', '💎', 'admin_task_gift_transfer'],
 stuck: ['catalog', 'donat', 'adminGameTopupSection', '⚡', 'admin_task_donat_stuck'],
 fraud: ['people', 'clients', 'adminFraudSection', '🚩', 'admin_task_fraud'],
 };
@@ -210,18 +256,26 @@ if (!box) return;
 const dict = I18N[currentLang] || I18N.ru;
 const flat = {};
 Object.values(data || {}).forEach(group => Object.entries(group || {}).forEach(([k, v]) => { flat[k] = Number(v) || 0; }));
-const rows = Object.entries(ADMIN_TASKS).filter(([k]) => flat[k] > 0);
+const rows = Object.entries(ADMIN_TASKS).filter(([k]) => flat[k] > 0 && (currentAdminWorld === 'all' || (TASK_WORLD[k] || 'common') === currentAdminWorld));
+const gw = document.getElementById('adminGiftsWait');
+if (gw){ gw.hidden = !flat.gift_transfer; gw.textContent = (dict.admin_task_gift_transfer || '') + ': ' + (flat.gift_transfer || 0); }
 if (!rows.length){
 box.innerHTML = `<div class="admin-today-empty">✅ ${escapeHtml(dict.admin_today_empty)}</div>`;
 return;
 }
-box.innerHTML = rows.map(([k, [tab, group, section, icon, label]]) => `<button type="button" class="admin-task" data-task-tab="${tab}" data-task-group="${group}" data-task-section="${section}">
+box.innerHTML = rows.map(([k, [tab, group, section, icon, label]]) => `<button type="button" class="admin-task" data-task-tab="${tab}" data-task-group="${group}" data-task-section="${section}" data-task-world="${TASK_WORLD[k] || ''}">
 <span class="admin-task-ico">${icon}</span><span class="admin-task-name">${escapeHtml(dict[label] || k)}</span><span class="admin-task-count">${flat[k] > 99 ? '99+' : flat[k]}</span></button>`).join('');
 }
 
 document.getElementById('adminTodayList').addEventListener('click', (e) => {
 const task = e.target.closest('[data-task-tab]');
 if (!task) return;
+// Блок этого дела в другом мире (NFT — только в «Подарках») — сначала переключаем мир.
+const sec0 = document.getElementById(task.dataset.taskSection);
+if (sec0 && task.dataset.taskWorld && !worldAllows(sec0)){
+const wb = document.querySelector('#adminWorlds [data-world="' + task.dataset.taskWorld + '"]');
+if (wb) wb.click();
+}
 const kind = QUEUE_KINDS.find(k => k[1] === task.dataset.taskSection);
 if (kind) queueFilter = kind[0];
 selectAdminTab(task.dataset.taskTab, task.dataset.taskGroup);
@@ -1390,7 +1444,32 @@ if (min < 48 * 60) return dict.admin_age_hours.replace('{n}', Math.floor(min / 6
 return dict.admin_age_days.replace('{n}', Math.floor(min / 1440));
 }
 
-function renderAdminOverview(d){
+// Обзор выбранного мира: суммы только его направлений (kinds), без кошелька и пользователей.
+let adminOvRaw = null;
+function ovSum(list){
+return (list || []).reduce((a, k) => ({ gmv: a.gmv + (k ? k.gmv : 0), profit: a.profit + (k ? k.profit : 0), orders: a.orders + (k ? k.orders : 0) }), { gmv: 0, profit: 0, orders: 0 });
+}
+function ovForWorld(d){
+const kinds = WORLD_KINDS[currentAdminWorld];
+if (!kinds) return d;
+const pick = obj => kinds.map(k => (obj || {})[k]);
+const byKind = {};
+kinds.forEach(k => { if ((d.by_kind || {})[k]) byKind[k] = d.by_kind[k]; });
+return Object.assign({}, d, {
+totals: ovSum(pick(d.by_kind)),
+prev: ovSum(pick(d.prev_by_kind)),
+series: (d.series || []).map(x => Object.assign({ day: x.day }, ovSum(pick(x.kinds)))),
+by_kind: byKind,
+feed: (d.feed || []).filter(e => kinds.includes(e.kind)),
+providers: currentAdminWorld === 'topup' ? d.providers : [],
+pending_payouts: {},
+_world: currentAdminWorld,
+});
+}
+
+function renderAdminOverview(raw){
+adminOvRaw = raw;
+const d = ovForWorld(raw);
 const dict = I18N[currentLang] || I18N.ru;
 const box = document.getElementById('adminOvBody');
 const s = d.series || [];
@@ -1407,7 +1486,8 @@ box.innerHTML = `
 <div><small>${escapeHtml(dict.admin_ov_gmv)}</small><b>${ovShort(t.gmv)}</b>${ovDelta(t.gmv, p.gmv)}${ovSpark(s.map(x => x.gmv), '#A855F7')}</div>
 <div class="hl"><small>${escapeHtml(dict.admin_ov_profit)}</small><b>${ovShort(t.profit)}</b>${ovDelta(t.profit, p.profit)}${ovSpark(s.map(x => x.profit), '#E879F9')}</div>
 <div><small>${escapeHtml(dict.admin_ov_orders)}</small><b>${t.orders || 0}</b>${ovDelta(t.orders, p.orders)}${ovSpark(s.map(x => x.orders), '#8b5cf6', true)}</div>
-<div><small>${escapeHtml(dict.admin_ov_users)}</small><b>${u.new || 0} / ${u.active || 0}</b>${ovDelta(u.new, pu.new)}</div>
+${d._world ? `<div><small>${escapeHtml(dict.admin_ov_avg)}</small><b>${t.orders ? ovShort(t.gmv / t.orders) : '—'}</b>${ovDelta(t.orders ? t.gmv / t.orders : 0, p.orders ? p.gmv / p.orders : 0)}</div>`
+: `<div><small>${escapeHtml(dict.admin_ov_users)}</small><b>${u.new || 0} / ${u.active || 0}</b>${ovDelta(u.new, pu.new)}</div>`}
 </div>
 ${s.length > 1 ? `<div class="adm-ov-chart" id="adminOvChart"><div class="adm-ov-legend"><span><i style="background:#A855F7"></i>${escapeHtml(dict.admin_ov_chart_gmv)}</span><span><i style="background:#E879F9"></i>${escapeHtml(dict.admin_ov_chart_profit)}</span></div>${ovChart(s)}<div class="adm-ov-tip" id="adminOvTip" hidden></div></div>` : ''}
 ${providers || pay.count ? `<div class="adm-ov-provs">${providers}<div class="adm-ov-prov"><small>${escapeHtml(dict.admin_ov_payouts)}</small><b>${ovShort(pay.sum)}</b><span>${pay.count || 0}</span></div></div>` : ''}

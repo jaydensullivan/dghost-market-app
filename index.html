@@ -16,7 +16,7 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
-<link rel="stylesheet" href="app.css?v=187">
+<link rel="stylesheet" href="app.css?v=188">
 <link rel="stylesheet" href="app-desktop.css?v=4" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -977,6 +977,14 @@
 <input id="adminSearchInput" type="search" enterkeyhint="search" data-i18n-placeholder="admin_search_ph" placeholder="Найти: @username, ID или имя">
 </form>
 
+<!-- Миры: каждый блок админки — в своём мире (app-admin.js: SECTION_WORLD). «Все» — всё, включая общее. -->
+<div class="adm-worlds" id="adminWorlds">
+<button type="button" data-world="all" class="on"><i>🌐</i><span data-i18n="admin_w_all">Все</span></button>
+<button type="button" data-world="cs2"><i>🎯</i><span>CS2</span></button>
+<button type="button" data-world="gifts"><i>🎁</i><span data-i18n="admin_w_gifts">Подарки</span></button>
+<button type="button" data-world="topup"><i>⚡</i><span data-i18n="admin_w_topup">Пополнения</span></button>
+</div>
+
 <div class="category-chips" id="adminChips">
 <button type="button" class="category-chip active" data-admin-group="overview" data-admin-tab="today" data-i18n="admin_chip_overview">Обзор</button>
 <button type="button" class="category-chip" data-admin-group="queue" data-admin-tab="queue"><span data-i18n="admin_chip_queue">Ждут решения</span><span class="admin-chip-badge" data-badge="queue" hidden></span></button>
@@ -1071,6 +1079,20 @@
 <div class="adm-ov-head"><div class="profile-section-title" data-i18n="admin_ov_title">Обзор</div>
 <div class="adm-ov-seg" id="adminOvSeg"><button type="button" data-ov-days="1" data-i18n="admin_ov_today">Сегодня</button><button type="button" data-ov-days="7" class="on">7 дн</button><button type="button" data-ov-days="30">30 дн</button><button type="button" data-ov-days="90">90 дн</button></div></div>
 <div id="adminOvBody"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
+</div>
+
+<!-- Мир «Подарки»: управление пока командами маркет-бота; сколько NFT ждут передачи. -->
+<div class="profile-section admin-group" id="adminGiftsWorldSection" data-group="overview" data-view="overview">
+<div class="profile-section-title" data-i18n="admin_gw_title">Подарки Telegram</div>
+<div class="adm-gw-wait" id="adminGiftsWait" hidden></div>
+<div class="shop-hint u-mb8" data-i18n="admin_gw_hint">Маркет NFT и обычные подарки пока настраиваются командами в маркет-боте:</div>
+<div class="adm-gw-cmds">
+<div><code>/gifts_status</code><span data-i18n="admin_gw_c_status">хранилище, продажи, режим передачи</span></div>
+<div><code>/gifts_fee 2</code><span data-i18n="admin_gw_c_fee">комиссия маркета NFT, %</span></div>
+<div><code>/gifts_mode</code><span data-i18n="admin_gw_c_mode">передача NFT: вручную или сама</span></div>
+<div><code>/giftshop</code><span data-i18n="admin_gw_c_shop">обычные подарки: курс звезды, вкл/выкл</span></div>
+<div><code>/gifts_market</code><span data-i18n="admin_gw_c_market">цены рынка NFT</span></div>
+</div>
 </div>
 
 <div class="profile-section admin-group" data-group="overview" id="adminStatusSection" data-view="overview">
@@ -3112,8 +3134,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=120', en: 'app-i18n-en.js?v=119' };</script>
-<script src="app-i18n.js?v=242"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=121', en: 'app-i18n-en.js?v=120' };</script>
+<script src="app-i18n.js?v=243"></script>
 <script src="app-navigation.js?v=37"></script>
 <script src="app-shop.js?v=59"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3134,7 +3156,7 @@
 <script src="app-withdraw.js?v=42"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=61';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=62';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>
