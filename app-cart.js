@@ -161,14 +161,41 @@ if (!cart.length) return;
 
 const btn = document.getElementById('cartCheckoutBtn');
 const status = document.getElementById('cartStatus');
+if (btn.disabled) return;
 
 btn.disabled = true;
 status.textContent = '...';
 
-fetch(API_BASE + '/api/cart/buy', {
+// Корзина покупается по ТЕКУЩИМ ценам лотов. Сначала сверяем их с теми,
+// что человек видит в корзине: изменились — покупки нет, корзина
+// показывает новые цены и ждёт повторного «Оформить» (без автоповтора).
+const ids = cart.slice();
+const seen = {};
+ids.forEach(id => {
+const s = lastSkins.find(x => x.id === id);
+if (s) seen[id] = Number(s.price);
+});
+
+Promise.all(ids.map(id => fetch(API_BASE + '/api/skins/' + id)
+.then(r => r.ok ? r.json() : null)
+.then(d => (d && d.skin) || null)))
+.then(freshList => {
+const changed = freshList.filter(f => f && seen[f.id] !== undefined && Number(f.price) !== seen[f.id]);
+if (changed.length){
+changed.forEach(f => {
+const s = lastSkins.find(x => x.id === f.id);
+if (s) Object.assign(s, { price: f.price, original_price: f.original_price });
+});
+renderCartOverlay();
+const err = new Error((I18N[currentLang] || I18N.ru).cart_prices_changed.replace('{n}', changed.length));
+err.priceChanged = true;
+throw err;
+}
+return fetch(API_BASE + '/api/cart/buy', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ init_data: tg.initData, skin_ids: cart })
+body: JSON.stringify({ init_data: tg.initData, skin_ids: ids })
+});
 })
 .then(async r => {
 if (!r.ok){
@@ -210,7 +237,16 @@ renderCartOverlay();
 status.textContent = errorMessage(failed[0].error);
 }
 })
-.catch(err => { status.textContent = friendlyErrorMessage(err); if (typeof dgShake === 'function') dgShake(btn); })
+.catch(err => {
+if (err && err.priceChanged){
+status.textContent = err.message;
+if (typeof haptic === 'function') haptic('warning');
+applyFiltersAndRender();
+return;
+}
+status.textContent = friendlyErrorMessage(err);
+if (typeof dgShake === 'function') dgShake(btn);
+})
 .finally(() => { btn.disabled = false; });
 });
 

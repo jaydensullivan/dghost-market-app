@@ -1,11 +1,12 @@
 # Проверка кода мини-аппа: вызовы несуществующих функций и переменных,
-# повторные ключи, недостижимый код (tools/lint-check.js, eslint).
+# повторные ключи, недостижимый код (tools/lint-check.js, eslint) и
+# поведенческие тесты (tests/: споры, подтверждения выплат, смена цены).
 # Красная галочка в PR — не мержить, пока не починят.
 name: "Мини-апп: проверка кода"
 
 on:
   pull_request:
-    paths: ["app*.js", "index.html", "tools/lint-check.js"]
+    paths: ["app*.js", "index.html", "tools/lint-check.js", "tests/**"]
 
 permissions:
   contents: read
@@ -20,3 +21,4 @@ jobs:
         with:
           node-version: "20"
       - run: node tools/lint-check.js
+      - run: node --test tests/*.test.js

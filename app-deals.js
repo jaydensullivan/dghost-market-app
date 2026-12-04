@@ -155,6 +155,23 @@ return `<div class="deal-safety">
 </div>`;
 }
 
+// Открытый спор (до подтверждения получения) — видят обе стороны.
+// Деньги и статусы клиент не трогает: только показывает и даёт
+// приложить доказательства (бэкенд принимает их от обеих сторон).
+function dealDisputeOpen(deal){
+return !!(deal && deal.disputed_at && !deal.confirmed_at);
+}
+
+function dealDisputeHtml(deal){
+if (!dealDisputeOpen(deal)) return '';
+const dict = I18N[currentLang] || I18N.ru;
+const since = dealDateLabel(deal.disputed_at);
+return `<div class="deal-dispute">
+<div class="deal-dispute-title">${escapeHtml(dict.deal_dispute_title)}${since ? ' · ' + escapeHtml(dict.deal_dispute_since.replace('{date}', since)) : ''}</div>
+<div class="deal-dispute-text">${escapeHtml(dict.deal_dispute_text)}</div>
+</div>`;
+}
+
 function dealCardHtml(deal){
 const dict = I18N[currentLang] || I18N.ru;
 
@@ -167,7 +184,11 @@ let extraHtml = '';
 let actionHtml = '';
 
 if (deal.role === 'selling'){
-if (deal.sent_at && deal.confirmed_at){
+if (dealDisputeOpen(deal)){
+// Спор открыт: продавцу — только доказательства (отменить продажу или
+// повторно отметить «Отправил» тут нельзя, решает поддержка).
+actionHtml = `<button class="deal-action secondary" data-add-evidence="${deal.id}" type="button">${dict.btn_add_evidence}</button>`;
+} else if (deal.sent_at && deal.confirmed_at){
 } else if (deal.sent_at){
 } else {
 if (deal.trade_requested_at){
@@ -204,6 +225,7 @@ actionHtml = deal.my_review
 ? `<div class="deal-my-review">${dict.rv_yours}: ${'★'.repeat(deal.my_review.rating)}${'☆'.repeat(5 - deal.my_review.rating)}</div>`
 : `<button class="deal-action" data-rate-seller="${deal.id}" type="button">${dict.btn_rate_seller}</button>`;
 } else if (deal.disputed_at){
+// Спор уже открыт — «Не получил» не показываем, только доказательства.
 actionHtml = `<button class="deal-action secondary" data-add-evidence="${deal.id}" type="button">${dict.btn_add_evidence}</button>`;
 } else if (deal.sent_at){
 actionHtml = `<button class="deal-action" data-mark-received="${deal.id}" type="button">${dict.btn_received}</button>
@@ -241,6 +263,7 @@ ${partnerSteamHtml(deal)}
 </div>
 </div>
 <div id="dealProgress-${deal.id}">${dealProgressHtml(deal)}</div>
+${dealDisputeHtml(deal)}
 ${extraHtml}
 <div class="deal-actions" style="margin-top:8px;">${actionHtml}${messageBtn}<button class="deal-action secondary" data-trade-details="${deal.id}" type="button">${dict.btn_deal_details}</button><button class="deal-action secondary" data-deal-help="${deal.id}" type="button">${dict.deal_help}</button></div>
 </div>`;
@@ -630,10 +653,13 @@ disputePhotoPreview.style.display = 'none';
 disputeStatus.textContent = '';
 disputeSubmitBtn.disabled = false;
 
+// Продавцу — свои подсказки: он доказывает, что передал предмет.
+const deal = lastDeals.find(d => d.id === skinId);
+const seller = mode === 'add' && deal && deal.role === 'selling';
 document.getElementById('disputeTitle').textContent = mode === 'open' ? dict.dispute_title_open : dict.dispute_title_add;
-document.getElementById('disputeIntro').textContent = mode === 'open' ? dict.dispute_intro_open : dict.dispute_intro_add;
+document.getElementById('disputeIntro').textContent = mode === 'open' ? dict.dispute_intro_open : (seller ? dict.dispute_intro_add_seller : dict.dispute_intro_add);
 document.getElementById('disputeReasonLabel').textContent = dict.dispute_reason_label;
-disputeReason.placeholder = dict.dispute_reason_ph;
+disputeReason.placeholder = seller ? dict.dispute_reason_ph_seller : dict.dispute_reason_ph;
 document.getElementById('disputeTradeLabel').textContent = dict.dispute_trade_label;
 document.getElementById('disputeTradeHint').textContent = dict.dispute_trade_hint;
 document.getElementById('disputePhotoLabel').textContent = dict.dispute_photo_label;
