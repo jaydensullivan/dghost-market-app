@@ -3,3 +3,6 @@ __pycache__/
 
 # Личные настройки Claude Code (хуки Impeccable и т.п.) — не в репозиторий.
 .claude/settings.local.json
+
+# Сборка для Cloudflare Pages (tools/build-pages.sh)
+dist/
