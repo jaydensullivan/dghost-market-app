@@ -5,6 +5,10 @@
    (dghostmarket-site) копирует этот файл при сборке, а не тянет его
    с app.dghostmarket.uz. Описание и правила — DESIGN.md.
 
+   Цветовые темы профиля (html[data-theme], app.css) задают полный набор
+   цветовых токенов, включая *-rgb. Светлая схема Telegram (body.theme-light)
+   главнее любой темы: она задаёт тот же набор на body.
+
    Имена: --dg-<роль>. Старые переменные app.css (--bg, --surface,
    --accent, --red …) — совместимые алиасы этих токенов (см. начало
    app.css). Новое — только через --dg-*.
@@ -40,8 +44,8 @@
   --dg-ink-strong:#CDB8FF;      /* наведение / подсветка ссылок */
   --dg-primary-tint:#231A3B;    /* заливка выбранного: чипы, строки */
   --dg-cta:linear-gradient(135deg, #8655F6 0%, #A52BFA 100%);   /* белый текст: 4.52–4.85:1 */
-  --dg-cta-hover:linear-gradient(135deg, #9465F8 0%, #AE45FB 100%);
-  --dg-focus:0 0 0 3px rgb(180 154 255 / .55);
+  --dg-cta-hover:linear-gradient(135deg, color-mix(in srgb, var(--dg-primary) 90%, #fff) 0%, color-mix(in srgb, var(--dg-primary-bright) 90%, #fff) 100%); /* следует теме */
+  --dg-focus:0 0 0 3px color-mix(in srgb, var(--dg-ink) 55%, transparent); /* следует теме */
 
   /* --- статусы (сделки, платежи, выводы) ------------------------------
      fg — текст и значок, bg — подложка бейджа, line — его граница.     */
@@ -87,7 +91,7 @@
   /* --- глубина ------------------------------------------------------- */
   --dg-shadow-1:0 1px 2px rgb(0 0 0 / .40), 0 4px 12px rgb(0 0 0 / .28);   /* карточка над фоном */
   --dg-shadow-2:0 12px 32px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .30);  /* шторка, меню */
-  --dg-glow:0 8px 24px rgb(165 43 250 / .28);                                /* только главная кнопка экрана */
+  --dg-glow:0 8px 24px rgb(var(--dg-primary-bright-rgb) / .28);              /* только главная кнопка экрана; следует теме */
 
   /* --- контролы ------------------------------------------------------ */
   --dg-control-h:48px;   /* главная кнопка, поле ввода */
@@ -114,6 +118,8 @@ body.theme-light{
   --dg-primary-rgb:110 63 224;
   --dg-primary-bright:#8A3FF0;
   --dg-primary-bright-rgb:138 63 240;
+  --dg-magenta:#B81FB4;
+  --dg-magenta-rgb:184 31 180;
   --dg-ink:#6E3FE0;
   --dg-ink-strong:#5A2FC4;
   --dg-primary-tint:#EEE7FD;
