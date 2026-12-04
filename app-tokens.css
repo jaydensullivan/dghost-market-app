@@ -1,0 +1,165 @@
+/* =====================================================================
+   DGhost — дизайн-токены Premium Dark (единый источник)
+   ---------------------------------------------------------------------
+   Подключается раньше app.css в index.html и embed.html. Сайт
+   (dghostmarket-site) копирует этот файл при сборке, а не тянет его
+   с app.dghostmarket.uz. Описание и правила — DESIGN.md.
+
+   Имена: --dg-<роль>. Старые переменные app.css (--bg, --surface,
+   --accent, --red …) — совместимые алиасы этих токенов (см. начало
+   app.css). Новое — только через --dg-*.
+
+   Контраст (WCAG 2.1) проверен для текста на --dg-bg, --dg-surface,
+   --dg-elevated и на цветных подложках статусов: ≥ 4.5:1 в обеих темах.
+   ===================================================================== */
+
+:root{
+  /* --- поверхности ------------------------------------------------- */
+  --dg-bg:#09070F;              /* фон приложения */
+  --dg-surface:#12101A;         /* карточки, панели, нижнее меню */
+  --dg-surface-2:#171320;       /* вложенный уровень: поля, строки таблиц */
+  --dg-elevated:#1B1527;        /* шторки, модальные окна, всплывающие меню */
+  --dg-overlay:rgb(5 3 10 / .72);/* затемнение под шторкой */
+  --dg-border:#2A2338;          /* тонкие границы и разделители */
+  --dg-border-strong:#3B3150;   /* границы полей, активные контуры */
+
+  /* --- текст --------------------------------------------------------- */
+  --dg-text:#FFFFFF;            /* основной */
+  --dg-text-2:#B7A8CA;          /* вторичный: подписи, описания (8.0–9.0:1) */
+  --dg-text-3:#8E83A0;          /* приглушённый: метки, плейсхолдеры (≥4.5:1 на всех поверхностях) */
+  --dg-text-on-accent:#FFFFFF;  /* на основной кнопке */
+
+  /* --- бренд --------------------------------------------------------- */
+  --dg-primary:#8655F6;         /* основные кнопки, активные элементы */
+  --dg-primary-rgb:134 85 246;
+  --dg-primary-bright:#A52BFA;  /* второй конец градиента, свечение */
+  --dg-primary-bright-rgb:165 43 250;
+  --dg-magenta:#D52BD6;         /* только свечение и мелкие детали: белый текст на нём 4.08:1 */
+  --dg-magenta-rgb:213 43 214;
+  --dg-ink:#B49AFF;             /* фиолетовый ТЕКСТ и иконки на тёмном: ссылки, «Все →» (8:1) */
+  --dg-ink-strong:#CDB8FF;      /* наведение / подсветка ссылок */
+  --dg-primary-tint:#231A3B;    /* заливка выбранного: чипы, строки */
+  --dg-cta:linear-gradient(135deg, #8655F6 0%, #A52BFA 100%);   /* белый текст: 4.52–4.85:1 */
+  --dg-cta-hover:linear-gradient(135deg, #9465F8 0%, #AE45FB 100%);
+  --dg-focus:0 0 0 3px rgb(180 154 255 / .55);
+
+  /* --- статусы (сделки, платежи, выводы) ------------------------------
+     fg — текст и значок, bg — подложка бейджа, line — его граница.     */
+  --dg-success:#4FD69C;  --dg-success-bg:rgb(53 201 138 / .14);  --dg-success-line:rgb(53 201 138 / .34);
+  --dg-warning:#F2C14E;  --dg-warning-bg:rgb(242 193 78 / .13);  --dg-warning-line:rgb(242 193 78 / .32);
+  --dg-info:#7AAEFF;     --dg-info-bg:rgb(92 150 255 / .14);     --dg-info-line:rgb(92 150 255 / .34);
+  --dg-progress:#B49AFF; --dg-progress-bg:rgb(134 85 246 / .16); --dg-progress-line:rgb(134 85 246 / .40);
+  --dg-dispute:#FF9F5A;  --dg-dispute-bg:rgb(255 140 60 / .13);  --dg-dispute-line:rgb(255 140 60 / .34);
+  --dg-danger:#FF7A8A;   --dg-danger-bg:rgb(240 93 112 / .14);   --dg-danger-line:rgb(240 93 112 / .36);
+  --dg-neutral:#B7A8CA;  --dg-neutral-bg:rgb(183 168 202 / .10); --dg-neutral-line:rgb(183 168 202 / .24);
+  /* Заливка опасной кнопки — тёмный текст не нужен: белый на ней 4.6:1 */
+  --dg-danger-solid:#D8344D;
+
+  /* --- метки пространств (только мелкие акценты: точка, полоска, иконка) */
+  --dg-space-skins:#8655F6;
+  --dg-space-gifts:#D52BD6;
+  --dg-space-topup:#4F7BF7;
+
+  /* --- типографика --------------------------------------------------- */
+  --dg-font:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --dg-font-mono:'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; /* только float, паттерн, ID */
+  --dg-fs-caption:12px;   /* подписи, метки */
+  --dg-fs-small:13px;     /* вторичный текст */
+  --dg-fs-body:14px;      /* основной текст */
+  --dg-fs-title-s:16px;   /* названия товаров, кнопки */
+  --dg-fs-title:18px;
+  --dg-fs-h2:20px;        /* заголовки экранов, цена в карточке */
+  --dg-fs-h1:24px;        /* цена на странице лота, крупные заголовки */
+  --dg-fw-regular:400; --dg-fw-medium:500; --dg-fw-semibold:600; --dg-fw-bold:700;
+  --dg-lh-tight:1.2; --dg-lh-body:1.45;
+
+  /* --- отступы (шаг 4) ----------------------------------------------- */
+  --dg-s-1:4px; --dg-s-2:8px; --dg-s-3:12px; --dg-s-4:16px; --dg-s-5:20px; --dg-s-6:24px; --dg-s-8:32px; --dg-s-10:40px;
+
+  /* --- радиусы ------------------------------------------------------- */
+  --dg-r-xs:6px;    /* бейджи, мелкие метки */
+  --dg-r-sm:8px;    /* чипы фильтров, поля в таблицах */
+  --dg-r-md:12px;   /* кнопки, поля ввода */
+  --dg-r-lg:16px;   /* карточки */
+  --dg-r-xl:20px;   /* шторки, модальные окна */
+  --dg-r-pill:999px;
+
+  /* --- глубина ------------------------------------------------------- */
+  --dg-shadow-1:0 1px 2px rgb(0 0 0 / .40), 0 4px 12px rgb(0 0 0 / .28);   /* карточка над фоном */
+  --dg-shadow-2:0 12px 32px rgb(0 0 0 / .45), 0 2px 6px rgb(0 0 0 / .30);  /* шторка, меню */
+  --dg-glow:0 8px 24px rgb(165 43 250 / .28);                                /* только главная кнопка экрана */
+
+  /* --- контролы ------------------------------------------------------ */
+  --dg-control-h:48px;   /* главная кнопка, поле ввода */
+  --dg-control-h-s:40px; /* второстепенная кнопка */
+  --dg-hit:44px;         /* минимальная зона нажатия */
+}
+
+/* Светлая схема Telegram (body.theme-light ставит app-core.js) */
+body.theme-light{
+  --dg-bg:#F6F3FA;
+  --dg-surface:#FFFFFF;
+  --dg-surface-2:#F3EFF8;
+  --dg-elevated:#FFFFFF;
+  --dg-overlay:rgb(28 22 38 / .40);
+  --dg-border:#E4DDEE;
+  --dg-border-strong:#CFC4DE;
+
+  --dg-text:#1C1626;
+  --dg-text-2:#5E5270;
+  --dg-text-3:#6F6382;
+  --dg-text-on-accent:#FFFFFF;
+
+  --dg-primary:#6E3FE0;
+  --dg-primary-rgb:110 63 224;
+  --dg-primary-bright:#8A3FF0;
+  --dg-primary-bright-rgb:138 63 240;
+  --dg-ink:#6E3FE0;
+  --dg-ink-strong:#5A2FC4;
+  --dg-primary-tint:#EEE7FD;
+  --dg-cta:linear-gradient(135deg, #6E3FE0 0%, #8A3FF0 100%);
+  --dg-cta-hover:linear-gradient(135deg, #7A4DE8 0%, #9550F2 100%);
+  --dg-focus:0 0 0 3px rgb(110 63 224 / .35);
+
+  --dg-success:#0F7444;  --dg-success-bg:rgb(19 128 79 / .10);  --dg-success-line:rgb(19 128 79 / .30);
+  --dg-warning:#7E5800;  --dg-warning-bg:rgb(196 140 0 / .12);  --dg-warning-line:rgb(196 140 0 / .34);
+  --dg-info:#2560C9;     --dg-info-bg:rgb(37 96 201 / .10);     --dg-info-line:rgb(37 96 201 / .30);
+  --dg-progress:#6E3FE0; --dg-progress-bg:rgb(110 63 224 / .10);--dg-progress-line:rgb(110 63 224 / .30);
+  --dg-dispute:#A4470A;  --dg-dispute-bg:rgb(214 104 30 / .12); --dg-dispute-line:rgb(214 104 30 / .34);
+  --dg-danger:#C3283F;   --dg-danger-bg:rgb(195 40 63 / .09);   --dg-danger-line:rgb(195 40 63 / .30);
+  --dg-neutral:#5E5270;  --dg-neutral-bg:rgb(94 82 112 / .08);  --dg-neutral-line:rgb(94 82 112 / .22);
+  --dg-danger-solid:#C3283F;
+
+  --dg-shadow-1:0 1px 2px rgb(40 20 70 / .06), 0 4px 12px rgb(40 20 70 / .06);
+  --dg-shadow-2:0 12px 32px rgb(40 20 70 / .14), 0 2px 6px rgb(40 20 70 / .08);
+  --dg-glow:0 8px 20px rgb(110 63 224 / .22);
+}
+
+/* --- поверхности браузера: выделение, каретка, полоса прокрутки, фокус --- */
+::selection{ background:rgb(var(--dg-primary-rgb) / .38); color:var(--dg-text); }
+input, textarea{ caret-color:var(--dg-primary); }
+:focus-visible{ outline:none; box-shadow:var(--dg-focus); }
+html{ scrollbar-color:var(--dg-border-strong) transparent; }
+::-webkit-scrollbar{ width:8px; height:8px; }
+::-webkit-scrollbar-thumb{ background:var(--dg-border-strong); border-radius:var(--dg-r-pill); }
+::-webkit-scrollbar-track{ background:transparent; }
+
+/* --- статус-бейдж: единый вид статусов операций ------------------------
+   <span class="dg-status" data-tone="success|warning|info|progress|dispute|danger|neutral">…</span>
+   Применяется в следующих этапах к сделкам, выводам, пополнениям и
+   админке. Цвет никогда не единственный носитель смысла — рядом текст. */
+.dg-status{
+  display:inline-flex; align-items:center; gap:6px;
+  min-height:24px; padding:2px 10px;
+  border-radius:var(--dg-r-pill);
+  font:var(--dg-fw-semibold) var(--dg-fs-caption)/1.2 var(--dg-font);
+  color:var(--dg-neutral); background:var(--dg-neutral-bg); border:1px solid var(--dg-neutral-line);
+  white-space:nowrap;
+}
+.dg-status::before{ content:""; width:6px; height:6px; border-radius:50%; background:currentColor; flex:none; }
+.dg-status[data-tone="success"]{ color:var(--dg-success); background:var(--dg-success-bg); border-color:var(--dg-success-line); }
+.dg-status[data-tone="warning"]{ color:var(--dg-warning); background:var(--dg-warning-bg); border-color:var(--dg-warning-line); }
+.dg-status[data-tone="info"]{ color:var(--dg-info); background:var(--dg-info-bg); border-color:var(--dg-info-line); }
+.dg-status[data-tone="progress"]{ color:var(--dg-progress); background:var(--dg-progress-bg); border-color:var(--dg-progress-line); }
+.dg-status[data-tone="dispute"]{ color:var(--dg-dispute); background:var(--dg-dispute-bg); border-color:var(--dg-dispute-line); }
+.dg-status[data-tone="danger"]{ color:var(--dg-danger); background:var(--dg-danger-bg); border-color:var(--dg-danger-line); }
