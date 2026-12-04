@@ -1,0 +1,41 @@
+# Сборка для Cloudflare Pages (tools/build-pages.sh) на чистом раннере:
+# служебные файлы не попадают в dist/, всё, что подключают страницы, на месте.
+# Сам Cloudflare здесь не участвует — только сборка и её самопроверка.
+# Красная галочка в PR — не мержить, пока не починят.
+name: "Мини-апп: сборка Cloudflare Pages"
+
+on:
+  pull_request:
+    paths:
+      - "tools/build-pages.sh"
+      - "tools/pages/**"
+      - ".gitignore"
+      - ".github/workflows/pages-build.yml"
+      # страницы и их ресурсы: самопроверка ловит ссылку на файл, которого нет
+      - "*.html"
+      - "app*.js"
+      - "app*.css"
+      - "embed.css"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка dist/
+        run: bash tools/build-pages.sh
+      - name: Обязательные файлы на месте
+        run: |
+          for f in index.html embed.html go.html 404.html _headers _redirects; do
+            test -f "dist/$f" || { echo "❌ Нет dist/$f"; exit 1; }
+          done
+      - name: Служебное не опубликовано
+        run: |
+          leaked=$(cd dist && find . \( -path './.*' -o -path './tools*' -o -path './tests*' \
+            -o -path './docs*' -o -name '*.md' -o -name CNAME -o -name _config.yml \) -print)
+          if [ -n "$leaked" ]; then echo "❌ В dist попали служебные файлы:"; echo "$leaked"; exit 1; fi
+          echo "✅ $(find dist -type f | wc -l) файлов, $(du -sh dist | cut -f1)"
