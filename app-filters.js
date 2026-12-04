@@ -1525,7 +1525,10 @@ openWatchSheet(skin);
 setTimeout(() => { if (pendingBuySkin === skin) applyBuyTradeLock(skin); }, 1500);
 });
 
-function openBuySheet(skin){
+// opts.refresh — перерисовать уже открытое окно (например, с новой ценой)
+// без повторного учёта просмотра.
+function openBuySheet(skin, opts){
+const refresh = !!(opts && opts.refresh);
 if (typeof ensure3DScript === 'function') ensure3DScript().catch(() => {});
 // Гость в браузере может рассмотреть лот; купить — только после входа
 // (кнопки действий перехватывает app-web.js).
@@ -1536,7 +1539,7 @@ return;
 }
 pendingBuySkin = skin;
 
-if (tg && tg.initData){
+if (tg && tg.initData && !refresh){
 fetch(API_BASE + '/api/skins/' + skin.id + '/view', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
@@ -2697,21 +2700,77 @@ buySendOfferBtn.disabled = false;
 });
 });
 
+// ---------------- Изменение цены перед покупкой ----------------
+// Покупка с баланса списывает ТЕКУЩУЮ цену лота, а не ту, что была на
+// экране. Поэтому перед покупкой цена сверяется заново: изменилась —
+// покупка не идёт, окно показывает новую цену, и человек нажимает
+// «Купить» ещё раз сам. Ответ бэкенда price_changed — то же самое.
+// Автоматических повторов покупки нет.
+
+class BuyPriceChanged extends Error {
+constructor(fresh){
+super('price_changed');
+this.fresh = fresh || null;
+}
+}
+
+function fetchFreshSkin(skinId){
+return fetch(API_BASE + '/api/skins/' + skinId)
+.then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(d => { throw new Error(errorMessage(d.error || 'not_available')); }))
+.then(data => {
+if (!data || !data.skin) throw new Error(errorMessage('not_available'));
+return data.skin;
+});
+}
+
+// Цена изменилась: обновить окно и каталог, показать «было → стало».
+function showBuyPriceChanged(seen, fresh){
+const dict = I18N[currentLang] || I18N.ru;
+const oldPrice = Number(seen.price);
+const updated = Object.assign({}, seen, {
+price: fresh.price,
+original_price: fresh.original_price,
+discount_type: fresh.discount_type,
+discount_value: fresh.discount_value,
+discount_expires_at: fresh.discount_expires_at,
+});
+const inCatalog = (typeof lastSkins !== 'undefined') && lastSkins.find(s => s.id === seen.id);
+if (inCatalog) Object.assign(inCatalog, { price: fresh.price, original_price: fresh.original_price });
+openBuySheet(updated, { refresh: true });
+buyStatus.textContent = dict.buy_price_changed
+.replace('{old}', formatCoins(oldPrice))
+.replace('{new}', formatCoins(fresh.price));
+if (typeof haptic === 'function') haptic('warning');
+if (typeof dgShake === 'function') dgShake(buyConfirmBalance);
+if (typeof loadSkins === 'function') loadSkins();
+}
+
 buyConfirmBalance.addEventListener('click', () => {
 if (!pendingBuySkin || !tg || !tg.initData) return;
+if (buyConfirmBalance.disabled) return;
 
-const skinId = pendingBuySkin.id;
+// Что человек видел и подтвердил — именно эта цена.
+const seen = pendingBuySkin;
+const skinId = seen.id;
 buyConfirmBalance.disabled = true;
 buyStatus.textContent = (I18N[currentLang] || I18N.ru).status_buying;
 
-fetch(API_BASE + '/api/skins/' + skinId + '/buy', {
+fetchFreshSkin(skinId)
+.then(fresh => {
+if (Number(fresh.price) !== Number(seen.price)) throw new BuyPriceChanged(fresh);
+return fetch(API_BASE + '/api/skins/' + skinId + '/buy', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ init_data: tg.initData })
+});
 })
 .then(async r => {
 if (!r.ok){
 const data = await r.json().catch(() => ({}));
+if (data.error === 'price_changed'){
+// Цену поменяли в последний момент — покупки не было, холд снят.
+throw new BuyPriceChanged(await fetchFreshSkin(skinId).catch(() => null));
+}
 throw new Error(purchaseTrustLimitMessage(data) || errorMessage(data.error));
 }
 return r.json();
@@ -2727,6 +2786,14 @@ pendingBuySkin = null;
 }, 700);
 })
 .catch(err => {
+if (err instanceof BuyPriceChanged){
+if (err.fresh && pendingBuySkin && pendingBuySkin.id === skinId){
+showBuyPriceChanged(seen, err.fresh);
+} else {
+buyStatus.textContent = errorMessage('price_changed');
+}
+return;
+}
 buyStatus.textContent = friendlyErrorMessage(err);
 if (typeof dgShake === 'function') dgShake(buyConfirmBalance);
 })

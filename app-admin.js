@@ -21,7 +21,13 @@ fetchOpts.body = JSON.stringify(Object.assign({ init_data: tg.initData }, opts.b
 return fetch(url, fetchOpts).then(async r => {
 if (!r.ok){
 const data = await r.json().catch(() => ({}));
-throw new Error(errorMessage(data.error) || 'Ошибка');
+// Код ошибки и тело ответа — для обработчиков, которым важна причина
+// (dispute_ack_required, early_ack_required, already_closed).
+const err = new Error(errorMessage(data.error) || 'Ошибка');
+err.code = data.error || null;
+err.status = r.status;
+err.data = data;
+throw err;
 }
 return r.json();
 });
@@ -760,6 +766,7 @@ return `<div class="deal-card">
 <div class="deal-title">${escapeHtml(d.title)} — ${formatCoins(d.price)}</div>
 <div class="deal-meta">${dict.admin_deal_seller}: ${escapeHtml(d.seller_username || String(d.seller_id))} · ${dict.admin_deal_buyer}: ${escapeHtml(d.buyer_username || String(d.buyer_id))}</div>
 <div class="deal-meta">${dealStatusLabel(d.status)}${d.remaining ? ' · ' + d.remaining : ''}</div>
+${d.disputed ? `<div class="deal-meta admin-deal-disputed">⚠️ ${escapeHtml(dict.admin_dispute_opened.replace('{age}', adminAgeLabel(d.disputed_at)))}</div>` : ''}
 ${d.risky_hold ? `<div class="deal-meta">⏳ ${escapeHtml(dict.admin_deal_hold_risky.replace('{reason}', d.hold_reason || dict.admin_deal_hold_reason_default))}</div>` : ''}
 ${d.paid_offline ? `<div class="deal-meta">${escapeHtml(dict.admin_deal_paid_offline.replace('{amount}', formatCoins(d.paid_offline)))}</div>` : ''}
 </div>
@@ -823,6 +830,102 @@ document.getElementById('adminDealsGroupFlat').classList.remove('active');
 renderAdminDeals();
 });
 
+// ---------------- Выплата продавцу: подтверждения ----------------
+// Бэкенд (POST /api/admin/deals/{id}/finalize) требует два независимых
+// подтверждения: early_ack — выплата раньше срока, dispute_ack — выплата
+// по сделке с открытым спором. Согласие на одно не означает согласия на
+// другое, поэтому и окна отдельные.
+
+// Сделки, по которым сейчас идёт подтверждение или запрос: повторное
+// нажатие ничего не делает (вторая выплата не уйдёт).
+const adminDealBusy = new Set();
+
+// Тело запроса выплаты по данным сделки из /api/admin/active_deals.
+// dispute_ack — только по спорной сделке, никогда «на всякий случай».
+function adminFinalizeBody(deal){
+const body = { early_ack: !!(deal && deal.early) };
+if (deal && deal.disputed) body.dispute_ack = true;
+return body;
+}
+
+// Окна подтверждения по порядку: спор → досрочно → обычная выплата.
+// evidenceCount — сколько доказательств приложили стороны (если известно).
+function adminPayoutConfirmSteps(deal, evidenceCount){
+const dict = I18N[currentLang] || I18N.ru;
+const steps = [];
+if (deal.disputed){
+steps.push({
+title: dict.admin_dispute_pay_title,
+message: dict.admin_dispute_pay_confirm
+.replace('{id}', deal.skin_id)
+.replace('{amount}', formatCoins(deal.price || 0))
++ (evidenceCount ? '\n' + dict.admin_dispute_pay_evidence.replace('{n}', evidenceCount) : ''),
+yes: dict.admin_dispute_pay_yes,
+destructive: true,
+});
+}
+if (deal.early) steps.push({ message: dict.admin_confirm_finalize_early });
+if (!steps.length) steps.push({ message: dict.admin_confirm_finalize });
+return steps;
+}
+
+// Показать окна по очереди; onDone — только если подтверждены все.
+function adminConfirmSequence(steps, onDone, onCancel){
+const step = steps[0];
+if (!step){ onDone(); return; }
+const yes = step.yes
+? { id: 'yes', type: step.destructive ? 'destructive' : 'default', text: step.yes }
+: { id: 'yes', type: 'ok' };
+const opts = { message: step.message, buttons: [yes, { id: 'cancel', type: 'cancel' }] };
+if (step.title) opts.title = step.title;
+showPopupSafe(opts, id => {
+if (id === 'yes') adminConfirmSequence(steps.slice(1), onDone, onCancel);
+else if (onCancel) onCancel();
+});
+}
+
+// Ошибки решений по сделке: причина — отдельным окном, без повторов.
+function showAdminDealError(err){
+if (err && (err.code === 'dispute_ack_required' || err.code === 'early_ack_required' || err.code === 'already_closed')){
+showAlert(err.message);
+return;
+}
+showErrorToast(err);
+}
+
+function refreshAdminDealLists(){
+loadAdminDeals();
+if (typeof loadAdminDisputes === 'function') loadAdminDisputes();
+if (typeof loadAdminCounts === 'function') loadAdminCounts();
+}
+
+// Выплата продавцу. deal — свежие данные сделки из active_deals.
+function adminFinalizeDeal(deal, btn, evidenceCount){
+const id = String(deal.skin_id);
+if (adminDealBusy.has(id)) return;
+adminDealBusy.add(id);
+if (btn) btn.disabled = true;
+const release = () => {
+adminDealBusy.delete(id);
+if (btn) btn.disabled = false;
+};
+adminConfirmSequence(adminPayoutConfirmSteps(deal, evidenceCount), () => {
+adminApiFetch('/api/admin/deals/' + id + '/finalize', { method: 'POST', body: adminFinalizeBody(deal) })
+.then(() => showToast((I18N[currentLang] || I18N.ru).admin_done))
+.catch(err => showAdminDealError(err))
+.finally(() => { release(); refreshAdminDealLists(); });
+}, release);
+}
+
+// Свежие данные сделки (early, disputed, сумма) — прямо перед решением.
+function fetchAdminActiveDeal(skinId){
+return adminApiFetch('/api/admin/active_deals').then(data => {
+adminDealsData = data.items || [];
+renderAdminDeals();
+return adminDealsData.find(d => String(d.skin_id) === String(skinId)) || null;
+});
+}
+
 document.getElementById('adminDealsList').addEventListener('click', (e) => {
 const dict = I18N[currentLang] || I18N.ru;
 
@@ -830,13 +933,11 @@ const finalizeBtn = e.target.closest('[data-finalize-deal]');
 if (finalizeBtn){
 // Раньше срока — отдельное предупреждение: сделка отмечается «выплачено
 // досрочно», и проблемы по ней (откат обмена, спор) решает этот админ.
+// Открытый спор — ещё одно, своё подтверждение (dispute_ack). Если спор
+// открыли уже после загрузки списка, бэкенд ответит dispute_ack_required.
 const deal = adminDealsData.find(d => String(d.skin_id) === finalizeBtn.dataset.finalizeDeal);
-const early = !!(deal && deal.early);
-showConfirm(early ? dict.admin_confirm_finalize_early : dict.admin_confirm_finalize, () => {
-adminApiFetch('/api/admin/deals/' + finalizeBtn.dataset.finalizeDeal + '/finalize', { method: 'POST', body: { early_ack: early } })
-.then(() => loadAdminDeals())
-.catch(err => showErrorToast(err));
-});
+if (!deal) return;
+adminFinalizeDeal(deal, finalizeBtn);
 return;
 }
 
@@ -856,10 +957,16 @@ return;
 
 const refundBtn = e.target.closest('[data-refund-deal]');
 if (refundBtn){
+const id = refundBtn.dataset.refundDeal;
+if (adminDealBusy.has(id)) return;
 showConfirm(dict.admin_confirm_refund, () => {
-adminApiFetch('/api/admin/deals/' + refundBtn.dataset.refundDeal + '/refund', { method: 'POST' })
+if (adminDealBusy.has(id)) return;
+adminDealBusy.add(id);
+refundBtn.disabled = true;
+adminApiFetch('/api/admin/deals/' + id + '/refund', { method: 'POST' })
 .then(() => loadAdminDeals())
-.catch(err => showErrorToast(err));
+.catch(err => showAdminDealError(err))
+.finally(() => { adminDealBusy.delete(id); refundBtn.disabled = false; });
 });
 }
 });
@@ -2407,6 +2514,7 @@ const dict = I18N[currentLang] || I18N.ru;
 adminApiFetch('/api/admin/deals/disputes')
 .then(data => {
 const items = data.items || [];
+adminDisputesData = items;
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.admin_no_disputes}</div>`;
 return;
@@ -2433,17 +2541,53 @@ ${evidence}
 .catch(() => { list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.load_failed}</div>`; });
 }
 
+// Доказательства по сделке из последней загрузки списка споров —
+// число попадает в окно подтверждения выплаты.
+let adminDisputesData = [];
+
 document.getElementById('adminDisputesList').addEventListener('click', (e) => {
 const btn = e.target.closest('[data-dispute-action]');
 if (!btn) return;
 const dict = I18N[currentLang] || I18N.ru;
 const action = btn.dataset.disputeAction;
-showConfirm(dict['admin_dispute_confirm_' + action].replace('{id}', btn.dataset.disputeId), () => {
+const id = btn.dataset.disputeId;
+if (adminDealBusy.has(id)) return;
+
+if (action === 'finalize'){
+// Выплата продавцу по спору: early и disputed берём свежими из
+// active_deals (в списке споров нет срока AML-холда), потом — окна
+// подтверждения и POST с dispute_ack (и early_ack, если раньше срока).
+adminDealBusy.add(id);
 btn.disabled = true;
-adminApiFetch('/api/admin/deals/' + btn.dataset.disputeId + '/' + action, { method: 'POST' })
+fetchAdminActiveDeal(id)
+.then(deal => {
+adminDealBusy.delete(id);
+btn.disabled = false;
+if (!deal){
+showAlert(errorMessage('already_closed'));
+refreshAdminDealLists();
+return;
+}
+const disp = adminDisputesData.find(d => String(d.id) === id);
+adminFinalizeDeal(deal, btn, disp && disp.evidence ? disp.evidence.length : 0);
+})
+.catch(err => {
+adminDealBusy.delete(id);
+btn.disabled = false;
+showErrorToast(err);
+});
+return;
+}
+
+// Возврат покупателю и отклонение спора — без dispute_ack.
+showConfirm(dict['admin_dispute_confirm_' + action].replace('{id}', id), () => {
+if (adminDealBusy.has(id)) return;
+adminDealBusy.add(id);
+btn.disabled = true;
+adminApiFetch('/api/admin/deals/' + id + '/' + action, { method: 'POST' })
 .then(() => showToast(dict.admin_done))
-.catch(err => showErrorToast(err))
-.finally(() => { loadAdminDisputes(); loadAdminDeals(); loadAdminCounts(); });
+.catch(err => showAdminDealError(err))
+.finally(() => { adminDealBusy.delete(id); refreshAdminDealLists(); });
 });
 });
 
