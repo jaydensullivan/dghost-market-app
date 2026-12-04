@@ -1,0 +1,6 @@
+# Cloudflare Pages убирает .html из адресов (308 /embed.html → /embed).
+# На embed.html?key=… ссылаются сайты клиентов и WIDGET_PAGE в dghost-3d-api,
+# поэтому отдаём эти страницы по старым адресам без переадресации (200).
+/index.html  /  200
+/embed.html  /embed  200
+/go.html     /go     200

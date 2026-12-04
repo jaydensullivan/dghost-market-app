@@ -1,0 +1,37 @@
+# Заголовки Cloudflare Pages (собирается tools/build-pages.sh).
+# Этап 1: как на GitHub Pages + безопасные заголовки. CSP пока в <meta>
+# index.html / embed.html; X-Frame-Options / frame-ancestors не ставим:
+# Telegram Web открывает мини-апп в iframe, embed.html встраивают сайты.
+# Cache-Control задаётся только по типу файла: правила Pages складываются.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000
+
+# Скрипты и стили — как сейчас на GitHub Pages (в HTML они с ?v=).
+/*.js
+  Cache-Control: public, max-age=600
+/*.css
+  Cache-Control: public, max-age=600
+
+# Картинки, видео и музыка меняются редко.
+/*.webp
+  Cache-Control: public, max-age=86400
+/*.png
+  Cache-Control: public, max-age=86400
+/*.PNG
+  Cache-Control: public, max-age=86400
+/*.jpg
+  Cache-Control: public, max-age=86400
+/*.mp4
+  Cache-Control: public, max-age=86400
+/*.webm
+  Cache-Control: public, max-age=86400
+/*.mp3
+  Cache-Control: public, max-age=86400
+
+# Адреса *.pages.dev (production и preview) не индексируются.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
