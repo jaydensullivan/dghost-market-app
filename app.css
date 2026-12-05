@@ -6892,6 +6892,15 @@ color:var(--dg-text);
 /* переносы на узких экранах (VA-20) */
 .pf-acc-t{ flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .pf-acc-hint{ flex:1 1 0; max-width:none; text-align:right; }
+@media (max-width:400px){
+.pf-acc-hd{ display:grid; grid-template-columns:38px minmax(0,1fr) 18px; column-gap:12px; row-gap:2px; }
+.pf-acc-hd .pf-ico{ grid-column:1; grid-row:1 / span 2; align-self:center; }
+.pf-acc-t{ grid-column:2; grid-row:1; align-self:end; }
+.pf-acc-hint{ grid-column:2; grid-row:2; align-self:start; text-align:left; }
+.pf-acc-hint:empty{ display:none; }
+.pf-acc-t:has(+ .pf-acc-hint:empty){ grid-row:1 / span 2; align-self:center; }
+.pf-acc-hd .pf-acc-ch{ grid-column:3; grid-row:1 / span 2; align-self:center; }
+}
 @media (max-width:400px){ .pf-stats .stat-box{ padding-left:8px; padding-right:8px; } }
 .pf-stats .stat-label{ text-wrap:balance; }
 #disputeOverlay .edit-actions{ flex-wrap:wrap; }
