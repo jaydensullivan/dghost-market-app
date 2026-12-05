@@ -6840,3 +6840,70 @@ font-size:var(--dg-fs-caption);
 .hm-k{ font-size:11px; letter-spacing:.08em; }
 .hm-lot-n, .hm-svc b, .hm-live-txt, .hm-help i{ font-size:12px; }
 .hm-brand small{ letter-spacing:.12em; }
+
+/* ========== Заголовки, поля экранов и разделы админки (пакет E) ==========
+   Заголовок экрана — один вид: «←» и название в одной строке, 20 / 700,
+   обычный регистр. Фиолетовый капс .profile-section-title остаётся у
+   подзаголовков секций. Поля экрана — 16 px везде, шторки — тоже 16. */
+.screen-profile .profile-section-title.screen-title{
+display:flex;
+align-items:center;
+min-height:var(--dg-hit);
+margin:0 0 16px;
+font-family:var(--dg-font);
+font-size:var(--dg-fs-h2);
+font-weight:700;
+line-height:1.2;
+letter-spacing:-0.01em;
+text-transform:none;
+color:var(--dg-text);
+}
+/* «←» слева от заголовка, в той же строке (без смены разметки). */
+.screen-profile > .back-btn:has(+ .screen-title){ float:left; margin:0 12px 0 0; }
+.screen-profile > .back-btn + .screen-title + *{ clear:both; }
+/* «Мои лоты»: заголовок в строке с кнопками — без нижнего отступа. */
+.lots-head .profile-section-title.screen-title{ margin:0; min-height:0; }
+
+/* Поля экрана: профиль — как остальные экраны (16, сверху 76). */
+#screenProfile{ padding-left:16px; padding-right:16px; padding-top:76px; }
+/* Шторки: внутренние поля 16 (было 18), шапка с картинкой — вровень. */
+.edit-sheet{ padding-left:16px; padding-right:16px; }
+#topupOverlay .edit-sheet > div:first-child,
+#withdrawOverlay .edit-sheet > div:first-child{ margin:-20px -16px 16px !important; padding:20px 16px !important; }
+#inventoryOverlay .inventory-sheet{ padding-left:16px; padding-right:16px; }
+
+/* Меню админки: одинаковые значки (SVG вместо эмодзи), подписи на одной линии. */
+.admin-nav .admin-nav-ico{ display:grid; place-items:center; width:24px; height:24px; font-size:0; line-height:0; }
+.admin-nav .admin-nav-ico .gi{ width:22px; height:22px; }
+.admin-nav button{ justify-content:flex-start; padding-top:6px; }
+.admin-nav button:not(.active) .admin-nav-ico .gi{ opacity:.75; }
+
+/* Разделы админки — один вид заголовка: как у карточек «Цены и наценка»
+   (обычный регистр, 15 / 700), а не фиолетовый капс. */
+.adm-sec-head .profile-section-title{
+font-family:var(--dg-font);
+font-size:15px;
+font-weight:700;
+letter-spacing:0;
+text-transform:none;
+color:var(--dg-text);
+}
+.adm-card-head b{ font-size:15px; font-weight:700; }
+/* переносы на узких экранах (VA-20) */
+.pf-acc-t{ flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pf-acc-hint{ flex:1 1 0; max-width:none; text-align:right; }
+@media (max-width:400px){
+.pf-acc-hd{ display:grid; grid-template-columns:38px minmax(0,1fr) 18px; column-gap:12px; row-gap:2px; }
+.pf-acc-hd .pf-ico{ grid-column:1; grid-row:1 / span 2; align-self:center; }
+.pf-acc-t{ grid-column:2; grid-row:1; align-self:end; }
+.pf-acc-hint{ grid-column:2; grid-row:2; align-self:start; text-align:left; }
+.pf-acc-hint:empty{ display:none; }
+.pf-acc-t:has(+ .pf-acc-hint:empty){ grid-row:1 / span 2; align-self:center; }
+.pf-acc-hd .pf-acc-ch{ grid-column:3; grid-row:1 / span 2; align-self:center; }
+}
+@media (max-width:400px){ .pf-stats .stat-box{ padding-left:8px; padding-right:8px; } }
+.pf-stats .stat-label{ text-wrap:balance; }
+#disputeOverlay .edit-actions{ flex-wrap:wrap; }
+#disputeOverlay .edit-actions button{ flex:1 1 auto; white-space:nowrap; }
+.similar-name{ font-size:var(--dg-fs-caption); min-height:calc(2 * 1.3em); }
+.similar-price{ margin-top:auto; }

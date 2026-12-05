@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=200">
+<link rel="stylesheet" href="app.css?v=201">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -568,7 +568,7 @@
 
 <button type="button" class="back-btn u-mb12" id="auctionsBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
 
-<div class="profile-section-title" style="font-size:16px; margin-bottom:14px;" data-i18n="auctions_title">Аукцион</div>
+<div class="profile-section-title screen-title" data-i18n="auctions_title">Аукцион</div>
 
 <div id="auctionsList">
 <div class="skins-empty skins-empty-md" data-i18n="auctions_empty">Сейчас нет активных аукционов.</div>
@@ -579,7 +579,7 @@
 <!-- Мои лоты: свои активные лоты, выставить новый, история сделок. -->
 <div class="screen-profile" id="screenLots" style="display:none; padding:76px 16px 110px;">
 <div class="lots-head">
-<div class="profile-section-title" style="font-size:16px; margin:0;" data-i18n="nav_my_lots">Мои лоты</div>
+<div class="profile-section-title screen-title" data-i18n="nav_my_lots">Мои лоты</div>
 <div class="lots-head-btns">
 <button class="add-skin-btn" id="instantSellBtn" type="button" data-i18n="is_btn">⚡ Гаранту</button>
 <button class="add-skin-btn" id="addSkinBtn" type="button" data-i18n="btn_add_skin">+ Скин</button>
@@ -594,7 +594,7 @@
      отдельный экран с вкладками, чтобы не растягивать профиль (app-pro.js). -->
 <div class="screen-profile" id="screenPro" style="display:none; padding:76px 16px 100px;">
 <button type="button" class="back-btn u-mb12" id="proBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
-<div class="profile-section-title" style="font-size:16px; margin-bottom:14px;" data-i18n="pro_cab_title">Кабинет PRO</div>
+<div class="profile-section-title screen-title" data-i18n="pro_cab_title">Кабинет PRO</div>
 <div class="pf-card pro-card pro-cab-head">
 <div class="pro-head"><span class="pro-title" id="proCabTier"></span><span class="pro-badge" id="proCabBadge"></span></div>
 <div class="pro-status" id="proCabStatus"></div>
@@ -698,7 +698,7 @@
 
 <button type="button" class="back-btn u-mb12" id="dealsBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
 
-<div class="profile-section-title" style="font-size:16px; margin-bottom:14px;" data-i18n="deals_screen_title">Мои сделки</div>
+<div class="profile-section-title screen-title" data-i18n="deals_screen_title">Мои сделки</div>
 
 <div class="shop-tabs" id="dealsSeg">
 <button type="button" class="active" data-deals-seg="skins" data-i18n="gt_seg_skins">Скины</button>
@@ -849,7 +849,7 @@
 
 <button type="button" class="back-btn u-mb12" id="buyRequestsBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
 
-<div class="profile-section-title" style="font-size:16px; margin-bottom:10px;" data-i18n="wants_title">Хочу</div>
+<div class="profile-section-title screen-title" data-i18n="wants_title">Хочу</div>
 
 <div class="category-chips u-mb12" id="wantsTabs">
 <button type="button" class="category-chip active" data-wants-tab="watch">🔔 <span data-i18n="wants_tab_watch">Слежу</span></button>
@@ -945,7 +945,7 @@
 
 <div class="screen-profile" id="screenSupport" style="display:none; padding:76px 16px 100px;">
 <button type="button" class="back-btn u-mb12" id="supportBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
-<div class="profile-section-title" style="font-size:16px; margin-bottom:4px;" data-i18n="support_title">Поддержка</div>
+<div class="profile-section-title screen-title" data-i18n="support_title">Поддержка</div>
 <div class="support-note" data-i18n="support_note">Ответим здесь и в Telegram — обычно в течение нескольких часов.</div>
 <div class="support-thread" id="supportThread"><div class="skins-empty" data-i18n="loading">Загрузка...</div></div>
 <div class="category-chips support-topics" id="supportTopics">
@@ -1732,12 +1732,12 @@
 </div>
 
 <nav class="admin-nav" id="adminNav" aria-label="Admin">
-<button type="button" class="active" data-admin-tab="today"><span class="admin-nav-ico">🏠</span><span data-i18n="admin_tab_today">Сегодня</span></button>
-<button type="button" data-admin-tab="queue"><span class="admin-nav-ico">📥</span><span data-i18n="admin_tab_queue">Очередь</span><span class="admin-nav-badge" id="adminNavQueueBadge" hidden></span></button>
-<button type="button" data-admin-tab="money"><span class="admin-nav-ico">💰</span><span data-i18n="admin_tab_money">Деньги</span></button>
-<button type="button" data-admin-tab="catalog"><span class="admin-nav-ico">🛍</span><span data-i18n="admin_tab_catalog">Каталог</span></button>
-<button type="button" data-admin-tab="people"><span class="admin-nav-ico">👥</span><span data-i18n="admin_tab_people">Люди</span></button>
-<button type="button" data-admin-tab="more"><span class="admin-nav-ico">⚙️</span><span data-i18n="admin_tab_more">Ещё</span></button>
+<button type="button" class="active" data-admin-tab="today"><span class="admin-nav-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-chart"/></svg></span><span data-i18n="admin_tab_today">Сегодня</span></button>
+<button type="button" data-admin-tab="queue"><span class="admin-nav-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-history"/></svg></span><span data-i18n="admin_tab_queue">Очередь</span><span class="admin-nav-badge" id="adminNavQueueBadge" hidden></span></button>
+<button type="button" data-admin-tab="money"><span class="admin-nav-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-coins"/></svg></span><span data-i18n="admin_tab_money">Деньги</span></button>
+<button type="button" data-admin-tab="catalog"><span class="admin-nav-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-shop"/></svg></span><span data-i18n="admin_tab_catalog">Каталог</span></button>
+<button type="button" data-admin-tab="people"><span class="admin-nav-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-people"/></svg></span><span data-i18n="admin_tab_people">Люди</span></button>
+<button type="button" data-admin-tab="more"><span class="admin-nav-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-gear"/></svg></span><span data-i18n="admin_tab_more">Ещё</span></button>
 </nav>
 </div>
 
