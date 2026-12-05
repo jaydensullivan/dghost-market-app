@@ -4336,7 +4336,7 @@ font-size:13px; line-height:1.4; color:var(--text);
 
 /* Лот по инспект-ссылке. */
 .ls-hint{ margin:6px 0 12px; font-size:12px; line-height:1.5; color:var(--muted); }
-.ls-when{ display:grid; grid-template-columns:1fr 110px; gap:10px; }
+.ls-when{ display:grid; grid-template-columns:1fr 132px; gap:10px; } /* время в 12-часовом формате («06:19 PM») помещается целиком */
 .ls-when input{ color-scheme:dark; min-height:42px; }
 .theme-light .ls-when input{ color-scheme:light; }
 .ls-preview{ margin-top:14px; padding-top:12px; border-top:1px solid var(--border, rgba(255,255,255,.08)); }
@@ -4348,6 +4348,7 @@ font-size:13px; line-height:1.4; color:var(--text);
    не помещаются (узкий экран, длинный перевод) — каждая кнопка на своей строке. */
 .edit-actions-fit{ flex-wrap:wrap; }
 .edit-actions-fit button{ flex:1 1 auto; white-space:nowrap; }
+.edit-actions-fit .save{ border:1px solid transparent; } /* та же высота, что у «Отмены», когда кнопки на разных строках */
 /* Открывается поверх окна инвентаря (оно тоже .edit-overlay). */
 #linkSellOverlay{ z-index:11; }
 
