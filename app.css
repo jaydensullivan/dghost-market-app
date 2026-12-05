@@ -6662,6 +6662,13 @@ html.dg-calm .shady-pic{ animation:none !important; }
 .edit-sheet > button.btn-ghost-link.mt6:last-child, .edit-sheet button.btn-ghost-link.mt6{ margin-top:12px; }
 .edit-sheet > button.btn-ghost-link.mt14:last-child, .edit-sheet button.btn-ghost-link.mt14{ margin-top:14px; }
 
+/* В формах с главной кнопкой прямо над «Отменой» отмена не прилипает к низу:
+   прилипшая, она закрывала бы главное действие. Длинные списки (уведомления,
+   история, тарифы) по-прежнему держат «Закрыть» внизу. */
+.edit-sheet > #kycCloseBtn:last-child, .edit-sheet > #p2pSkinCloseBtn:last-child, .edit-sheet > #totp2faPromptCancelBtn:last-child,
+.edit-sheet > #tradeMakeCloseBtn:last-child, .edit-sheet > #discountCloseBtn:last-child, .edit-sheet > #brRespondCloseBtn:last-child,
+.edit-sheet > #proPayCloseBtn:last-child{ position:static; box-shadow:none; }
+
 /* Одиночное действие внизу окна (например, «Отклонить» заявку в админке) — главная кнопка во всю ширину. */
 .edit-sheet > button.save{ display:block; width:100%; min-height:var(--dg-control-h); margin-top:4px; padding:10px 14px; border-radius:var(--dg-r-md); font:600 14px/1.2 var(--dg-font); letter-spacing:0; text-transform:none; cursor:pointer; }
 
