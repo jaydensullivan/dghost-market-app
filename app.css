@@ -4348,7 +4348,7 @@ font-size:13px; line-height:1.4; color:var(--text);
    не помещаются (узкий экран, длинный перевод) — каждая кнопка на своей строке. */
 .edit-actions-fit{ flex-wrap:wrap; }
 .edit-actions-fit button{ flex:1 1 auto; white-space:nowrap; }
-.edit-actions-fit .save{ border:1px solid transparent; } /* та же высота, что у «Отмены», когда кнопки на разных строках */
+.edit-actions-fit .save{ padding-block:13px; } /* у .save рамки нет (!important), у «Отмены» 1 px — та же высота, когда кнопки на разных строках */
 /* Открывается поверх окна инвентаря (оно тоже .edit-overlay). */
 #linkSellOverlay{ z-index:11; }
 
@@ -6342,10 +6342,11 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-card-head small{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .adm-card-head small:empty{ display:none; }
 .adm-card-body{ padding:4px 12px 12px; }
-.adm-save-bar{ position:relative; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); z-index:5; display:flex; align-items:center; gap:10px; margin:12px -8px 0; padding:8px; border-radius:14px; border:1px solid transparent; transition:background .2s, border-color .2s; }
+.adm-save-bar{ position:relative; z-index:5; display:flex; align-items:center; gap:10px; margin:12px -8px 0; padding:8px; border-radius:14px; border:1px solid transparent; transition:background .2s, border-color .2s; }
 .adm-save-bar .steam-link-btn{ margin:0 0 0 auto; min-width:130px; }
 .adm-save-note{ display:none; font-size:12.5px; color:var(--text); }
-.adm-save-bar.dirty{ position:sticky; background:var(--surface); border-color:var(--red); box-shadow:0 8px 24px rgba(0,0,0,0.45); }
+/* Прилипает к низу (над меню админки) только когда есть что сохранить; иначе стоит на своём месте. */
+.adm-save-bar.dirty{ position:sticky; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); background:var(--surface); border-color:var(--red); box-shadow:0 8px 24px rgba(0,0,0,0.45); }
 .adm-save-bar.dirty .adm-save-note{ display:block; }
 .adm-save-bar.dirty .steam-link-btn{ background:var(--cta-gradient, linear-gradient(135deg,var(--dg-primary),var(--dg-magenta))); color:#fff; border-color:transparent; }
 
