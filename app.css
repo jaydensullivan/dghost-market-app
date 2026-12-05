@@ -6704,3 +6704,133 @@ html.dg-calm .shady-pic{ animation:none !important; }
   .buy-sheet{ max-height:calc(94vh - 84px - 24px); }
   #buyOverlay .buy-sticky-bar{ margin-bottom:24px; }
 }
+
+/* ========== Кнопки и поля — единая система (пакет C) ==========
+   Три размера кнопок: главная 48 (--dg-control-h), второстепенная 40
+   (--dg-control-h-s), компактная 36 (--dg-control-h-c); скругление 12,
+   обычные буквы (без капса), шрифт от 13px. Поля — 48 / 12, подписи 12px.
+   Зона нажатия — от 44 (--dg-hit): где кнопка видимо меньше, область
+   расширяет ::after, вёрстка не меняется. Карточки сделок (.deal-action,
+   .deal-*) — отдельный пакет D, здесь не трогаем. */
+
+/* --- поля ввода --- */
+.edit-field label{ font-size:var(--dg-fs-caption); letter-spacing:.04em; line-height:1.3; margin-bottom:6px; }
+.edit-field input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+.edit-field select,
+#filtersOverlay select,
+.gt-field-select,
+.wl-select{
+min-height:var(--dg-control-h);
+padding:12px 14px;
+border-radius:var(--dg-r-md);
+font-size:15px;
+line-height:1.3;
+}
+.edit-field select, #filtersOverlay select, .gt-field-select, .wl-select{ padding-right:10px; }
+.edit-field textarea{ min-height:96px; padding:12px 14px; border-radius:var(--dg-r-md); font-size:15px; }
+/* Админка и плотные строки: та же форма, высота — зона нажатия 44. */
+.gt-adm-cell input, .gt-adm-cell select, .gt-adm-inline select, .gt-adm-add input, .gt-adm-pick > input,
+.bulk-np-row input, .pro-channels-add input, .stars-topup-row input,
+.admin-group input[type="number"], .admin-group input[type="text"], .admin-group input[type="search"], .admin-group select{
+min-height:var(--dg-hit);
+border-radius:var(--dg-r-md);
+}
+.admin-search input{ height:var(--dg-control-h); border-radius:var(--dg-r-md); }
+.inv-select select{ min-height:var(--dg-hit); border-radius:var(--dg-r-md); }
+#supportInput{ border-radius:var(--dg-r-md); }
+/* Фокус — одна заметная рамка у всех полей (видна и в светлой теме). */
+.edit-field input:focus-visible, .edit-field select:focus-visible, .edit-field textarea:focus-visible,
+#filtersOverlay select:focus-visible, .admin-search input:focus-visible, .gt-field-select:focus-visible{
+outline:none;
+border-color:var(--dg-primary);
+box-shadow:0 0 0 3px rgb(var(--dg-primary-rgb) / .22);
+}
+/* Флажки и переключатели — цвет темы, не системный синий. */
+input[type="checkbox"], input[type="radio"]{ accent-color:var(--dg-primary); }
+.edit-field input[type="checkbox"], .edit-field input[type="radio"]{ width:20px; height:20px; }
+
+/* --- главная кнопка: 48 / 12, без капса --- */
+.welcome-btn,
+.steam-link-btn, .steam-inv-btn,
+.bld-go,
+.cta,
+.buy-main-btn,
+#kycSubmitBtn{
+min-height:var(--dg-control-h);
+border-radius:var(--dg-r-md);
+text-transform:none;
+letter-spacing:0;
+font-size:14px;
+}
+.welcome-btn{ padding:12px 16px; }
+.bld-go{ padding:12px 16px; font-weight:700; }
+.steam-link-btn, .steam-inv-btn{ padding:12px 14px; font-size:14px; }
+/* Второстепенная (контурная): та же форма, нейтральный цвет —
+   как «Отмена» в шторках (пакет B). Выбранная — подсвечена. */
+.steam-link-btn.secondary{
+border-color:var(--dg-border-strong);
+background:var(--dg-surface-2);
+color:var(--dg-text);
+}
+.steam-link-btn.secondary.active{ border-color:var(--red); background:rgb(var(--dg-primary-rgb) / .15); color:var(--dg-text); }
+.steam-link-btn.adm-dirty{ background:var(--cta-gradient); color:#fff; border-color:transparent; }
+/* Плитки админки «+ Админ», «Заблокировать» — без капса и с тем же скруглением. */
+.money-btn{ border-radius:var(--dg-r-md); text-transform:none; letter-spacing:0; font-size:13px; }
+
+/* --- второстепенная кнопка: 40 / 12, шрифт 13 --- */
+.pf-btn, .pf-money-btn, .add-skin-btn, .pf-add-btn, .inv-refresh-btn, .inv-link-sell-btn,
+.quick-amount-btn, .bld-chips button, .skin-action{
+min-height:var(--dg-control-h-s);
+border-radius:var(--dg-r-md);
+font-size:13px;
+text-transform:none;
+letter-spacing:0;
+}
+.pf-add-btn{ min-height:var(--dg-hit); }
+.quick-amount-btn, .inv-refresh-btn, .inv-link-sell-btn, .bld-chips button{ padding-top:8px; padding-bottom:8px; }
+.inv-link-sell-btn{ display:inline-flex; align-items:center; }
+.skin-action{ padding:10px 8px; }
+.skin-action.own{ font-size:13px; }
+.support-send{ border-radius:var(--dg-r-md); }
+.qs-chip{ min-height:var(--dg-control-h-s); border-radius:var(--dg-r-md); }
+
+/* --- компактная кнопка: 36 / 12, шрифт 13 --- */
+.topup-copy-btn, .seller-id-copy, .admin-history-clear{
+min-height:var(--dg-control-h-c);
+padding:8px 12px;
+border-radius:var(--dg-r-md);
+font-size:13px;
+text-transform:none;
+letter-spacing:0;
+}
+.seller-id-copy{ font-size:13px; }
+
+/* --- переключатели и чипы: 40, обычные буквы --- */
+.legal-tabs button{ min-height:var(--dg-control-h-s); padding:8px 14px; font-size:13px; }
+.gt-genre, .gf-chip{ min-height:var(--dg-control-h-s); font-size:13px; }
+.adm-ov-seg button{ min-height:var(--dg-control-h-c); padding:6px 12px; font-size:12px; }
+.sp-back{ width:var(--dg-hit); height:var(--dg-hit); }
+.qs-advanced-link{ min-height:var(--dg-hit); }
+.gf-wants-btn{ min-height:var(--dg-hit); }
+
+/* --- маленькие текстовые кнопки: зона нажатия 44 без сдвига вёрстки --- */
+.hm-all, .gs-strip-all, .balance-pill-info, .pro-cmp-label, #hmAv{ position:relative; }
+.hm-all::after, .gs-strip-all::after{ content:""; position:absolute; inset:-11px -8px; }
+.balance-pill-info::after, #hmAv::after{ content:""; position:absolute; inset:-7px; border-radius:50%; }
+.pro-cmp-label::after{ content:""; position:absolute; inset:-14px -6px; }
+
+/* --- мелкий текст: не меньше 12px (кроме значков на фото) --- */
+.hm-brand small, .hm-cat small, .hm-gift small, .hm-svc small, .hm-trust small, .hm-help small,
+.hm-lot-w, .hm-s, .hm-live-ago, .hm-gift b, .live-ago, .sp-num,
+.adm-ov-kpi small, .adm-ov-legend, .adm-ov-prov small, .admin-status-label, .admin-perm-chip,
+.admin-commission-label, .admin-nav button, .adm-worlds button,
+.stat-label, .pf-stats .stat-label, .pf-hero .trust-progress, .trust-progress, .support-msg-who,
+.gw-block-title, .gw-winner-sub, .raffle-eyebrow, .pro-badge, .bld-mode small, .edit-status,
+.pro-compare th, .pro-compare-hint, .hm-brand small.on, .raffle-stat span, .raffle-proof-row code,
+.reels-tpl span, .reels-mus .reels-mus-txt span, .wl-chips span{
+font-size:var(--dg-fs-caption);
+}
+.buy-badge{ font-size:var(--dg-fs-caption); letter-spacing:.04em; }
+.hm-k{ font-size:11px; letter-spacing:.08em; }
+.hm-lot-n, .hm-svc b, .hm-live-txt, .hm-help i{ font-size:12px; }
+.hm-brand small{ letter-spacing:.12em; }
