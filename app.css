@@ -6817,7 +6817,9 @@ letter-spacing:0;
 /* --- маленькие текстовые кнопки: зона нажатия 44 без сдвига вёрстки --- */
 .hm-all, .gs-strip-all, .balance-pill-info, .pro-cmp-label, #hmAv, .reels-play, .hm-bal, [data-wishlist-remove]{ position:relative; }
 .reels-play::after{ content:""; position:absolute; inset:-5px; border-radius:50%; }
-.hm-bal::after{ content:""; position:absolute; inset:-6px 0; }
+.hm-bal::after{ content:""; position:absolute; inset:-7px 0; }
+.pf-info-btn::after{ inset:-12px -10px; }
+.seller-line{ min-height:var(--dg-hit); }
 [data-wishlist-remove]::after{ content:""; position:absolute; inset:-9px -4px; }
 .hm-all::after, .gs-strip-all::after{ content:""; position:absolute; inset:-11px -8px; }
 .balance-pill-info::after, #hmAv::after{ content:""; position:absolute; inset:-7px; border-radius:50%; }
