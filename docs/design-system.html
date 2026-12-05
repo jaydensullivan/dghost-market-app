@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DGhost — дизайн-система</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app-tokens.css">
+<style>
+/* Страница-образец: показывает токены app-tokens.css в обеих темах.
+   Только для разработки и ревью, в мини-апп не подключается. */
+*{ box-sizing:border-box; }
+body{ margin:0; background:#050409; font-family:var(--dg-font); color:var(--dg-text); }
+.cols{ display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); }
+.theme{ background:var(--dg-bg); color:var(--dg-text); padding:var(--dg-s-6) var(--dg-s-4) var(--dg-s-10); }
+.theme > h1{ font-size:var(--dg-fs-h1); font-weight:var(--dg-fw-bold); margin:0 0 var(--dg-s-6); letter-spacing:-.01em; }
+h2{ font-size:var(--dg-fs-title-s); font-weight:var(--dg-fw-semibold); margin:var(--dg-s-8) 0 var(--dg-s-3); }
+.swatches{ display:grid; grid-template-columns:repeat(4, 1fr); gap:var(--dg-s-2); }
+.sw{ border-radius:var(--dg-r-md); border:1px solid var(--dg-border); overflow:hidden; background:var(--dg-surface); }
+.sw i{ display:block; height:40px; }
+.sw span{ display:block; padding:6px 8px; font-size:11px; color:var(--dg-text-2); font-family:var(--dg-font-mono); }
+.card{ background:var(--dg-surface); border:1px solid var(--dg-border); border-radius:var(--dg-r-lg); padding:var(--dg-s-4); box-shadow:var(--dg-shadow-1); }
+.sheet{ background:var(--dg-elevated); border:1px solid var(--dg-border); border-radius:var(--dg-r-xl); padding:var(--dg-s-5); box-shadow:var(--dg-shadow-2); }
+.type p{ margin:0 0 var(--dg-s-2); }
+.t-h1{ font-size:var(--dg-fs-h1); font-weight:var(--dg-fw-bold); }
+.t-h2{ font-size:var(--dg-fs-h2); font-weight:var(--dg-fw-semibold); }
+.t-name{ font-size:var(--dg-fs-title-s); font-weight:var(--dg-fw-medium); }
+.t-price{ font-size:var(--dg-fs-h2); font-weight:var(--dg-fw-bold); font-variant-numeric:tabular-nums; }
+.t-body{ font-size:var(--dg-fs-body); color:var(--dg-text); line-height:var(--dg-lh-body); }
+.t-sec{ font-size:var(--dg-fs-small); color:var(--dg-text-2); }
+.t-cap{ font-size:var(--dg-fs-caption); color:var(--dg-text-3); }
+.t-mono{ font-family:var(--dg-font-mono); font-size:var(--dg-fs-small); color:var(--dg-text-2); }
+.btns{ display:grid; gap:var(--dg-s-2); }
+.btn{ min-height:var(--dg-control-h); border-radius:var(--dg-r-md); border:1px solid transparent; font:var(--dg-fw-semibold) var(--dg-fs-title-s)/1 var(--dg-font); padding:0 var(--dg-s-5); cursor:pointer; }
+.btn-primary{ background:var(--dg-cta); color:var(--dg-text-on-accent); box-shadow:var(--dg-glow); }
+.btn-secondary{ background:transparent; color:var(--dg-text); border-color:var(--dg-border-strong); }
+.btn-ghost{ background:var(--dg-primary-tint); color:var(--dg-ink); min-height:var(--dg-control-h-s); font-size:var(--dg-fs-body); }
+.btn-danger{ background:var(--dg-danger-solid); color:#fff; min-height:var(--dg-control-h-s); font-size:var(--dg-fs-body); }
+.btn[disabled]{ opacity:.45; box-shadow:none; cursor:not-allowed; }
+.field{ display:grid; gap:6px; }
+.field label{ font-size:var(--dg-fs-caption); color:var(--dg-text-2); }
+.field input{ height:var(--dg-control-h); border-radius:var(--dg-r-md); border:1px solid var(--dg-border-strong); background:var(--dg-surface-2); color:var(--dg-text); padding:0 var(--dg-s-4); font:var(--dg-fs-body) var(--dg-font); }
+.field input::placeholder{ color:var(--dg-text-3); }
+.field.err input{ border-color:var(--dg-danger-line); }
+.field .msg{ font-size:var(--dg-fs-caption); color:var(--dg-danger); }
+.statuses{ display:grid; grid-template-columns:auto 1fr; gap:var(--dg-s-2) var(--dg-s-3); align-items:center; }
+.statuses .t-sec{ margin:0; }
+.deal{ display:grid; gap:var(--dg-s-2); }
+.deal-row{ display:flex; justify-content:space-between; align-items:center; gap:var(--dg-s-3); }
+.deal-sum{ font-weight:var(--dg-fw-bold); font-size:var(--dg-fs-title); font-variant-numeric:tabular-nums; }
+.lot{ display:grid; grid-template-columns:1fr 1fr; gap:var(--dg-s-3); }
+.lot .card{ padding:var(--dg-s-3); }
+.lot .ph{ aspect-ratio:4/3; border-radius:var(--dg-r-md); background:radial-gradient(120% 90% at 50% 30%, rgb(var(--dg-primary-rgb) / .22), var(--dg-surface-2) 70%); display:grid; place-items:center; color:var(--dg-text-3); font-size:12px; }
+.space-dots{ display:flex; gap:var(--dg-s-4); align-items:center; font-size:var(--dg-fs-small); color:var(--dg-text-2); }
+.space-dots b{ width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:6px; vertical-align:1px; }
+.state{ text-align:center; padding:var(--dg-s-5) var(--dg-s-4); }
+.state img{ width:96px; height:96px; object-fit:contain; }
+.state p{ margin:var(--dg-s-2) 0 0; }
+.skel{ height:14px; border-radius:var(--dg-r-xs); background:linear-gradient(90deg, var(--dg-surface-2), var(--dg-border), var(--dg-surface-2)); margin-bottom:8px; }
+</style>
+</head>
+<body>
+<div class="cols" id="frames"></div>
+<section class="theme" id="one" hidden></section>
+<template id="tpl">
+  <h1>Дизайн-система DGhost</h1>
+
+  <h2>Поверхности и текст</h2>
+  <div class="swatches">
+    <div class="sw"><i style="background:var(--dg-bg)"></i><span>bg</span></div>
+    <div class="sw"><i style="background:var(--dg-surface)"></i><span>surface</span></div>
+    <div class="sw"><i style="background:var(--dg-surface-2)"></i><span>surface-2</span></div>
+    <div class="sw"><i style="background:var(--dg-elevated)"></i><span>elevated</span></div>
+    <div class="sw"><i style="background:var(--dg-primary)"></i><span>primary</span></div>
+    <div class="sw"><i style="background:var(--dg-cta)"></i><span>cta</span></div>
+    <div class="sw"><i style="background:var(--dg-ink)"></i><span>ink</span></div>
+    <div class="sw"><i style="background:var(--dg-magenta)"></i><span>magenta</span></div>
+  </div>
+
+  <h2>Типографика</h2>
+  <div class="card type">
+    <p class="t-h1">Заголовок экрана 24</p>
+    <p class="t-h2">Раздел 20</p>
+    <p class="t-name">AK-47 | Slate</p>
+    <p class="t-price">65 000 сум</p>
+    <p class="t-body">Деньги у гаранта, пока скин не придёт. Нет скина за 24 часа — вернём.</p>
+    <p class="t-sec">Рынок 65 229 сум · Немного поношенное</p>
+    <p class="t-cap">Подпись 12 — метки и пояснения</p>
+    <p class="t-mono">float 0.13930 · паттерн 661 · #4821</p>
+  </div>
+
+  <h2>Кнопки и поле</h2>
+  <div class="btns">
+    <button class="btn btn-primary">Купить · 65 000 сум</button>
+    <button class="btn btn-secondary">Предложить цену</button>
+    <button class="btn btn-ghost">Все лоты →</button>
+    <button class="btn btn-danger">Вернуть деньги покупателю</button>
+    <button class="btn btn-primary" disabled>Купить</button>
+    <div class="field"><label>Сумма вывода</label><input placeholder="от 50 000 сум"></div>
+    <div class="field err"><label>Номер карты</label><input value="8600 12"><span class="msg">Проверь номер карты: 16 цифр</span></div>
+  </div>
+
+  <h2>Статусы операций</h2>
+  <div class="card statuses">
+    <span class="dg-status" data-tone="warning">Ожидает оплаты</span><p class="t-sec">покупатель ещё не оплатил</p>
+    <span class="dg-status" data-tone="info">Оплачено</span><p class="t-sec">деньги у гаранта</p>
+    <span class="dg-status" data-tone="progress">Передача</span><p class="t-sec">продавец отправляет трейд</p>
+    <span class="dg-status" data-tone="success">Завершено</span><p class="t-sec">скин получен</p>
+    <span class="dg-status" data-tone="dispute">Спор</span><p class="t-sec">решает поддержка, деньги заморожены</p>
+    <span class="dg-status" data-tone="danger">Отменено</span><p class="t-sec">деньги возвращены</p>
+    <span class="dg-status">Черновик</span><p class="t-sec">нейтральный</p>
+  </div>
+
+  <h2>Карточка сделки</h2>
+  <div class="card deal">
+    <div class="deal-row"><span class="t-name">AK-47 | Slate</span><span class="dg-status" data-tone="dispute">Спор</span></div>
+    <div class="deal-row"><span class="t-sec">Сделка #4821 · продавец @seller</span><span class="deal-sum">65 000 сум</span></div>
+    <button class="btn btn-secondary">📎 Доказательства</button>
+  </div>
+
+  <h2>Карточки товаров</h2>
+  <div class="lot">
+    <div class="card"><div class="ph">фото</div><p class="t-name" style="margin:10px 0 2px">AK-47 | Slate</p><p class="t-cap" style="margin:0 0 6px">MW · <span style="font-family:var(--dg-font-mono)">0.1393</span></p><p class="t-price" style="margin:0">65 000 сум</p></div>
+    <div class="card"><div class="ph">фото</div><p class="t-name" style="margin:10px 0 2px">Glock-18 | Shinobu</p><p class="t-cap" style="margin:0 0 6px">FT · <span style="font-family:var(--dg-font-mono)">0.2210</span></p><p class="t-price" style="margin:0">158 000 сум</p></div>
+  </div>
+
+  <h2>Метки пространств</h2>
+  <div class="space-dots"><span><b style="background:var(--dg-space-skins)"></b>Скины</span><span><b style="background:var(--dg-space-gifts)"></b>Подарки</span><span><b style="background:var(--dg-space-topup)"></b>Пополнения</span></div>
+
+  <h2>Состояния</h2>
+  <div class="cols" style="grid-template-columns:1fr 1fr; gap:12px">
+    <div class="card state"><img src="../shady/shady-peek.webp" alt=""><p class="t-name">Корзина пуста</p><p class="t-sec">Добавь лот — он появится здесь</p></div>
+    <div class="card state"><img src="../shady/shady-think.webp" alt=""><p class="t-name">Ничего не нашли</p><p class="t-sec">Попробуй другое название</p></div>
+    <div class="card"><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:45%"></div><p class="t-cap" style="margin:6px 0 0">Загрузка</p></div>
+    <div class="sheet"><p class="t-name" style="margin:0 0 4px">Не удалось загрузить</p><p class="t-sec" style="margin:0 0 12px">Нет связи с сервером</p><button class="btn btn-ghost" style="width:100%">Повторить</button></div>
+  </div>
+</template>
+<script>
+// Без параметра — две рамки рядом (тёмная и светлая). ?theme=dark|light —
+// одна колонка; светлая тема включается так же, как в мини-аппе: body.theme-light.
+const theme = new URLSearchParams(location.search).get('theme');
+if (theme){
+  const one = document.getElementById('one');
+  one.hidden = false;
+  one.append(document.getElementById('tpl').content.cloneNode(true));
+  if (theme === 'light'){ document.body.classList.add('theme-light'); one.querySelector('h1').textContent += ' · светлая'; }
+  document.body.style.background = 'var(--dg-bg)';
+} else {
+  const box = document.getElementById('frames');
+  for (const t of ['dark', 'light']){
+    const f = document.createElement('iframe');
+    f.src = location.pathname + '?theme=' + t; f.title = t;
+    f.style.cssText = 'width:100%;border:0;display:block;height:2200px';
+    f.onload = () => { f.style.height = f.contentDocument.documentElement.scrollHeight + 'px'; };
+    box.append(f);
+  }
+}
+</script>
+</body>
+</html>
