@@ -6907,3 +6907,47 @@ color:var(--dg-text);
 #disputeOverlay .edit-actions button{ flex:1 1 auto; white-space:nowrap; }
 .similar-name{ font-size:var(--dg-fs-caption); min-height:calc(2 * 1.3em); }
 .similar-price{ margin-top:auto; }
+
+/* ========== Адаптивность: сетки, рабочая колонка, карточки (пакет F) ========== */
+/* Цена в соседних карточках на одной линии (VA-12): тип — одной строкой,
+   место под две строки названия, строка износа зарезервирована и у карточек без неё. */
+#skinsList .skin-weapon-type, #myLotsList .skin-weapon-type{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.skin-title{ min-height:calc(2 * 1.25em); }
+body:not(.layout-compact) #skinsList .skin-meta, #myLotsList .skin-meta{ min-height:16px; }
+body:not(.layout-compact) #skinsList .skin-card:not(:has(> .skin-meta)) > .skin-title,
+#myLotsList .skin-card:not(:has(> .skin-meta)) > .skin-title{ margin-bottom:19px; }
+
+/* Планшет (VA-03): 3 колонки с 600px, 4 — с 900px; промежуток 14px. */
+@media (min-width:600px){
+.skins-grid, .gf-grid, .gt-offers{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
+body.layout-compact #skinsList{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+body.layout-large #skinsList{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.gt-games-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; }
+.hm-pop{ grid-template-columns:repeat(3, 1fr); }
+/* меню админки — шириной с контент */
+.admin-nav{ width:calc(100vw - 32px); }
+}
+@media (min-width:900px){
+.skins-grid, .gf-grid, .gt-offers{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+body.layout-compact #skinsList{ grid-template-columns:repeat(5, minmax(0, 1fr)); }
+.gt-games-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+.hm-pop{ grid-template-columns:repeat(4, 1fr); }
+}
+/* Десктоп (VA-04): рабочая колонка 912px (960 с полями) — профиль, сделки, лоты,
+   PRO, поддержка, админка; витрина во всю ширину — главная, каталог, подарки, пополнения. */
+@media (min-width:1024px){
+html.dg-desk body #screenDeals{ max-width:960px; }
+#screenGifts, #screenTopup{ max-width:1440px; }
+html.dg-desk body #screenGifts, html.dg-desk body #screenTopup{ max-width:1760px; padding-left:32px !important; padding-right:32px !important; }
+#myLotsList{ grid-template-columns:repeat(auto-fill, minmax(186px, 1fr)); gap:14px; }
+.admin-nav{ width:min(944px, calc(100vw - 80px)); }
+}
+/* Карточка каталога на ПК: «Купить» видна всегда (на сенсорном экране наведения нет),
+   строка «рынок» — под ценой, без пустого места внизу. */
+html.dg-desk body #skinsList .skin-card{ padding-bottom:12px; }
+html.dg-desk body #skinsList .skin-price{ margin-top:auto; }
+html.dg-desk body #skinsList .skin-market{ position:static; margin-top:4px; }
+html.dg-desk body #skinsList .skin-action{ position:static; width:100%; margin-top:10px; opacity:1; transform:none; }
+html.dg-desk body #skinsList .skin-card:hover .skin-market, html.dg-desk body #skinsList .skin-card:focus-within .skin-market{ opacity:1; }
+/* «Только что выставили» (VA-24): цены — Inter с цифрами одной ширины, как в DESIGN.md. */
+html.dg-desk body .dt-frm b{ font-family:var(--dg-font); font-weight:600; font-variant-numeric:tabular-nums; }
