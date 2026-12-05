@@ -6764,7 +6764,7 @@ font-size:14px;
 }
 .welcome-btn{ padding:12px 16px; }
 .bld-go{ padding:12px 16px; font-weight:700; }
-.steam-link-btn, .steam-inv-btn{ padding:12px 14px; font-size:14px; }
+.steam-link-btn, .steam-inv-btn{ padding:12px 10px; font-size:13px; }
 /* Второстепенная (контурная): та же форма, нейтральный цвет —
    как «Отмена» в шторках (пакет B). Выбранная — подсвечена. */
 .steam-link-btn.secondary{
@@ -6807,14 +6807,18 @@ letter-spacing:0;
 
 /* --- переключатели и чипы: 40, обычные буквы --- */
 .legal-tabs button{ min-height:var(--dg-control-h-s); padding:8px 14px; font-size:13px; }
-.gt-genre, .gf-chip{ min-height:var(--dg-control-h-s); font-size:13px; }
-.adm-ov-seg button{ min-height:var(--dg-control-h-c); padding:6px 12px; font-size:12px; }
+.gt-genre, .gf-chip, .pro-cab-tabs button{ min-height:var(--dg-control-h-s); font-size:13px; }
+.bw-buy{ text-transform:none; letter-spacing:0; }
+.adm-ov-seg button{ min-height:var(--dg-control-h-c); padding:6px 9px; font-size:12px; white-space:nowrap; }
 .sp-back{ width:var(--dg-hit); height:var(--dg-hit); }
 .qs-advanced-link{ min-height:var(--dg-hit); }
 .gf-wants-btn{ min-height:var(--dg-hit); }
 
 /* --- маленькие текстовые кнопки: зона нажатия 44 без сдвига вёрстки --- */
-.hm-all, .gs-strip-all, .balance-pill-info, .pro-cmp-label, #hmAv{ position:relative; }
+.hm-all, .gs-strip-all, .balance-pill-info, .pro-cmp-label, #hmAv, .reels-play, .hm-bal, [data-wishlist-remove]{ position:relative; }
+.reels-play::after{ content:""; position:absolute; inset:-5px; border-radius:50%; }
+.hm-bal::after{ content:""; position:absolute; inset:-6px 0; }
+[data-wishlist-remove]::after{ content:""; position:absolute; inset:-9px -4px; }
 .hm-all::after, .gs-strip-all::after{ content:""; position:absolute; inset:-11px -8px; }
 .balance-pill-info::after, #hmAv::after{ content:""; position:absolute; inset:-7px; border-radius:50%; }
 .pro-cmp-label::after{ content:""; position:absolute; inset:-14px -6px; }
@@ -6827,7 +6831,7 @@ letter-spacing:0;
 .stat-label, .pf-stats .stat-label, .pf-hero .trust-progress, .trust-progress, .support-msg-who,
 .gw-block-title, .gw-winner-sub, .raffle-eyebrow, .pro-badge, .bld-mode small, .edit-status,
 .pro-compare th, .pro-compare-hint, .hm-brand small.on, .raffle-stat span, .raffle-proof-row code,
-.reels-tpl span, .reels-mus .reels-mus-txt span, .wl-chips span{
+.reels-tpl span, .reels-mus .reels-mus-txt span, .wl-chips span, .bw-label{
 font-size:var(--dg-fs-caption);
 }
 .buy-badge{ font-size:var(--dg-fs-caption); letter-spacing:.04em; }
