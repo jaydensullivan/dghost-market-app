@@ -3,8 +3,9 @@
    --bg / --surface / --accent / --red …, продолжают работать и берут
    новую палитру. Новое писать через --dg-*.
    Алиасы объявлены и на :root, и на body: body.theme-light меняет --dg-*
-   на body, и алиасы должны пересчитаться там же. */
-:root, body{
+   на body, и алиасы должны пересчитаться там же. Главная (.sp-home) в светлой
+   схеме берёт тёмные токены (app-tokens.css) — алиасы пересчитываются и на ней. */
+:root, body, body.theme-light .sp-home{
 --bg:var(--dg-bg);
 --surface:var(--dg-surface);
 --accent:var(--dg-primary);
@@ -4335,7 +4336,7 @@ font-size:13px; line-height:1.4; color:var(--text);
 
 /* Лот по инспект-ссылке. */
 .ls-hint{ margin:6px 0 12px; font-size:12px; line-height:1.5; color:var(--muted); }
-.ls-when{ display:grid; grid-template-columns:1fr 110px; gap:10px; }
+.ls-when{ display:grid; grid-template-columns:1fr 132px; gap:10px; } /* время в 12-часовом формате («06:19 PM») помещается целиком */
 .ls-when input{ color-scheme:dark; min-height:42px; }
 .theme-light .ls-when input{ color-scheme:light; }
 .ls-preview{ margin-top:14px; padding-top:12px; border-top:1px solid var(--border, rgba(255,255,255,.08)); }
@@ -4343,6 +4344,11 @@ font-size:13px; line-height:1.4; color:var(--text);
 .ls-owner.ok{ color:var(--dg-success); }
 .ls-owner.bad{ color:var(--dg-danger); }
 #lsCheckBtn{ width:100%; margin-top:4px; }
+/* Пара «Отмена» + длинное действие: подписи в одну строку, а если вместе
+   не помещаются (узкий экран, длинный перевод) — каждая кнопка на своей строке. */
+.edit-actions-fit{ flex-wrap:wrap; }
+.edit-actions-fit button{ flex:1 1 auto; white-space:nowrap; }
+.edit-actions-fit .save{ padding-block:13px; } /* у .save рамки нет (!important), у «Отмены» 1 px — та же высота, когда кнопки на разных строках */
 /* Открывается поверх окна инвентаря (оно тоже .edit-overlay). */
 #linkSellOverlay{ z-index:11; }
 
@@ -6311,7 +6317,7 @@ html.dg-calm .gt-photo-view.show{ animation:none; }
 .admin-task-name{ flex:1; font-weight:600; font-size:15px; }
 .admin-task-count{ min-width:26px; height:24px; padding:0 8px; border-radius:12px; display:grid; place-items:center; background:var(--accent); color:#fff; font-size:13px; font-weight:800; }
 .admin-today-empty{ padding:14px; border-radius:14px; background:var(--surface); color:var(--muted); font-size:14px; }
-.admin-nav{ position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; justify-content:space-around; border-top:1px solid var(--red-dim); background:rgb(9 7 15 / 0.94); backdrop-filter:blur(10px); padding:6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+.admin-nav{ position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex; justify-content:space-around; border-top:1px solid var(--red-dim); background:color-mix(in srgb, var(--dg-bg) 94%, transparent); backdrop-filter:blur(10px); padding:6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
 .admin-nav button{ position:relative; flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 0; border:0; background:none; color:var(--muted); font:inherit; font-size:11px; cursor:pointer; }
 .admin-nav button[hidden]{ display:none; }
 .admin-nav button.active{ color:var(--text); font-weight:700; }
@@ -6336,10 +6342,11 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-card-head small{ font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .adm-card-head small:empty{ display:none; }
 .adm-card-body{ padding:4px 12px 12px; }
-.adm-save-bar{ position:sticky; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); z-index:5; display:flex; align-items:center; gap:10px; margin-top:12px; padding:8px; border-radius:14px; border:1px solid transparent; transition:background .2s, border-color .2s; }
+.adm-save-bar{ position:relative; z-index:5; display:flex; align-items:center; gap:10px; margin:12px -8px 0; padding:8px; border-radius:14px; border:1px solid transparent; transition:background .2s, border-color .2s; }
 .adm-save-bar .steam-link-btn{ margin:0 0 0 auto; min-width:130px; }
 .adm-save-note{ display:none; font-size:12.5px; color:var(--text); }
-.adm-save-bar.dirty{ background:var(--surface); border-color:var(--red); box-shadow:0 8px 24px rgba(0,0,0,0.45); }
+/* Прилипает к низу (над меню админки) только когда есть что сохранить; иначе стоит на своём месте. */
+.adm-save-bar.dirty{ position:sticky; bottom:calc(72px + env(safe-area-inset-bottom, 0px)); background:var(--surface); border-color:var(--red); box-shadow:0 8px 24px rgba(0,0,0,0.45); }
 .adm-save-bar.dirty .adm-save-note{ display:block; }
 .adm-save-bar.dirty .steam-link-btn{ background:var(--cta-gradient, linear-gradient(135deg,var(--dg-primary),var(--dg-magenta))); color:#fff; border-color:transparent; }
 
@@ -6449,13 +6456,16 @@ html.dg-calm .rf-step{ animation:none !important; }
 .hm{ padding-top:calc(env(safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px) + 14px); }
 .hm-top{ display:flex; align-items:center; gap:10px; margin-bottom:14px; }
 .hm-logo{ width:40px; height:40px; border-radius:12px; box-shadow:0 0 16px rgb(var(--dg-magenta-rgb) / .35); }
+.hm-brand{ min-width:0; }
 .hm-brand b{ display:block; font-size:17px; font-weight:800; line-height:1.1; }
 .hm-brand small{ font-size:9.5px; letter-spacing:.16em; color:#a99bc4; font-weight:600; }
 .hm-brand small.on{ letter-spacing:0; font-size:11px; color:var(--dg-success); }
 .hm-brand small.on::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dg-success); margin-right:5px; box-shadow:0 0 8px var(--dg-success); vertical-align:1px; }
-.hm-bal{ margin-left:auto; display:flex; align-items:center; gap:6px; padding:6px 11px 6px 7px; border-radius:20px; border:1px solid rgb(var(--dg-primary-rgb) / .45); background:linear-gradient(135deg, rgb(var(--dg-primary-rgb) / .28), rgba(23,18,31,.9)); color:#fff; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+.hm-bal{ margin-left:auto; display:flex; align-items:center; gap:6px; padding:6px 11px 6px 7px; border-radius:20px; border:1px solid rgb(var(--dg-primary-rgb) / .45); background:linear-gradient(135deg, rgb(var(--dg-primary-rgb) / .28), rgba(23,18,31,.9)); color:#fff; font:inherit; font-size:13px; font-weight:800; cursor:pointer; white-space:nowrap; flex:0 0 auto; }
 .hm-bal i{ font-style:normal; color:var(--dg-ink); font-weight:900; }
 .hm-bal[hidden]{ display:none; }
+/* Узкий экран и длинная сумма: монетка уходит, подпись бренда — плотнее, чтобы баланс не наезжал на неё. */
+@media (max-width:380px){ .hm-bal img{ display:none; } .hm-bal{ padding-left:11px; } .hm-brand small{ letter-spacing:.1em; } }
 .hm-av{ width:38px; height:38px; padding:0; border-radius:50%; overflow:hidden; border:2px solid rgb(var(--dg-primary-rgb) / .45); background:linear-gradient(135deg,var(--dg-primary),var(--dg-magenta)); cursor:pointer; flex:0 0 auto; }
 .hm-bal[hidden] + .hm-av{ margin-left:auto; }
 .hm-av img{ width:100%; height:100%; object-fit:cover; }
@@ -6605,3 +6615,92 @@ html.dg-calm .shady-pic{ animation:none !important; }
 .adm-wchip-gifts.on{ background:rgb(var(--dg-magenta-rgb) / .2); border-color:rgb(var(--dg-magenta-rgb) / .65); }
 .adm-wchip-topup.on{ background:rgba(79,140,255,.22); border-color:rgba(79,140,255,.65); }
 .adm-wchip-common.on{ background:rgb(var(--dg-primary-rgb) / .22); border-color:rgb(var(--dg-primary-rgb) / .65); }
+
+/* =====================================================================
+   Шторки и окна — единый вид (Visual Alignment, пакет B).
+   Только оформление: разметка, ID, классы и обработчики те же.
+   Шаблон:
+   • панель — радиус 20 сверху, поля 20 / 18 / 28 / 18 (как было);
+   • заголовок — h2 20 / 800 на одной линии во всех окнах; крестик (если есть) —
+     в той же строке, справа, зона нажатия 44 px;
+   • подвал — «Отмена» слева (второстепенная) и действие справа (главная),
+     обе 48 px, радиус 12, обычный регистр;
+   • окно только для просмотра — одна второстепенная кнопка «Закрыть» во всю ширину.
+   ===================================================================== */
+.edit-overlay .edit-sheet{ border-radius:var(--dg-r-xl) var(--dg-r-xl) 0 0; }
+
+/* Заголовок «Детали сделки» был 14 px (размер задан в разметке). */
+#tradeDetailsOverlay .edit-sheet h2{ font-size:20px !important; }
+
+/* Строка «заголовок + крестик»: крестик 44 px не сдвигает заголовок вниз —
+   заголовок на той же высоте, что в окнах без крестика, крестик в углу. */
+.edit-sheet:not(.legal-sheet) > div:first-child:has(> .buy-close-btn[style*="static"]){ margin:-10px -8px 6px 0; min-height:44px; }
+.edit-sheet .buy-close-btn[style*="static"]{ flex:0 0 auto; display:grid; place-items:center; padding:0; border:1px solid var(--dg-border); background:var(--dg-surface-2); color:var(--dg-text-2); }
+
+/* Шапка с картинкой (Пополнить, Вывод): поля совпадают с полями панели,
+   радиус — с радиусом панели; на картинке всегда светлый текст (и в светлой теме). */
+#topupOverlay .edit-sheet > div:first-child,
+#withdrawOverlay .edit-sheet > div:first-child{ margin:-20px -18px 16px !important; padding:20px 18px !important; border-radius:var(--dg-r-xl) var(--dg-r-xl) 0 0 !important; }
+#topupOverlay .edit-sheet > div:first-child h2,
+#withdrawOverlay .edit-sheet > div:first-child h2{ color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.45); }
+
+/* Подвал: пара кнопок одной высоты. */
+.edit-actions{ align-items:stretch; }
+.edit-actions button{ min-height:var(--dg-control-h); padding:10px 14px; border-radius:var(--dg-r-md); font-family:var(--dg-font); font-size:14px; font-weight:600; letter-spacing:0; text-transform:none; line-height:1.2; }
+.edit-actions button:not(.save){ border:1px solid var(--dg-border-strong); background:var(--dg-surface-2); color:var(--dg-text); }
+.edit-actions-fit .save{ padding-block:10px; }
+
+/* Отдельная «Закрыть» / «Отмена» внизу окна (была без стилей: шрифт браузера, радиус 0)
+   и «Закрыть» инвентаря — та же второстепенная кнопка. */
+.edit-sheet button.btn-ghost-link,
+.edit-sheet > button.btn-ghost-link:last-child,
+#inventoryCancel.inv-close{
+  width:100%; min-height:var(--dg-control-h); margin-top:12px; padding:10px 14px;
+  border:1px solid var(--dg-border-strong); border-radius:var(--dg-r-md); background:var(--dg-surface-2);
+  color:var(--dg-text); font-family:var(--dg-font); font-size:14px; font-weight:600; letter-spacing:0; text-transform:none; line-height:1.2; cursor:pointer;
+}
+.edit-sheet > button.btn-ghost-link.mt6:last-child, .edit-sheet button.btn-ghost-link.mt6{ margin-top:12px; }
+.edit-sheet > button.btn-ghost-link.mt14:last-child, .edit-sheet button.btn-ghost-link.mt14{ margin-top:14px; }
+
+/* В формах с главной кнопкой прямо над «Отменой» отмена не прилипает к низу:
+   прилипшая, она закрывала бы главное действие. Длинные списки (уведомления,
+   история, тарифы) по-прежнему держат «Закрыть» внизу. */
+.edit-sheet > #kycCloseBtn:last-child, .edit-sheet > #p2pSkinCloseBtn:last-child, .edit-sheet > #totp2faPromptCancelBtn:last-child,
+.edit-sheet > #tradeMakeCloseBtn:last-child, .edit-sheet > #discountCloseBtn:last-child, .edit-sheet > #brRespondCloseBtn:last-child,
+.edit-sheet > #proPayCloseBtn:last-child{ position:static; box-shadow:none; }
+
+/* Одиночное действие внизу окна (например, «Отклонить» заявку в админке) — главная кнопка во всю ширину. */
+.edit-sheet > button.save{ display:block; width:100%; min-height:var(--dg-control-h); margin-top:4px; padding:10px 14px; border-radius:var(--dg-r-md); font:600 14px/1.2 var(--dg-font); letter-spacing:0; text-transform:none; cursor:pointer; }
+
+/* Главная кнопка формы KYC — та же высота и радиус, что у подвалов. */
+#kycSubmitBtn{ min-height:var(--dg-control-h); padding:10px 14px; border-radius:var(--dg-r-md); font-size:14px; letter-spacing:0; text-transform:none; }
+
+/* Поле «скриншот» в споре и оплате П2П: вместо браузерного «Choose File» — кнопка в стиле полей. */
+.edit-sheet input[type="file"]:not([hidden]){
+  width:100%; box-sizing:border-box; padding:6px; border:1px dashed var(--dg-border-strong); border-radius:var(--dg-r-md);
+  background:var(--dg-surface-2); color:var(--dg-text-2) !important; font:400 13px/1.3 var(--dg-font); cursor:pointer;
+}
+.edit-sheet input[type="file"]::file-selector-button{
+  margin-right:10px; min-height:36px; padding:0 14px; border:1px solid var(--dg-border-strong); border-radius:var(--dg-r-sm);
+  background:var(--dg-surface); color:var(--dg-text); font:600 13px var(--dg-font); cursor:pointer;
+}
+
+/* Реквизиты: длинная строка переносится целиком под кнопкой «Скопировать», а не узкой колонкой. */
+.topup-details-box{ flex-wrap:wrap; }
+.topup-details-text{ flex:1 1 200px; min-width:0; word-break:normal; overflow-wrap:anywhere; }
+.topup-details-box .topup-copy-btn{ margin-left:auto; }
+
+/* Компьютер (≥ 900 px, как окно лота): шторки — диалоги по центру экрана со всеми
+   скруглёнными углами, а не полоса, прилипшая к нижнему краю. Инвентарь остаётся
+   на весь экран (#inventoryOverlay). Планшет и телефон — шторки снизу, как были. */
+@media (min-width:900px){
+  .edit-overlay{ align-items:center; padding:32px 16px; }
+  #inventoryOverlay{ padding:0; }
+  .edit-overlay .edit-sheet{ border-radius:var(--dg-r-xl); border-bottom:1px solid var(--red-dim); max-height:calc(100vh - 64px); box-shadow:var(--dg-shadow-2); }
+  #topupOverlay .edit-sheet > div:first-child,
+  #withdrawOverlay .edit-sheet > div:first-child{ border-radius:var(--dg-r-xl) var(--dg-r-xl) 0 0 !important; }
+  /* Окно лота: панель действий не упирается в нижний край экрана — снизу тот же
+     зазор 24 px; лист укорачивается на эту величину и прокручивается внутри. */
+  .buy-sheet{ max-height:calc(94vh - 84px - 24px); }
+  #buyOverlay .buy-sticky-bar{ margin-bottom:24px; }
+}
