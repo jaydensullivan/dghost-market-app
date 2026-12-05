@@ -6889,3 +6889,12 @@ text-transform:none;
 color:var(--dg-text);
 }
 .adm-card-head b{ font-size:15px; font-weight:700; }
+/* переносы на узких экранах (VA-20) */
+.pf-acc-t{ flex:0 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pf-acc-hint{ flex:1 1 0; max-width:none; text-align:right; }
+@media (max-width:400px){ .pf-stats .stat-box{ padding-left:8px; padding-right:8px; } }
+.pf-stats .stat-label{ text-wrap:balance; }
+#disputeOverlay .edit-actions{ flex-wrap:wrap; }
+#disputeOverlay .edit-actions button{ flex:1 1 auto; white-space:nowrap; }
+.similar-name{ font-size:var(--dg-fs-caption); min-height:calc(2 * 1.3em); }
+.similar-price{ margin-top:auto; }
