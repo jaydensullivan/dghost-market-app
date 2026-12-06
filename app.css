@@ -6951,3 +6951,58 @@ html.dg-desk body #skinsList .skin-action{ position:static; width:100%; margin-t
 html.dg-desk body #skinsList .skin-card:hover .skin-market, html.dg-desk body #skinsList .skin-card:focus-within .skin-market{ opacity:1; }
 /* «Только что выставили» (VA-24): цены — Inter с цифрами одной ширины, как в DESIGN.md. */
 html.dg-desk body .dt-frm b{ font-family:var(--dg-font); font-weight:600; font-variant-numeric:tabular-nums; }
+
+/* ===== Карточки сделок: иерархия действий (пакет D) =====
+   Только вид. Набор кнопок, условия их появления, обработчики и порядок
+   в разметке задаёт app-deals.js — здесь ничего из этого не меняется.
+   Раскладка — по существующим data-атрибутам и классу .secondary.
+   1) главное действие шага — 48 px, градиент; второе главное — контур 48 px;
+   2) действия шага второго уровня — 40 px; отмена и «Не получил» — красным;
+   3) служебная строка «Написать · Подробнее · Помощь» — последней, под линией. */
+#dealsList .deal-card{ padding:14px; border-radius:var(--dg-r-md); }
+#dealsList .deal-title{ font-size:15px; }
+#dealsList .deal-meta{ font-size:var(--dg-fs-caption); }
+#dealsList .deal-actions{ flex-direction:row; flex-wrap:wrap; gap:8px; margin-top:14px !important; }
+#dealsList .deal-actions > .deal-action{
+  margin:0; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  border-radius:var(--dg-r-md); font-family:var(--dg-font); text-transform:none; letter-spacing:0;
+  white-space:normal; line-height:1.2; }
+/* 1. Главное действие шага */
+#dealsList .deal-actions > .deal-action:not(.secondary){
+  order:1; flex:1 1 100%; min-height:var(--dg-control-h); padding:0 16px; font-size:15px; font-weight:700;
+  color:#fff; border:1.5px solid transparent; background:var(--cta-gradient) border-box; }
+#dealsList .deal-actions > .deal-action:not(.secondary) ~ .deal-action:not(.secondary){
+  order:2; background:transparent; color:var(--dg-text); border-color:rgb(var(--dg-primary-rgb) / .75); }
+#dealsList .deal-actions > .deal-my-review{ order:1; flex:1 1 100%; }
+/* 2. Действия шага второго уровня */
+#dealsList .deal-actions > .deal-action.secondary{
+  order:3; flex:1 1 100%; min-height:var(--dg-control-h-s); padding:0 14px; font-size:14px; font-weight:600;
+  background:var(--dg-surface-2); color:var(--dg-text); border:1px solid var(--dg-border-strong); }
+#dealsList .deal-actions > .deal-action:is([data-cancel-sale], [data-mark-disputed]){
+  color:var(--dg-danger); border-color:var(--dg-danger-line); background:transparent; }
+/* 3. Служебная строка: всегда с новой строки, под линией, три равные колонки по 44 px */
+#dealsList .deal-actions::before{ content:""; order:9; flex:1 1 100%; height:1px; margin-top:4px; background:var(--dg-border); }
+#dealsList .deal-actions > .deal-action:is([data-relay], [data-trade-details], [data-deal-help]){
+  order:10; flex:1 1 0; min-width:0; min-height:var(--dg-hit); padding:0 4px; font-size:13px; line-height:1.15;
+  background:transparent; border:0; color:var(--dg-text-2); }
+/* «Помощь по сделке» — самая длинная подпись (UZ «Bitim bo'yicha yordam»): ей больше места, чтобы не было трёх строк */
+#dealsList .deal-actions > .deal-action[data-deal-help]{ flex-grow:1.5; }
+@media (max-width:374px){
+  #dealsList .deal-actions > .deal-action:is([data-relay], [data-trade-details], [data-deal-help]){ font-size:12px; padding:0 2px; }
+}
+/* ПК: кнопки во всю ширину карточки, как блок проверки обмена; кнопки одного уровня — в ряд */
+@media (min-width:1024px){
+  #dealsList .deal-actions > .deal-action:not(.secondary){ flex:1 1 0; }
+  #dealsList .deal-actions::after{ content:""; order:3; flex:1 1 100%; height:0; margin-top:-8px; }
+  #dealsList .deal-actions > .deal-action.secondary:not([data-relay], [data-trade-details], [data-deal-help]){ order:4; flex:1 1 0; }
+}
+/* Админка: решения по сделкам, спорам, пополнениям и выводам — 40 px, без заливки
+   (админ выбирает сам, кнопка не подсказывает); возврат и «Отклонить» — красным.
+   Раскладка прежняя — столбик: в узких карточках (выводы) он стоит справа от данных. */
+#screenAdmin .deal-actions{ gap:8px; }
+#screenAdmin .deal-actions > .deal-action{
+  min-height:var(--dg-control-h-s); margin:0; padding:0 14px; display:inline-flex; align-items:center; justify-content:center;
+  border-radius:var(--dg-r-md); font-family:var(--dg-font); font-size:14px; font-weight:600; line-height:1.2; white-space:normal;
+  background:var(--dg-surface-2); color:var(--dg-text); border:1px solid var(--dg-border-strong); }
+#screenAdmin .deal-actions > .deal-action:is([data-refund-deal], [data-dispute-action="refund"], [data-topup-reject], [data-p2p-decide="reject"], [data-w-reject], [data-kyc-decide="reject"]){
+  color:var(--dg-danger); border-color:var(--dg-danger-line); background:transparent; }
