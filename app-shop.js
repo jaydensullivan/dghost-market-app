@@ -726,7 +726,10 @@ profileHeld.innerHTML = data.held > 0
 
 document.getElementById('statSold').textContent = data.sold_count;
 document.getElementById('statBought').textContent = data.bought_count;
-document.getElementById('statActive').textContent = data.active_count;
+// Витрина 17: на плитках — число значком, ноль не показываем.
+const deals = (Number(data.sold_count) || 0) + (Number(data.bought_count) || 0);
+document.getElementById('statDeals').textContent = deals || '';
+document.getElementById('statActive').textContent = Number(data.active_count) || '';
 })
 .catch(() => {
 // Ошибка — не «имя»: без галочки проверки и с повтором по нажатию.

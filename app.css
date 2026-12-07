@@ -7701,3 +7701,10 @@ html:not(.dg-desk) #gtGrid .gt-tile-price{ padding:0; border-radius:0; backgroun
 /* «Выставить на продажу» — одной строкой и на 360px: «Отмена» по ширине текста. */
 #quickSellOverlay .edit-actions #quickSellCancel{ flex:0 0 auto; padding:0 18px; }
 #quickSellOverlay .edit-actions #quickSellConfirm{ flex:1 1 0; min-width:0; padding:0 12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* ───────── Витрина 17 · Профиль по эскизу (board 3, экран 4) ─────────
+   Плитки-переходы: Мои лоты · Сделки · Подарки · История (последняя —
+   только продавцам), число — значком в углу, ноль не показываем. */
+#screenProfile .pf-stats.pf-tiles{ display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; }
+#screenProfile .pf-tiles .stat-box[hidden]{ display:none; }
+#screenProfile .pf-tiles .stat-value:empty{ display:none; }
