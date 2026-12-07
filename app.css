@@ -7528,3 +7528,37 @@ html.dg-desk #onboardingOverlay.onb .onb-wrap{ padding-top:40px; }
 /* ===== Витрина 11 · приветствие открывается само при первом входе =====
    Прокрутка внутри приветствия не уводит страницу под ним. */
 #onboardingOverlay.onb{ overscroll-behavior:contain; }
+
+/* ===== Витрина 12 · Шапка маркета (эскиз «маркет с тремя вкладками») =====
+   Телефон и планшет: колокольчик и сумка — контурные значки в квадратах;
+   сумка (корзина) видна всегда, пустая корзина открывает «Корзина пуста».
+   Поиск раздела — сверху, фильтр внутри поля; под поиском вкладки. */
+.hdr-line{ display:none; }
+html:not(.dg-desk) .brand-tr .notif-bell .hdr-line{ display:block; color:var(--dg-text); }
+html:not(.dg-desk) .brand-tr .notif-bell .hdr-ico,
+html:not(.dg-desk) #navCartBtn > .gi{ display:none; }
+html:not(.dg-desk) #navCartBtn{ display:flex !important; order:2; position:relative; }
+html:not(.dg-desk) #notifBellBtn{ order:1; position:relative; }
+
+/* поле поиска с фильтром внутри: подпись и кнопка фильтра — одна рамка */
+html:not(.dg-desk) .shop-search-row > .shop-search,
+html:not(.dg-desk) .mk-search.shop-search{ height:46px; border-radius:14px; border:1px solid var(--dg-border); background:var(--dg-surface); }
+html:not(.dg-desk) .shop-search-row > .shop-search:has(+ .shop-filter-btn:not(.layout-cycle-btn)){ border-right:0; border-radius:14px 0 0 14px; }
+html:not(.dg-desk) .shop-search-row > .shop-search + .shop-filter-btn{ margin-left:-8px; flex:0 0 46px; height:46px;
+  border:1px solid var(--dg-border); border-left:0; border-radius:0 14px 14px 0; background:var(--dg-surface); box-shadow:none; }
+html:not(.dg-desk) .shop-search-row:has(> .shop-search:focus-within) > .shop-search,
+html:not(.dg-desk) .shop-search-row:has(> .shop-search:focus-within) > .shop-search + .shop-filter-btn,
+html:not(.dg-desk) .mk-search.shop-search:focus-within{ border-color:rgb(var(--dg-primary-rgb) / .7); }
+html:not(.dg-desk) .shop-search input{ text-overflow:ellipsis; }
+html:not(.dg-desk) .shop-search input::placeholder{ color:var(--dg-text-3); text-overflow:ellipsis; }
+html:not(.dg-desk) .layout-cycle-btn{ border-radius:14px; }
+
+/* порядок: поиск → вкладки; поиск Подарков — только в «Купить», Доната — только в каталоге */
+html:not(.dg-desk) .mk-search{ margin:0 0 10px !important; }
+html:not(.dg-desk) #shopSearchAnchor{ margin-bottom:10px; }
+#screenGifts:has(#gfBuyPane[hidden]) > .mk-search,
+#screenTopup:has(#gtCatalogView[hidden]) > .mk-search,
+#screenTopup:has(#gtDetailView:not([hidden])) > .mk-search{ display:none; }
+/* ПК: у Подарков и Доната своего поля нет (общий поиск в верхней панели,
+   app-desktop.css) — то же правило для переехавшего поиска. */
+html.dg-desk #screenGifts > .gf-search-row .shop-search, html.dg-desk #screenTopup > .mk-search.shop-search{ display:none; }
