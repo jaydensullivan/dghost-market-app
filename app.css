@@ -7332,3 +7332,54 @@ html.dg-desk .mk-trust{ display:none; }
 .buy-sticky-bar .buy-guarantee{ order:2; }
 }
 @media (max-width:379px){ .buy-sheet .buy-actions-row .buy-action-btn{ font-size:10px; } }
+
+/* ───────── Витрина 6 · Профиль (эскиз board3, экран 4) ─────────
+   Аватар по центру со свечением, баланс — яркой главной карточкой,
+   активность — плитками с числом, меню — одним коротким списком.
+   Только оформление: id, кнопки и обработчики прежние. */
+#screenProfile .pf-hero{ padding:18px 16px 14px; border:0; border-radius:24px; text-align:center;
+  background:radial-gradient(60% 75% at 50% 28%, rgb(var(--dg-primary-rgb) / .30), transparent 72%); }
+body.theme-light #screenProfile .pf-hero{ --text:var(--dg-text); --silver:var(--dg-text); --muted:var(--dg-text-3); }
+#screenProfile .pf-hero-row{ flex-direction:column; gap:12px; }
+#screenProfile .pf-hero .profile-avatar{ flex:0 0 auto; width:96px; height:96px; border:2px solid rgb(var(--dg-primary-rgb)); box-shadow:0 0 0 5px rgb(var(--dg-primary-rgb) / .16), 0 0 40px rgb(var(--dg-primary-rgb) / .55); }
+#screenProfile .pf-hero-info{ display:flex; flex-direction:column; align-items:center; width:100%; }
+#screenProfile .pf-name-row{ justify-content:center; max-width:100%; }
+#screenProfile .pf-hero .profile-name{ font-size:22px; }
+#screenProfile .pf-hero .trust-badge{ margin:8px 0 4px; }
+#screenProfile .pf-hero .trust-progress{ text-align:center; }
+
+#screenProfile .pf-balance{ padding:16px 16px 14px; border:0; border-radius:22px; color:#fff;
+  --text:#fff; --silver:#fff; --muted:rgb(255 255 255 / .78);
+  background:radial-gradient(120% 90% at 100% 0%, rgb(var(--dg-magenta-rgb) / .55), transparent 60%), linear-gradient(135deg, rgb(var(--dg-primary-rgb)) 0%, rgb(var(--dg-primary-rgb) / .72) 100%);
+  box-shadow:0 14px 34px -14px rgb(var(--dg-primary-rgb) / .75); }
+#screenProfile .pf-balance .pf-balance-top > .pf-ico{ display:none; }
+#screenProfile .pf-balance .pf-label{ color:rgb(255 255 255 / .82); }
+#screenProfile .pf-balance-amount{ font-size:30px !important; font-weight:800; color:#fff; }
+#screenProfile .pf-balance .profile-held, #screenProfile .pf-balance .pf-info-btn{ color:rgb(255 255 255 / .82); }
+#screenProfile .pf-balance .pf-money-btn{ min-height:44px; border:0; border-radius:14px; background:rgb(255 255 255 / .16); color:#fff; }
+#screenProfile .pf-balance .pf-money-btn.primary{ background:#fff; color:rgb(var(--dg-primary-rgb)); }
+#screenProfile .pf-balance .pf-money-btn.primary svg{ color:rgb(var(--dg-primary-rgb)); }
+#screenProfile .pf-balance .pf-sell-stars{ color:#fff; }
+
+#screenProfile .pf-stats .stat-box{ position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:72px; padding:12px 6px 10px; border:1px solid var(--dg-border); border-radius:16px; background:var(--dg-surface); text-align:center; }
+#screenProfile .pf-stats .stat-box > div:last-child{ display:contents; }
+#screenProfile .pf-stats .pf-ico{ display:grid; place-items:center; width:26px; height:26px; flex-basis:auto; border-radius:0; background:none; color:var(--dg-text-2); }
+#screenProfile .pf-stats .pf-ico svg{ width:22px; height:22px; }
+#screenProfile .pf-stats .stat-value{ position:absolute; top:6px; right:6px; min-width:22px; height:22px; padding:0 6px; border-radius:11px; display:grid; place-items:center; background:rgb(var(--dg-primary-rgb) / .18); color:var(--dg-text); font-size:12px; font-weight:800; line-height:1; }
+#screenProfile .pf-stats .stat-label{ order:2; font-size:12px; font-weight:600; color:var(--dg-text-2); line-height:1.2; }
+
+#screenProfile #pfMenu{ gap:0; border:1px solid var(--dg-border); border-radius:18px; background:var(--dg-surface); overflow:hidden; }
+#screenProfile #pfMenu > .pf-acc{ border:0; border-radius:0; background:none; box-shadow:none; }
+#screenProfile #pfMenu > .pf-acc + .pf-acc{ border-top:1px solid var(--dg-border); }
+#screenProfile #pfMenu > .pf-acc.open{ background:rgb(var(--dg-primary-rgb) / .06); }
+#screenProfile #pfMenu .pf-acc-hd{ display:flex; gap:12px; min-height:54px; padding:8px 14px; }
+#screenProfile #pfMenu .pf-acc-hd .pf-ico{ flex:0 0 24px; width:24px; height:24px; border-radius:0; background:none; color:var(--dg-text-2); }
+#screenProfile #pfMenu .pf-acc-hd .pf-ico svg{ width:20px; height:20px; }
+#screenProfile #pfMenu .pf-acc-t{ flex:0 1 auto; font-size:15px; font-weight:600; color:var(--dg-text); }
+#screenProfile #pfMenu .pf-acc-hint{ flex:1 1 0; min-width:0; max-width:none; text-align:right; font-size:12.5px; color:var(--dg-text-3); }
+#screenProfile #pfMenu .pf-acc-ch{ color:var(--dg-text-3); }
+#screenProfile .pf-hero #rain{ -webkit-mask-image:radial-gradient(closest-side, #000 55%, transparent); mask-image:radial-gradient(closest-side, #000 55%, transparent); }
+body.theme-light #screenProfile .pf-hero #rain{ display:none; }
+#screenProfile #pfMenu .pf-acc-hd > *{ align-self:center; }
+#screenProfile #pfMenu .pf-acc-t{ flex:0 0 auto; max-width:62%; }
+#screenProfile #pfMenu .pf-acc-hint{ white-space:normal; line-height:1.25; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
