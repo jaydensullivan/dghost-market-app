@@ -190,20 +190,25 @@ closeSellSheet();
 const kind = go.dataset.mkSell;
 if (kind === 'skin'){ goToScreen('lots'); setTimeout(() => { const btn = document.getElementById('addSkinBtn'); if (btn) btn.click(); }, 150); }
 else if (kind === 'gift'){ saveSpace(); enter('gifts'); if (typeof setGiftsTab === 'function') setGiftsTab('mine'); }
+else if (kind === 'link'){ if (typeof openLinkSell === 'function') openLinkSell(); }
 else if (kind === 'stars'){ if (window.dgSellStars){ goToScreen('profile'); setTimeout(() => window.dgSellStars.open(), 300); } }
 else goToScreen('lots');
 });
 }
 const mine = typeof currentUserId !== 'undefined' && currentUserId && typeof lastSkins !== 'undefined' ? lastSkins.filter(x => x.seller_id === currentUserId).length : 0;
 const stars = window.dgSellStars && window.dgSellStars.available();
+// Картинка NFT-подарка для варианта «NFT-подарок» — первый подарок витрины, если она уже загружена.
+const giftItem = typeof gfItems !== 'undefined' && Array.isArray(gfItems) ? gfItems.find(x => x && x.image) : null;
+const giftPic = giftItem && typeof gfBg === 'function' ? { image: giftItem.image, bg: gfBg(giftItem) } : null;
 sellSheet.innerHTML = `<div class="edit-sheet mk-sell-sheet" role="dialog" aria-modal="true" aria-labelledby="mkSellT">
 <div class="mk-sell-grab" aria-hidden="true"></div>
 <h2 id="mkSellT">${escapeHtml(t('mk_sell_t'))}</h2>
 <p class="mk-sell-s">${escapeHtml(t('mk_sell_s'))}</p>
-<button type="button" class="mk-sell-opt" data-mk-sell="skin"><img src="icons/cat-rifles.webp" alt="" width="66" height="44"><span><b>${escapeHtml(t('mk_sell_skin_t'))}</b><small>${escapeHtml(t('mk_sell_skin_s'))}</small></span><i aria-hidden="true">›</i></button>
-<button type="button" class="mk-sell-opt" data-mk-sell="gift"><span class="mk-sell-ico" aria-hidden="true">🎁</span><span><b>${escapeHtml(t('mk_sell_gift_t'))}</b><small>${escapeHtml(t('gf_sell_note'))}</small></span><i aria-hidden="true">›</i></button>
+<button type="button" class="mk-sell-opt" data-mk-sell="skin"><span class="mk-sell-pic is-skin" aria-hidden="true"><img src="icons/cat-rifles.webp" alt="" width="66" height="44"></span><span><b>${escapeHtml(t('mk_sell_skin_t'))}</b><small>${escapeHtml(t('mk_sell_skin_s'))}</small></span><i aria-hidden="true">›</i></button>
+<button type="button" class="mk-sell-opt" data-mk-sell="gift">${giftPic ? `<span class="mk-sell-pic" aria-hidden="true" style="background:${giftPic.bg}"><img src="${escapeHtml(giftPic.image)}" alt="" width="52" height="52"></span>` : '<span class="mk-sell-ico" aria-hidden="true">🎁</span>'}<span><b>${escapeHtml(t('mk_sell_gift_t'))}</b><small>${escapeHtml(t('gf_sell_note'))}</small></span><i aria-hidden="true">›</i></button>
 ${stars ? `<button type="button" class="mk-sell-opt" data-mk-sell="stars"><span class="mk-sell-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(window.dgSellStars.rate())))}</small></span><i aria-hidden="true">›</i></button>` : ''}
-<button type="button" class="mk-sell-lots" data-mk-sell="lots">${escapeHtml(t('mk_sell_lots'))}${mine ? ` · ${mine}` : ''}</button>
+<div class="mk-sell-row"><button type="button" class="mk-sell-lots" data-mk-sell="link"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg>${escapeHtml(t('mk_sell_link'))}</button>
+<button type="button" class="mk-sell-lots" data-mk-sell="lots"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>${escapeHtml(t('mk_sell_lots'))}${mine ? ` · ${mine}` : ''}</button></div>
 </div>`;
 sellSheet.classList.add('show');
 }
