@@ -235,10 +235,28 @@ renderPromo();
 
 // ---------- профиль: переходы и настройки ----------
 
+// Плитка «История» видна вместе с «Историей операций» в меню (она только продавцам).
+(function(){
+const src = document.getElementById('openHistoryBtn');
+const tile = document.getElementById('pfTileHistory');
+if (!src || !tile) return;
+const sync = () => { tile.hidden = src.style.display === 'none'; };
+new MutationObserver(sync).observe(src, { attributes: true, attributeFilter: ['style'] });
+sync();
+})();
+
 document.getElementById('screenProfile').addEventListener('click', (e) => {
 const go = e.target.closest('[data-pf-go]');
 if (go){
 goToScreen(go.dataset.pfGo);
+return;
+}
+// Витрина 17: плитки «Подарки» (мои подарки) и «История» (та же кнопка, что в меню).
+const tile = e.target.closest('[data-pf-tile]');
+if (tile){
+if (tile.dataset.pfTile === 'history'){ document.getElementById('openHistoryBtn').click(); return; }
+if (window.dgSpace) window.dgSpace.enter('gifts'); else goToScreen('gifts');
+if (typeof setGiftsTab === 'function') setGiftsTab('mine');
 return;
 }
 const act = e.target.closest('[data-pf-action]');

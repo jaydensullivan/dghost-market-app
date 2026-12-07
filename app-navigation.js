@@ -427,9 +427,10 @@ setTimeout(() => addSkinBtn.click(), 150);
 // «Мой тариф»: карточка в профиле, а у покупателя — сразу окно тарифов.
 switchTab('profile');
 setTimeout(() => {
+// Карточка — на странице «DGhost PRO» меню профиля (app-pfmenu.js).
 const card = document.getElementById('profileProCard');
-if (card && card.offsetParent) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-else if (typeof openProPlans === 'function') openProPlans();
+const shown = card && card.style.display !== 'none' && typeof window.pfOpenPage === 'function' && window.pfOpenPage('pro');
+if (!shown && typeof openProPlans === 'function') openProPlans();
 }, 150);
 } else if (action === 'support'){
 openSupport();

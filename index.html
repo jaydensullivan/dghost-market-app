@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=219">
+<link rel="stylesheet" href="app.css?v=224">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -337,8 +337,40 @@
 <button type="button" id="openSellStarsBtn" class="pf-sell-stars" hidden><span aria-hidden="true">⭐</span><span data-i18n="sell_stars_profile">Продать Stars</span><b id="sellStarsRateChip"></b></button>
 </div>
 
+<!-- 📊 Моя активность -->
+<!-- Витрина 17: плитки-переходы по эскизу — Мои лоты · Сделки · Подарки · История, число — значком.
+     «Сделки» = продано + куплено (statSold / statBought — в app-shop.js), «История» — только когда видна
+     кнопка «История операций» (#openHistoryBtn), app-home.js. -->
+<div class="profile-stats pf-stats pf-tiles">
+<button type="button" class="stat-box" data-pf-go="lots">
+<div class="pf-ico orange"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-tag"/></svg></div>
+<div><div class="stat-value" id="statActive"></div><div class="stat-label" data-i18n="pf_tile_lots">Мои лоты</div></div>
+</button>
+<button type="button" class="stat-box" data-pf-go="deals">
+<div class="pf-ico blue"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-deals"/></svg></div>
+<div><div class="stat-value" id="statDeals"></div><div class="stat-label" data-i18n="pf_tile_deals">Сделки</div><span id="statSold" hidden></span><span id="statBought" hidden></span></div>
+</button>
+<button type="button" class="stat-box" data-pf-tile="gifts">
+<div class="pf-ico violet"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-gift"/></svg></div>
+<div><div class="stat-label" data-i18n="pf_tile_gifts">Подарки</div></div>
+</button>
+<button type="button" class="stat-box" data-pf-tile="history" id="pfTileHistory" hidden>
+<div class="pf-ico green"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-history"/></svg></div>
+<div><div class="stat-label" data-i18n="pf_tile_history">История</div></div>
+</button>
+</div>
+
+<!-- Меню профиля: строки раскрываются по одной (кроме data-pf-page — те открываются страницей), как способы оплаты в пополнении (app-pfmenu.js). -->
+<div class="pf-menu" id="pfMenu">
+<!-- Витрина 17: «DGhost PRO» и «Продавцу» (data-pf-page) открываются отдельной страницей профиля (#pfPage), а не раскрываются. -->
+<div class="pf-acc pf-acc-pro" data-pfacc="pro" data-pf-page>
+<button type="button" class="pf-acc-hd" aria-expanded="false"><span class="pf-ico gold"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-star"/></svg></span><span class="pf-acc-t" data-i18n="pfm_pro">DGhost PRO</span><span class="pf-acc-hint" id="pfmHint_pro"></span><svg class="pf-acc-ch" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="pf-acc-bd"><div class="pf-acc-in">
 <!-- ⭐ Мой тариф: объявления по тарифу, продление (app-pro.js) — продавцам. -->
+<!-- Витрина 17: на странице «DGhost PRO» три блока — статус, кабинет (плитки разделов → вкладка кабинета), тарифы.
+     С кабинетом (.has-cab) кабинет идёт выше тарифов. id и обработчики прежние (app-pro.js). -->
 <div class="pf-card pro-card" id="profileProCard" style="display:none;">
+<div class="pro-sec pro-sec-status">
 <div class="pro-head"><span class="pro-title" data-i18n="pro_title">⭐ DGhost PRO — для продавцов</span><span class="pro-badge" id="proBadge"></span></div>
 <div class="pro-features" data-i18n="pro_features">🎞 GIF и 🎬 видео твоих лотов в 3D
 📢 Публикация своего лота в канал DGhostMarket
@@ -348,29 +380,19 @@
 <div class="plan-lots" id="proLotsBox" hidden></div>
 <!-- Незавершённая оплата тарифа переводом: ждём перевод / чек на проверке. -->
 <div class="plan-pay-open" id="proPayOpen" hidden></div>
+</div>
+<div class="pro-sec pro-sec-cab">
+<button type="button" class="pro-sec-hd pro-cab-open" id="proCabinetBtn" hidden><span class="pro-sec-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-grid"/></svg></span><span class="pro-sec-t" data-i18n="pro_cab_title">Кабинет PRO</span><svg class="pro-sec-ch" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<div class="pro-cab-tiles" id="proCabShortcuts"></div>
+</div>
+<div class="pro-sec pro-sec-plans">
+<div class="pro-sec-hd"><span class="pro-sec-ico"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-star"/></svg></span><span class="pro-sec-t" data-i18n="pro_sec_plans">Тарифы</span></div>
 <button type="button" class="pf-btn pro-buy" id="proBuyBtn"></button>
-<button type="button" class="pf-btn pro-cab-open" id="proCabinetBtn" hidden data-i18n="pro_cab_btn">⚙️ Кабинет PRO — каналы, настройки, аукционы</button>
 </div>
-
-<!-- 📊 Моя активность -->
-<div class="profile-stats pf-stats">
-<button type="button" class="stat-box" data-pf-go="deals">
-<div class="pf-ico green"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-tag"/></svg></div>
-<div><div class="stat-value" id="statSold">—</div><div class="stat-label" data-i18n="stat_sold">Продано</div></div>
-</button>
-<button type="button" class="stat-box" data-pf-go="deals">
-<div class="pf-ico blue"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-cart"/></svg></div>
-<div><div class="stat-value" id="statBought">—</div><div class="stat-label" data-i18n="stat_bought">Куплено</div></div>
-</button>
-<button type="button" class="stat-box" data-pf-go="lots">
-<div class="pf-ico orange"><svg class="gi" width="26" height="26" aria-hidden="true"><use href="#gi-cube"/></svg></div>
-<div><div class="stat-value" id="statActive">—</div><div class="stat-label" data-i18n="stat_active">Активных лотов</div></div>
-</button>
 </div>
-
-<!-- Меню профиля: строки раскрываются по одной, как способы оплаты в пополнении (app-pfmenu.js). -->
-<div class="pf-menu" id="pfMenu">
-<div class="pf-acc" data-pfacc="seller">
+</div></div>
+</div>
+<div class="pf-acc" data-pfacc="seller" data-pf-page>
 <button type="button" class="pf-acc-hd" aria-expanded="false"><span class="pf-ico green"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-idcard"/></svg></span><span class="pf-acc-t" data-i18n="pfm_seller">Продавцу</span><span class="pf-acc-hint" id="pfmHint_seller"></span><svg class="pf-acc-ch" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <div class="pf-acc-bd"><div class="pf-acc-in">
 <!-- 🪪 Стать продавцом — только пока не проверен -->
@@ -588,6 +610,12 @@
 <button type="button" class="pf-set-btn pf-seller-only" id="exportSalesCsvBtn" style="display:none;"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-doc"/></svg><span data-i18n="btn_export_csv">Экспорт CSV</span></button>
 <button type="button" class="pf-set-btn" data-pf-action="legal"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-doc"/></svg><span data-i18n="header_menu_legal">Правила и оферты</span></button>
 <button type="button" class="pf-set-btn danger" data-pf-action="exit"><svg class="gi" width="22" height="22" aria-hidden="true"><use href="#gi-exit"/></svg><span data-i18n="pf_exit">Выйти</span></button>
+</div>
+
+<!-- Страница строки меню (DGhost PRO, Продавцу): карточки строки переезжают сюда, «←» и «Назад» Telegram возвращают их (app-pfmenu.js). -->
+<div class="pf-page" id="pfPage" hidden>
+<div class="pf-page-head"><button type="button" class="back-btn" id="pfPageBack" aria-label="Назад" data-i18n-aria-label="btn_back">←</button><h2 class="pf-page-title" id="pfPageTitle"></h2></div>
+<div class="pf-page-body" id="pfPageBody"></div>
 </div>
 
 </div>
@@ -3191,10 +3219,10 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=137', en: 'app-i18n-en.js?v=136' };</script>
-<script src="app-i18n.js?v=259"></script>
-<script src="app-navigation.js?v=38"></script>
-<script src="app-shop.js?v=61"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=140', en: 'app-i18n-en.js?v=137' };</script>
+<script src="app-i18n.js?v=262"></script>
+<script src="app-navigation.js?v=39"></script>
+<script src="app-shop.js?v=62"></script>
 <script src="app-legal.js?v=3"></script>
 <script src="app-deals.js?v=32"></script>
 <script src="app-catalog.js?v=46"></script>
@@ -3207,7 +3235,7 @@
 <script src="app-gametopup.js?v=25"></script>
 <script src="app-history.js?v=13"></script>
 <script src="app-referral.js?v=17"></script>
-<script src="app-pfmenu.js?v=2"></script>
+<script src="app-pfmenu.js?v=3"></script>
 <script src="app-motion.js?v=5"></script>
 <script src="app-gifts.js?v=18"></script>
 <script src="app-withdraw.js?v=46"></script>
@@ -3219,13 +3247,13 @@
 <script src="app-auctions.js?v=11"></script>
 <script src="app-reviews.js?v=4"></script>
 <script src="app-notifications.js?v=3"></script>
-<script src="app-telegram.js?v=27"></script>
+<script src="app-telegram.js?v=28"></script>
 <script src="app-raffle.js?v=16"></script>
-<script src="app-home.js?v=19"></script>
+<script src="app-home.js?v=20"></script>
 <script src="app-desktop.js?v=3"></script>
 <script src="app-support.js?v=5"></script>
 <script src="app-spaces.js?v=25"></script>
-<script src="app-pro.js?v=25"></script>
+<script src="app-pro.js?v=27"></script>
 <script>window.DG_R3D_SRC = 'app-render3d.js?v=5';</script>
 </body>
 </html>
