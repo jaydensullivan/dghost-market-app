@@ -7554,11 +7554,10 @@ html:not(.dg-desk) .shop-search input::placeholder{ color:var(--dg-text-3); text
 html:not(.dg-desk) .layout-cycle-btn{ border-radius:14px; }
 
 /* порядок: поиск → вкладки; поиск Подарков — только в «Купить», Доната — только в каталоге */
-html:not(.dg-desk) .mk-search{ margin:0 0 10px !important; }
+/* у экранов Подарков и Доната поле сверху 76 px, у Скинов 72 — выравниваем поиск */
+html:not(.dg-desk) .mk-search{ margin:-4px 0 10px !important; }
 html:not(.dg-desk) #shopSearchAnchor{ margin-bottom:10px; }
 #screenGifts:has(#gfBuyPane[hidden]) > .mk-search,
 #screenTopup:has(#gtCatalogView[hidden]) > .mk-search,
 #screenTopup:has(#gtDetailView:not([hidden])) > .mk-search{ display:none; }
-/* ПК: у Подарков и Доната своего поля нет (общий поиск в верхней панели,
-   app-desktop.css) — то же правило для переехавшего поиска. */
-html.dg-desk #screenGifts > .gf-search-row .shop-search, html.dg-desk #screenTopup > .mk-search.shop-search{ display:none; }
+/* ПК: поиск Подарков и Доната возвращается на прежнее место (app-spaces.js: placeMovedSearch). */

@@ -102,6 +102,15 @@ nav.setAttribute('role', 'tablist');
 nav.innerHTML = SEGS.map(([key, l]) => `<button type="button" role="tab" data-mk-space="${key}"><span data-i18n="${l}">${escapeHtml(t(l))}</span></button>`).join('');
 return nav;
 }
+const movedSearch = [];
+function placeMovedSearch(){
+const desk = document.documentElement.classList.contains('dg-desk');
+movedSearch.forEach(({ search, home, seg }) => {
+if (desk){ if (home.nextSibling !== search) home.after(search); }
+else if (seg.previousSibling !== search) seg.before(search);
+});
+}
+new MutationObserver(placeMovedSearch).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 function mountSegs(){
 ['screenShop', 'screenGifts', 'screenTopup'].forEach(id => {
 const scr = document.getElementById(id);
@@ -116,14 +125,19 @@ const search = id === 'screenShop' ? document.getElementById('shopSearchAnchor')
 : id === 'screenGifts' ? scr.querySelector('.gf-search-row')
 : (gt ? gt.closest('.shop-search') : null);
 const top = head ? head.nextSibling : scr.firstChild;
-if (search && id !== 'screenShop'){
-search.classList.add('mk-search');
-scr.insertBefore(search, top);
-}
 const seg = makeSeg();
-if (search) search.after(seg);
+if (search && id !== 'screenShop'){
+// На ПК (app-desktop.js, класс dg-desk) поиск остаётся на прежнем месте:
+// там своя верхняя панель. Метка — куда вернуть при расширении окна.
+search.classList.add('mk-search');
+const home = document.createComment('mkSearchHome');
+search.before(home);
+scr.insertBefore(seg, top);
+movedSearch.push({ search, home, seg });
+} else if (search) search.after(seg);
 else scr.insertBefore(seg, top);
 });
+placeMovedSearch();
 }
 let topupKnown = false;   // каталог доната ответил (renderTopupStrip)
 function syncSegs(){
