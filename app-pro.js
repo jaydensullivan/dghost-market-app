@@ -1317,6 +1317,7 @@ if (on && !b.hidden && b.scrollIntoView && document.getElementById('screenPro').
 });
 // Одна вкладка — переключатель не нужен.
 document.getElementById('proCabTabs').hidden = available.length < 2;
+renderProCabShortcuts(available);
 PRO_CAB_SECTIONS.forEach(id => {
 const el = document.getElementById(id);
 if (el) el.classList.toggle('pro-cab-on', id === proCabTab);
@@ -1326,6 +1327,43 @@ document.getElementById('proCabTier').textContent = (I18N[currentLang] || I18N.r
 document.getElementById('proCabBadge').textContent = document.getElementById('proBadge').textContent;
 document.getElementById('proCabStatus').textContent = document.getElementById('proStatusText').textContent;
 }
+
+// Плитки разделов кабинета на странице «DGhost PRO» профиля (Витрина 17):
+// нажатие открывает кабинет сразу на этой вкладке.
+const PRO_CAB_TILE = {
+proChannels: ['gi-megaphone', 'pro_cab_tab_channels'],
+proSettings: ['gi-gear', 'pro_cab_tab_settings'],
+proEvents: ['gi-gavel', 'pro_cab_tab_events'],
+proDeposit: ['gi-shield', 'pro_cab_tab_deposit'],
+};
+let proCabTilesLast = [];
+
+function renderProCabShortcuts(available){
+const box = document.getElementById('proCabShortcuts');
+if (!box) return;
+if (available) proCabTilesLast = available;
+const dict = I18N[currentLang] || I18N.ru;
+box.hidden = !proCabTilesLast.length;
+box.innerHTML = proCabTilesLast.map(id => {
+const [icon, key] = PRO_CAB_TILE[id] || ['gi-grid', ''];
+const label = String(dict[key] || '').replace(/^[^\p{L}\p{N}]+/u, '');
+return '<button type="button" class="pro-cab-tile" data-pro-go="' + id + '"><svg class="gi" width="24" height="24" aria-hidden="true"><use href="#' + icon + '"/></svg><span>' + escapeHtml(label) + '</span></button>';
+}).join('');
+}
+
+document.getElementById('proCabShortcuts').addEventListener('click', (e) => {
+const tile = e.target.closest('[data-pro-go]');
+if (!tile) return;
+haptic('light');
+proCabChosen = tile.dataset.proGo;
+goToScreen('pro');
+});
+
+const proCabTilesBaseApply = applyTranslations;
+applyTranslations = function(){
+proCabTilesBaseApply.apply(this, arguments);
+renderProCabShortcuts();
+};
 
 function openProCabinet(){
 updateProCabinet();

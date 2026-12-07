@@ -7720,10 +7720,38 @@ html:not(.dg-desk) #gtGrid .gt-tile-price{ padding:0; border-radius:0; backgroun
 #screenProfile .pf-page-title{ flex:1 1 auto; min-width:0; margin:0; font-family:var(--dg-font); font-size:22px; font-weight:800; line-height:1.2; color:var(--dg-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #screenProfile .pf-page-body > .pf-acc-in{ display:flex; flex-direction:column; gap:12px; overflow:visible; }
 #screenProfile .pf-page-body > .pf-acc-in > .pf-card{ margin:0; opacity:1; transform:none; padding:16px; border:1px solid var(--dg-border); border-radius:18px; background:var(--dg-surface); }
-#screenProfile .pf-page-body > .pf-acc-in > .pf-card.pro-card{ border-color:rgb(var(--dg-primary-rgb) / .45); background:linear-gradient(135deg, rgb(var(--dg-primary-rgb) / .18), rgb(var(--dg-magenta-rgb) / .08)); }
 #screenProfile .pf-page-body > .pf-acc-in > .pf-card[hidden]{ display:none; }
 #screenProfile .pf-page-body > .pf-acc-in > .pf-btn{ margin:0 !important; }
 #screenProfile .pf-acc-pro-on{ color:#f5c542; font-weight:700; }
 @media (prefers-reduced-motion: reduce){ #screenProfile .pf-page{ animation:none; } }
 #screenProfile .pf-page-body .r3d-sub{ margin-top:8px; font-size:13px; line-height:1.4; color:var(--dg-text-3); }
 body.theme-light #screenProfile .pf-acc-pro-on{ color:#a8650a; }
+
+/* Витрина 17: страница «DGhost PRO» — три блока вместо одной карточки:
+   статус подписки, «Кабинет PRO» (плитки разделов → сразу нужная вкладка)
+   и «Тарифы» (цена «от …» и покупка / продление). С кабинетом он выше тарифов. */
+#profileProCard{ display:flex; flex-direction:column; gap:12px; padding:0 !important; border:0 !important; background:none !important; box-shadow:none; }
+#profileProCard .pro-sec{ padding:16px; border:1px solid var(--dg-border); border-radius:18px; background:var(--dg-surface); }
+#profileProCard .pro-sec-status{ border-color:rgb(var(--dg-primary-rgb) / .45); background:linear-gradient(135deg, rgb(var(--dg-primary-rgb) / .18), rgb(var(--dg-magenta-rgb) / .08)); }
+#profileProCard .pro-sec-status > :last-child{ margin-bottom:0; }
+#profileProCard .pro-sec-cab{ order:1; }
+#profileProCard .pro-sec-plans{ order:2; }
+#profileProCard:not(.has-cab) .pro-sec-cab{ display:none; }
+#profileProCard .pro-sec-hd{ display:flex; align-items:center; gap:12px; width:100%; min-height:40px; margin:0; padding:0; border:0; background:none; color:var(--dg-text); font:inherit; text-align:left; -webkit-tap-highlight-color:transparent; }
+#profileProCard button.pro-sec-hd{ cursor:pointer; }
+#profileProCard button.pro-sec-hd:active{ transform:scale(.98); }
+#profileProCard button.pro-sec-hd:focus-visible{ outline:2px solid rgb(var(--dg-primary-rgb)); outline-offset:4px; border-radius:12px; }
+#profileProCard .pro-sec-ico{ flex:0 0 38px; height:38px; display:grid; place-items:center; border-radius:11px; background:rgb(var(--dg-primary-rgb) / .16); }
+#profileProCard .pro-sec-plans .pro-sec-ico{ background:rgba(245,197,66,.16); }
+#profileProCard .pro-sec-t{ flex:1 1 auto; min-width:0; font-size:16px; font-weight:800; }
+#profileProCard .pro-sec-ch{ flex:0 0 auto; color:var(--dg-text-3); }
+#profileProCard .pro-cab-tiles{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:14px; }
+@media (min-width:600px){ #profileProCard .pro-cab-tiles{ grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); } }
+#profileProCard .pro-cab-tiles[hidden]{ display:none; }
+#profileProCard .pro-cab-tile{ display:flex; align-items:center; gap:10px; min-height:52px; padding:10px 12px; border:1px solid var(--dg-border); border-radius:14px; background:var(--dg-surface-2); color:var(--dg-text); font:inherit; font-size:14px; font-weight:600; line-height:1.2; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#profileProCard .pro-cab-tile svg{ flex:0 0 auto; }
+#profileProCard .pro-cab-tile span{ min-width:0; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#profileProCard .pro-cab-tile:active{ transform:scale(.96); }
+#profileProCard .pro-cab-tile:focus-visible{ outline:2px solid rgb(var(--dg-primary-rgb)); outline-offset:2px; }
+#profileProCard .pro-sec-plans .pro-buy{ margin-top:14px; min-height:46px; }
+@media (prefers-reduced-motion: reduce){ #profileProCard button.pro-sec-hd:active, #profileProCard .pro-cab-tile:active{ transform:none; } }
