@@ -1587,6 +1587,10 @@ setLanguage(order[(order.indexOf(currentLang) + 1) % order.length]);
 
 function finishOnboarding(){
 try { localStorage.setItem(ONBOARDING_SEEN_KEY, '1'); } catch (e) {}
+// Приветствие уже рассказало про маркет скинов — его 3 слайда
+// (app-spaces.js, dg_intro_skins) следом не показываем. Подарки и донат
+// знакомят при первом входе в раздел, как раньше.
+try { localStorage.setItem('dg_intro_skins', '1'); } catch (e) {}
 document.getElementById('onboardingOverlay').classList.remove('show');
 document.body.style.overflow = '';
 startAppAfterOnboarding();
@@ -1629,7 +1633,15 @@ hideNewbieTip();
 openOnboarding();
 });
 
-if (!onboardingAlreadySeen && !hasAnyDeepLink) document.getElementById('newbieTip').style.display = '';
+// Первый вход без ссылки на конкретный лот — сразу приветствие (Витрина 11).
+// Если localStorage недоступен (закрыли бы и увидели снова при каждом входе) —
+// как раньше: подсказка «Впервые здесь?» над товарами.
+let onboardingStorageOk = false;
+try { localStorage.setItem('dg_ls_probe', '1'); localStorage.removeItem('dg_ls_probe'); onboardingStorageOk = true; } catch (e) {}
+if (!onboardingAlreadySeen && !hasAnyDeepLink){
+if (onboardingStorageOk) openOnboarding();
+else document.getElementById('newbieTip').style.display = '';
+}
 startAppAfterOnboarding();
 
 document.getElementById('auctionsBackBtn').addEventListener('click', () => goToScreen('welcome'));
