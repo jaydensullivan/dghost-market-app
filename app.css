@@ -7287,3 +7287,48 @@ html.dg-desk .mk-trust{ display:none; }
 .gf-lot .gf-detail-note{ display:flex; gap:10px; align-items:flex-start; margin:16px 0 14px; padding:12px 14px; border:1px solid var(--dg-border); border-radius:14px; font-size:13px; color:var(--dg-text-2); }
 .gf-lot .gf-detail-note > svg{ flex:0 0 auto; margin-top:1px; color:var(--dg-text-3); }
 .gf-lot #gfBuyBtn{ position:sticky; bottom:12px; z-index:1; min-height:52px; border-radius:16px; font-size:16px; box-shadow:0 10px 28px rgb(0 0 0 / .35); }
+
+/* ───────── Витрина 5 · Лот скина на телефоне (эскиз board1, экран 3) ─────────
+   Скин крупно на весь верх в цвете редкости, данные — на листе под ним
+   (renderBuyLot): название, редкость · оружие · износ, цена и рынок, float
+   шкалой, плитки. От 900px — прежняя карточка в две колонки (renderBuyWide). */
+.buy-lot{ display:none; }
+@media (max-width:899px){
+.buy-sheet #buyHero{ padding:18px 16px 34px; }
+.buy-sheet #buyHero .buy-badges-row{ min-height:22px; margin:0 52px 4px 0; }
+.buy-sheet #buyRarityBadge, .buy-sheet #buyTitle, .buy-sheet #buySubtitle, .buy-sheet .buy-market-badge.cheaper{ display:none !important; }
+.buy-sheet #buyPhoto{ width:100%; height:auto; max-width:340px; max-height:none; aspect-ratio:4/3; margin:0 auto 12px; object-fit:contain; background:none; border-radius:0; filter:drop-shadow(0 18px 28px rgb(0 0 0 / .55)); }
+.buy-sheet #buy3dBadge{ margin-top:0; }
+.buy-lot{ display:block; position:relative; margin-top:-20px; padding:20px 20px 4px; border-radius:22px 22px 0 0; background:var(--dg-surface); }
+.bl-title{ margin:0; font-size:24px; line-height:1.2; font-weight:800; color:var(--dg-text); overflow-wrap:anywhere; }
+.bl-sep{ color:var(--dg-text-3); font-weight:400; }
+.bl-meta{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin-top:6px; font-size:13px; color:var(--dg-text-2); }
+.bl-meta > i{ font-style:normal; color:var(--dg-text-3); }
+.bl-rarity{ display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--dg-text); }
+.bl-rarity::before{ content:""; width:9px; height:9px; border-radius:2px; background:var(--chip); }
+.bl-price{ display:flex; flex-direction:column; margin-top:14px; }
+.bl-price > b{ font-size:30px; line-height:1.1; font-weight:800; color:var(--dg-text); font-variant-numeric:tabular-nums; }
+.bl-market{ margin-top:4px; font-size:13px; color:var(--dg-text-3); font-variant-numeric:tabular-nums; }
+.bl-market em{ font-style:normal; font-weight:700; color:var(--dg-success); }
+.bl-wear{ margin-top:14px; padding:12px 14px 14px; border:1px solid var(--dg-border); border-radius:14px; }
+.bl-wear-h{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:13px; color:var(--dg-text-2); }
+.bl-wear-h b{ font-family:var(--dg-font-mono); font-size:15px; color:var(--dg-text); overflow-wrap:anywhere; }
+.bl-bar{ position:relative; display:flex; gap:2px; height:6px; margin-top:12px; }
+.bl-bar > span{ height:100%; border-radius:3px; }
+.bl-bar .z-FN{ background:var(--dg-success); } .bl-bar .z-MW{ background:#a3e635; } .bl-bar .z-FT{ background:#facc15; } .bl-bar .z-WW{ background:#fb923c; } .bl-bar .z-BS{ background:#ef4444; }
+.bl-bar > i{ position:absolute; top:-5px; width:4px; height:16px; margin-left:-2px; border-radius:2px; background:var(--dg-text); box-shadow:0 0 0 2px var(--dg-surface); }
+.bl-tiles{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; margin-top:10px; }
+.bl-tile{ min-width:0; padding:10px 12px; border:1px solid var(--dg-border); border-radius:14px; background:var(--dg-surface-2); }
+.bl-tile span{ display:block; font-size:11px; color:var(--dg-text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bl-tile b{ display:block; margin-top:2px; font-size:15px; font-weight:700; color:var(--dg-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+/* Таблица повторяла бы то же самое; у своего лота она остаётся (там кнопка «Снизить до …»). */
+.buy-sheet:has(#buyLot[data-own="0"]) #buyDetailsTable{ display:none; }
+.buy-sheet #sellerStatsBox{ margin:12px 20px 0; }
+.buy-sheet .buy-actions-row{ flex-wrap:nowrap; justify-content:space-between; gap:0; padding:10px 8px 12px; }
+.buy-sheet .buy-actions-row > .buy-action-btn, .buy-sheet .buy-actions-row > .buy-more{ flex:1 1 0; min-width:0; }
+.buy-sheet .buy-actions-row > .buy-more > .buy-action-btn{ width:100%; }
+.buy-sheet .buy-actions-row .buy-action-btn{ padding:6px 0; font-size:10.5px; letter-spacing:-.01em; text-transform:none; color:var(--dg-text-2); }
+.buy-sheet .buy-actions-row .buy-action-btn span{ max-width:100%; text-align:center; line-height:1.2; overflow-wrap:break-word; hyphens:auto; }
+.buy-sticky-bar .buy-guarantee{ order:2; }
+}
+@media (max-width:379px){ .buy-sheet .buy-actions-row .buy-action-btn{ font-size:10px; } }

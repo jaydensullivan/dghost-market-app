@@ -1472,6 +1472,58 @@ ${isOwn ? '' : (tradeLockUntil(skin) ? `<div class="bw-lock">🔒 ${escapeHtml(d
 placeBuyDetailsTable();
 }
 
+// Витрина 5 · лот на телефоне (< 900px): данные на листе под фото, как в
+// эскизе — название, редкость · оружие · износ, крупная цена и рынок,
+// float на шкале износа, плитки «Паттерн / Наклейки / Обмен».
+function renderBuyLot(skin, isOwn, rarityMap, wearMap){
+const box = document.getElementById('buyLot');
+if (!box) return;
+const dict = I18N[currentLang] || I18N.ru;
+const bare = String(skin.title || '').replace(/^★\s*/, '');
+const cut = bare.indexOf(' | ');
+const head = ((skin.title || '').startsWith('★') ? '★ ' : '') + (skin.stattrak ? 'StatTrak™ ' : '') + (cut > 0 ? bare.slice(0, cut) : bare);
+const paint = cut > 0 ? bare.slice(cut + 3) : '';
+const color = RARITY_GLOW_STRONG[skin.rarity] || 'rgba(139,92,246,0.8)';
+const meta = [
+skin.rarity ? `<span class="bl-rarity" style="--chip:${color}">${escapeHtml(rarityMap[skin.rarity] || skin.rarity)}</span>` : '',
+// Оружие — только если его нет в названии (у USP-S | … и агентов оно повторялось бы).
+skin.weapon_type && !head.includes(skin.weapon_type) ? escapeHtml(skin.weapon_type) : '',
+skin.wear ? escapeHtml(wearMap[skin.wear] || skin.wear) : '',
+].filter(Boolean).join('<i aria-hidden="true">·</i>');
+const hasFloat = skin.float_value !== null && skin.float_value !== undefined && skin.float_value !== '';
+const fl = hasFloat ? Math.min(1, Math.max(0, Number(skin.float_value))) : 0;
+const wear = hasFloat ? `<div class="bl-wear">
+<div class="bl-wear-h"><span>${escapeHtml(dict.detail_wear)}</span><b>${escapeHtml(String(skin.float_value))}</b></div>
+<div class="bl-bar">${BW_WEAR_ZONES.map(([code, a, b]) => `<span class="z-${code}" style="width:${(b - a) * 100}%"></span>`).join('')}<i style="left:${fl * 100}%"></i></div>
+</div>` : '';
+const hasPattern = skin.pattern !== null && skin.pattern !== undefined && skin.pattern !== '';
+const nStickers = (skin.stickers || []).filter(Boolean).length;
+const until = tradeLockUntil(skin);
+const tiles = [
+hasPattern ? [dict.detail_pattern, escapeHtml(String(skin.pattern))] : null,
+[dict.st_title, nStickers ? String(nStickers) : escapeHtml(dict.bw_no_stickers)],
+[dict.bl_trade, until ? '🔒 ' + escapeHtml(tradeLockDate(until)) : escapeHtml(dict.bl_trade_now)],
+].filter(Boolean);
+box.dataset.own = isOwn ? '1' : '0';
+box.innerHTML = `<h2 class="bl-title">${escapeHtml(head)}${paint ? ` <span class="bl-sep">|</span> ${escapeHtml(paint)}` : ''}</h2>
+${meta ? `<div class="bl-meta">${meta}</div>` : ''}
+<div class="bl-price"><b>${escapeHtml(formatCoins(skin.price))}</b><span class="bl-market" id="buyLotMarket" hidden></span></div>
+${wear}
+<div class="bl-tiles">${tiles.map(([k, v]) => `<div class="bl-tile"><span>${escapeHtml(k)}</span><b>${v}</b></div>`).join('')}</div>`;
+}
+
+// Строка «Рынок …» под ценой лота на телефоне; разницу в процентах покупатель
+// видит, только когда лот дешевле рынка (как плашка в шапке окна).
+function renderBuyLotMarket(data){
+const el = document.getElementById('buyLotMarket');
+if (!el) return;
+if (!data || !data.available || !(data.market_price_uzs > 0)) return;
+const dict = I18N[currentLang] || I18N.ru;
+const cheaper = typeof data.diff_percent === 'number' && data.diff_percent >= MARKET_BADGE_MIN_CHEAPER;
+el.innerHTML = escapeHtml(dict.detail_market + ' ' + formatCoins(data.market_price_uzs)) + (cheaper ? ` · <em>−${Math.round(data.diff_percent)}%</em>` : '');
+el.hidden = false;
+}
+
 document.getElementById('buyWide').addEventListener('click', (e) => {
 const thumb = e.target.closest('[data-bw-img]');
 if (thumb){
@@ -1636,6 +1688,7 @@ renderMarketRow({ available: true, market_price_uzs: cachedMarket, diff_percent:
 document.getElementById('buyMarketRowValue').dataset.cached = '1';
 }
 renderBuyWide(skin, isOwn, rarityMap, wearMap);
+renderBuyLot(skin, isOwn, rarityMap, wearMap);
 
 const stickersBox = document.getElementById('buyStickers');
 const stickersMarkup = stickersHtml(skin.stickers, 'full');
@@ -1810,6 +1863,7 @@ return Math.max(step, Math.floor(target / step) * step);
 
 // Строка «Рынок» в таблице лота: цена и разница с лотом, «нет данных» или ошибка.
 function renderMarketRow(data, error){
+renderBuyLotMarket(data);
 const el = document.getElementById('buyMarketRowValue');
 if (!el) return;
 const dict = I18N[currentLang] || I18N.ru;
