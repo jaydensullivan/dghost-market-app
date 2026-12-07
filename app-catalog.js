@@ -363,7 +363,7 @@ const photo = skin.photo_url
 : `<div class="skin-photo placeholder">${TARGET_ICON}</div>`;
 
 const wearBadge = skin.wear && WEAR_LABELS[skin.wear]
-? `<div class="skin-badge wear">${WEAR_LABELS[skin.wear]}</div>`
+? `<div class="skin-badge wear">${WEAR_LABELS[skin.wear]}${(skin.float_value !== null && skin.float_value !== undefined) ? `<span class="skin-badge-float"> ${Number(skin.float_value).toFixed(4)}</span>` : ''}</div>`
 : '';
 
 const stBadge = skin.stattrak
@@ -479,7 +479,8 @@ const subFloat = (skin.float_value !== null && skin.float_value !== undefined)
 ? `<span class="skin-sub-float">${Number(skin.float_value).toFixed(4)}</span>` : '';
 const subText = [catLabel ? `<span class="skin-sub-cat">${escapeHtml(catLabel)}</span>` : '', rarityLabel ? `<span class="skin-sub-rar">${escapeHtml(rarityLabel)}</span>` : ''].filter(Boolean).join('');
 const nameHtml = `<div class="skin-name">${escapeHtml(fullName)}</div>`;
-const subHtml = (subText || subFloat) ? `<div class="skin-sub"><span class="skin-sub-t">${subText}</span>${subFloat}</div>` : '';
+// Подпись есть всегда (пустая — у агентов без перевода редкости): цены в ряду на одной линии.
+const subHtml = `<div class="skin-sub"><span class="skin-sub-t">${subText}</span>${subFloat}</div>`;
 
 // Продвижение (бот: promo): Highlight — рамка, любое — пометка «Продвижение».
 const promo = Array.isArray(skin.promo) ? skin.promo : [];
