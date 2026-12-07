@@ -251,37 +251,41 @@ try { localStorage.setItem(key, val); } catch(e) {}
 let currentTheme = THEMES.some(t => t.id === storageGet('dg_theme')) ? storageGet('dg_theme') : DEFAULT_THEME;
 let currentCardView = storageGet('dg_card_view') === 'showcase' ? 'showcase' : 'normal';
 
-// Шаблон карточки лота в каталоге: '' (обычный вид), 'compact' или 'large'.
-// Выбор хранится в localStorage (dg_card_layout), класс layout-* ставится на
-// body, а активная кнопка получает aria-pressed. Повторный тап по активной
-// кнопке сбрасывает шаблон в обычный вид.
-const CARD_LAYOUTS = ['compact', 'large'];
+// Вид карточек каталога: '' (обычная сетка) или 'large' (крупные карточки:
+// на телефоне 2 в ряд, на планшете 2, на ПК — шире обычных). Выбор хранится
+// в localStorage (dg_card_layout), класс layout-large ставится на body.
+// Раньше был и 'compact' — на телефоне он совпадал с обычной сеткой,
+// сохранённый 'compact' читается как обычный вид.
+const CARD_LAYOUTS = ['large'];
 let currentCardLayout = CARD_LAYOUTS.includes(storageGet('dg_card_layout')) ? storageGet('dg_card_layout') : '';
 
 function applyCardLayout(layout){
 currentCardLayout = CARD_LAYOUTS.includes(layout) ? layout : '';
+document.body.classList.remove('layout-compact');
 CARD_LAYOUTS.forEach(l => document.body.classList.toggle('layout-' + l, currentCardLayout === l));
 storageSet('dg_card_layout', currentCardLayout);
 renderLayoutCycleBtn();
 }
 
-// Одна кнопка у поиска вместо строки «Шаблон лота»: по кругу
-// обычный → компакт → крупная. Значок — текущий вид.
+// Одна кнопка у поиска: переключает обычную сетку и крупные карточки.
+// Значок — вид, который включится по нажатию.
 const LAYOUT_ICONS = {
 '': '<svg class="gi" width="20" height="20" aria-hidden="true"><use href="#gi-lay2"/></svg>',
-compact: '<svg class="gi" width="20" height="20" aria-hidden="true"><use href="#gi-lay3"/></svg>',
-large: '<svg class="gi" width="20" height="20" aria-hidden="true"><use href="#gi-lay1"/></svg>',
+large: '<svg class="gi" width="20" height="20" aria-hidden="true"><use href="#gi-lay3"/></svg>',
 };
 
 function renderLayoutCycleBtn(){
 const btn = document.getElementById('layoutCycleBtn');
 if (!btn) return;
 const d = I18N[currentLang] || I18N.ru;
-const hint = currentCardLayout === 'compact' ? d.layout_compact_hint : (currentCardLayout === 'large' ? d.layout_large_hint : d.layout_normal_hint);
+const isLarge = currentCardLayout === 'large';
+// Подпись — что включится по нажатию; aria-pressed — включены ли крупные.
+const next = isLarge ? d.layout_normal_hint : d.layout_large_hint;
 btn.innerHTML = LAYOUT_ICONS[currentCardLayout] || LAYOUT_ICONS[''];
-btn.setAttribute('aria-label', (d.layout_cycle || '') + ': ' + (hint || ''));
-btn.title = hint || '';
-btn.classList.toggle('active', !!currentCardLayout);
+btn.setAttribute('aria-label', (d.layout_cycle || '') + ': ' + (next || ''));
+btn.setAttribute('aria-pressed', isLarge ? 'true' : 'false');
+btn.title = next || '';
+btn.classList.remove('active');
 }
 
 function applyTheme(id){
@@ -315,13 +319,11 @@ const tb = e.target.closest ? e.target.closest('[data-theme-id]') : null;
 if (tb) { applyTheme(tb.dataset.themeId); return; }
 const lb = e.target.closest ? e.target.closest('[data-layout-cycle]') : null;
 if (lb) {
-const order = [''].concat(CARD_LAYOUTS);
-const wasLarge = currentCardLayout === 'large';
-applyCardLayout(order[(order.indexOf(currentCardLayout) + 1) % order.length]);
+applyCardLayout(currentCardLayout === 'large' ? '' : 'large');
 // «Крупная» берёт фото в полном размере (cardPhotoUrl) — перерисовать.
-if (wasLarge !== (currentCardLayout === 'large') && typeof lastSkins !== 'undefined' && lastSkins.length) applyFiltersAndRender();
+if (typeof lastSkins !== 'undefined' && lastSkins.length) applyFiltersAndRender();
 const d = I18N[currentLang] || I18N.ru;
-if (typeof showToast === 'function') showToast(currentCardLayout === 'compact' ? d.layout_compact_hint : (currentCardLayout === 'large' ? d.layout_large_hint : d.layout_normal_hint));
+if (typeof showToast === 'function') showToast(currentCardLayout === 'large' ? d.layout_large_hint : d.layout_normal_hint);
 return;
 }
 const vb = e.target.closest ? e.target.closest('[data-card-view]') : null;

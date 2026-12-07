@@ -7454,3 +7454,17 @@ body.theme-light #screenProfile .pf-hero #rain{ display:none; }
 #quickSellOverlay #qsWearBar{ width:auto; max-width:none; margin-right:0; }
 #quickSellOverlay #qsFloatRow{ width:auto; max-width:none; gap:10px; margin-right:0; }
 .mk-sell-opt > span.mk-sell-pic{ flex:0 0 66px; width:66px; }
+
+/* ===== Витрина 8 · Кнопка вида каталога: обычная сетка ↔ крупные карточки =====
+   На телефоне «крупные» — 2 в ряд (было 1: одна карточка на весь экран),
+   обычная сетка — 3 в ряд. Планшет и ПК — как раньше. */
+@media (max-width:599px){
+  html:not(.dg-desk) body.layout-large #skinsList{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-card{ padding:8px 8px 10px; border-radius:16px; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-photo-wrap{ aspect-ratio:1 / 1; margin-bottom:8px; border-radius:12px; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-fav{ width:32px; height:32px; top:6px; right:6px; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-title{ font-size:15px; line-height:1.2; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-price{ font-size:17px; margin-top:6px; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-card > :not(.skin-photo-wrap){ margin-left:4px; margin-right:4px; }
+  html:not(.dg-desk) body.layout-large #skinsList .skin-card .skin-action{ box-sizing:border-box; width:calc(100% - 8px); height:38px; margin-top:8px; border-radius:11px; }
+}
