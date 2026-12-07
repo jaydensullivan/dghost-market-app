@@ -7669,8 +7669,8 @@ html:not(.dg-desk) .mk-dn-head h2{ margin:0; font-size:26px; line-height:1.15; f
 html:not(.dg-desk) .mk-dn-head p{ margin:3px 0 0; font-size:13px; color:var(--dg-text-3); }
 html:not(.dg-desk) .mk-dt b{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 html:not(.dg-desk) #gtGrid .gt-games-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px 10px; }
-html:not(.dg-desk) #gtGrid .gt-tile{ aspect-ratio:auto; border:0; border-radius:0; overflow:visible; background:none; color:var(--dg-text); }
-html:not(.dg-desk) #gtGrid .gt-tile-cover{ position:relative; inset:auto; display:block; width:100%; height:auto; aspect-ratio:1; border-radius:16px; outline:1px solid var(--dg-border); outline-offset:-1px; }
+html:not(.dg-desk) #gtGrid .gt-tile{ display:flex; flex-direction:column; justify-content:flex-start; aspect-ratio:auto; border:0; border-radius:0; overflow:visible; background:none; color:var(--dg-text); }
+html:not(.dg-desk) #gtGrid .gt-tile-cover{ position:relative; inset:auto; display:block; flex:none; width:100%; height:auto; aspect-ratio:1; border-radius:16px; outline:1px solid var(--dg-border); outline-offset:-1px; }
 html:not(.dg-desk) #gtGrid img.gt-tile-cover{ background:var(--dg-surface-2); }
 html:not(.dg-desk) #gtGrid .gt-tile-shade{ display:none; }
 html:not(.dg-desk) #gtGrid .gt-tile-body{ position:static; gap:1px; margin-top:7px; }
