@@ -268,8 +268,11 @@ const all = sellableShown.length > 1
 ? `<button type="button" class="category-chip inv-top-chip" id="invPickAllBtn">${escapeHtml(allPicked ? dict.inv_unpick_all : dict.inv_pick_all.replace('{n}', Math.min(sellableShown.length, INV_PICK_MAX)))}</button>`
 : '';
 document.getElementById('invTypeChips').innerHTML = lastInventoryItems.length
-? chip('all', lastInventoryItems.length) + all + top + INV_CATEGORY_ORDER.filter(c => counts[c]).map(c => chip(c, counts[c])).join('')
+? chip('all', lastInventoryItems.length) + INV_CATEGORY_ORDER.filter(c => counts[c]).map(c => chip(c, counts[c])).join('')
 : '';
+const actions = document.getElementById('invPickActions');
+actions.innerHTML = lastInventoryItems.length ? all + top : '';
+actions.hidden = !actions.innerHTML;
 }
 
 function invSellable(item){
@@ -385,7 +388,7 @@ const badges = [];
 if (wearText) badges.push(`<span class="inv-badge">${wearText}</span>`);
 if (item.stattrak) badges.push('<span class="inv-badge st">ST™</span>');
 if (!isTradable) badges.push(lockUntil
-? `<span class="inv-badge ban">🔒 <span data-unlock="${lockUntil}">${tradeLockLeft(lockUntil)}</span></span>`
+? `<span class="inv-badge ban inv-badge-wait" title="${escapeHtml(tradeLockDate(lockUntil))}">${escapeHtml(invLockIn(lockUntil))}</span>`
 : '<span class="inv-badge ban">🔒</span>');
 
 const pickLabel = !sellable && !pickMode ? '🔒'
@@ -426,6 +429,16 @@ document.getElementById('invPickedSum').textContent = pickedSum ? '≈ ' + forma
 document.getElementById('invPickedThumbs').innerHTML = invPicked.map(item => `
 <div class="inv-thumb">${item.photo_url ? `<img src="${escapeHtml(item.photo_url)}" alt="">` : ''}<button type="button" data-inv-unpick="${escapeHtml(invKey(item))}">✕</button></div>`).join('')
 + '<button type="button" class="inv-thumb add" id="invPickMore">+</button>';
+}
+
+// Витрина 19: на карточке инвентаря — «через 3 дн» / «через 5 ч», как на эскизе;
+// точное время — в подсказке и в «Подробнее».
+function invLockIn(until){
+const dict = I18N[currentLang] || I18N.ru;
+const ms = Math.max(0, until - Date.now());
+const days = Math.ceil(ms / 86400000);
+if (days > 1) return (dict.inv_lock_in_days || '{n}').replace('{n}', days);
+return (dict.inv_lock_in_hours || '{n}').replace('{n}', Math.max(1, Math.ceil(ms / 3600000)));
 }
 
 // Предмет в трейд-бане, который можно выставить: Steam сказал, когда бан
@@ -819,7 +832,7 @@ if (lastInventoryItems.length) renderInventory();
 });
 });
 
-document.getElementById('invTypeChips').addEventListener('click', (e) => {
+function onInvChipsClick(e){
 if (e.target.closest('#invTopPickBtn')){
 pickTopExpensive();
 return;
@@ -832,7 +845,9 @@ const chip = e.target.closest('[data-inv-type]');
 if (!chip) return;
 document.getElementById('invTypeFilter').value = chip.dataset.invType;
 renderInventory();
-});
+}
+document.getElementById('invTypeChips').addEventListener('click', onInvChipsClick);
+document.getElementById('invPickActions').addEventListener('click', onInvChipsClick);
 
 document.getElementById('invTradableBtn').addEventListener('click', (e) => {
 invTradableOnly = !invTradableOnly;

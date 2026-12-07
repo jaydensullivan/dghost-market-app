@@ -7785,3 +7785,29 @@ body.theme-light #screenProfile .pf-acc-pro-on{ color:#a8650a; }
 #inventoryOverlay .inv-picked:not([style*="none"]) ~ #inventoryCancel.inv-close{ margin-top:0; }
 @media (prefers-reduced-motion: reduce){ #inventoryOverlay .inv-back:active{ transform:none; } }
 #inventoryOverlay #inventoryStatus:empty{ display:none; }
+
+/* Витрина 19: мелочи по эскизам.
+   Профиль — «Поделиться» и «Настройки» в углах шапки. */
+#screenProfile .pf-hero{ position:relative; }
+#screenProfile .pf-hero-btn{ position:absolute; z-index:2; top:12px; width:40px; height:40px; display:grid; place-items:center; padding:0; border:1px solid var(--dg-border); border-radius:50%; background:rgb(var(--dg-primary-rgb) / .12); color:var(--dg-text); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#screenProfile .pf-hero-share{ left:12px; }
+#screenProfile .pf-hero-set{ right:12px; }
+#screenProfile .pf-hero-btn:active{ transform:scale(.94); }
+#screenProfile .pf-hero-btn:focus-visible{ outline:2px solid rgb(var(--dg-primary-rgb)); outline-offset:2px; }
+/* «Выбери скин»: разделы — вкладками с подчёркиванием; «Выбрать все» — строкой ниже. */
+#inventoryOverlay .inv-type-chips{ gap:18px; padding:0; margin:0 0 10px; border-bottom:1px solid var(--dg-border); }
+#inventoryOverlay .inv-type-chips .category-chip{ position:relative; min-height:38px; padding:8px 0; border:0; border-radius:0; background:none; box-shadow:none; color:var(--dg-text-3); font-size:14px; font-weight:600; }
+#inventoryOverlay .inv-type-chips .category-chip b{ margin-left:5px; font-weight:600; opacity:1; }
+#inventoryOverlay .inv-type-chips .category-chip b::before{ content:"· "; }
+#inventoryOverlay .inv-type-chips .category-chip.active{ color:var(--dg-text); }
+#inventoryOverlay .inv-type-chips .category-chip.active::after{ content:""; position:absolute; left:0; right:0; bottom:-1px; height:2px; border-radius:2px; background:rgb(var(--dg-primary-rgb)); }
+#inventoryOverlay .inv-pick-actions{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 10px; }
+#inventoryOverlay .inv-pick-actions[hidden]{ display:none; }
+#inventoryOverlay .inv-pick-actions .category-chip{ display:inline-flex; align-items:center; width:auto; height:auto; min-height:34px; padding:6px 12px; border:1px solid var(--dg-border); border-radius:999px; background:var(--dg-surface); color:var(--dg-text-2); font-size:13px; font-weight:600; white-space:nowrap; }
+/* Заблокированный скин: бледный, с «через N дн» спокойной плашкой. */
+#inventoryOverlay .inv-item-banned .inv-item-photo img{ opacity:.55; }
+#inventoryOverlay .inv-badge-wait{ background:rgb(0 0 0 / .55); color:#fff; font-weight:600; }
+body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .72); }
+/* Длинные названия — с многоточием, а не обрубленные. */
+#inventoryOverlay .inv-item-skin{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+@media (prefers-reduced-motion: reduce){ #screenProfile .pf-hero-btn:active{ transform:none; } }

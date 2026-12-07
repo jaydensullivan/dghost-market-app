@@ -92,6 +92,24 @@ pfOpenPage(it);
 return true;
 };
 
+// ---------- углы шапки профиля (Витрина 19) ----------
+// «Поделиться» — та же ссылка-приглашение, что и кнопка в «Пригласить друзей»;
+// пока ссылки нет — раскрываем саму строку. «Настройки» — раскрывает строку меню.
+function pfmOpenRow(key){
+const it = items.find(x => x.dataset.pfacc === key);
+if (!it || it.hidden) return;
+if (pageItem) pfClosePage(false);
+pfmSetOpen(it);
+it.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+}
+const heroShare = document.getElementById('pfHeroShare');
+if (heroShare) heroShare.addEventListener('click', () => {
+if (typeof referralLinkRaw !== 'undefined' && referralLinkRaw) document.getElementById('referralShareBtn').click();
+else pfmOpenRow('ref');
+});
+const heroSet = document.getElementById('pfHeroSettings');
+if (heroSet) heroSet.addEventListener('click', () => pfmOpenRow('set'));
+
 // ---------- подсказки справа ----------
 const $ = id => document.getElementById(id);
 const shown = el => !!el && !el.hidden && el.style.display !== 'none';
