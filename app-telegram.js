@@ -115,10 +115,17 @@ if (z >= bestZ){ best = el; bestZ = z; }
 return best;
 }
 
+// «Сделки» и «Хочу» — вкладки нижнего меню: своей «←» на экране у них нет
+// (скрыта в app.css), но кнопка «Назад» Telegram (и системная на Android)
+// по-прежнему ведёт в Маркет. В Пополнениях у «Заказов» своя шапка.
+const TG_ONLY_BACK_BTNS = new Set(['dealsBackBtn', 'buyRequestsBackBtn']);
+
 function visibleScreenBackBtn(){
 for (const id of SCREEN_BACK_BTNS){
 const btn = document.getElementById(id);
 if (isShown(btn)) return btn;
+if (btn && TG_ONLY_BACK_BTNS.has(id) && isShown(btn.parentElement)
+&& !(id === 'dealsBackBtn' && document.documentElement.dataset.space === 'topup')) return btn;
 }
 return null;
 }
