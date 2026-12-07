@@ -581,15 +581,25 @@ return d['gf_err_' + code] || d.gf_err_generic;
 
 function openGift(item){
 const d = gfDict();
-const traits = [[d.gf_model, item.model, item.model_rarity], [d.gf_symbol, item.symbol, item.symbol_rarity], [d.gf_backdrop, item.backdrop, item.backdrop_rarity]];
+const traits = [[d.gf_model, item.model, item.model_rarity], [d.gf_backdrop, item.backdrop, item.backdrop_rarity], [d.gf_symbol, item.symbol, item.symbol_rarity]];
+// Витрина 4: самая низкая цена коллекции на маркете — рядом с ценой лота.
+const coll = gfItems.filter(it => it.base_name && it.base_name === item.base_name && it.price_uzs).map(it => it.price_uzs);
+const minColl = coll.length > 1 ? Math.min(...coll) : 0;
 document.getElementById('gfDetail').innerHTML = `
-<div class="gf-hero" id="gfHero" style="background:${gfBg(item)}"><img src="${escapeHtml(item.image || '')}" alt=""></div>
-<div class="gf-detail-name">${escapeHtml(item.title)}</div>
+<div class="gf-lot">
+<div class="gf-hero gf-lot-art" id="gfHero" style="background:${gfBg(item)}"><img src="${escapeHtml(item.image || '')}" alt=""></div>
+${item.link ? `<button type="button" class="gf-lot-tg" data-gf-tg="${escapeHtml(item.link)}" aria-label="${escapeHtml(d.gf_btn_open_gift)}" title="${escapeHtml(d.gf_btn_open_gift)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>` : ''}
+<div class="gf-lot-body">
+<div class="gf-detail-name">${gfTitleHtml(item.title)}</div>
+<div class="gf-lot-sub">${escapeHtml(d.gf_lot_sub)}</div>
 <div class="gf-traits">${traits.map(([k, v, r]) => `<div class="gf-trait"><span>${escapeHtml(k)}</span><b>${escapeHtml(v || '—')}</b><i>${gfPct(r)}</i></div>`).join('')}</div>
 <div class="gf-detail-price">${escapeHtml(formatCoins(item.price_uzs))}</div>
-<div class="gf-detail-note">${escapeHtml(item.p2p ? d.gf_buy_note_p2p : (gfInfo.manual ? d.gf_buy_note_manual : d.gf_buy_note))}</div>
+${minColl ? `<div class="gf-lot-min">${escapeHtml(d.gf_lot_min.replace('{price}', formatCoins(minColl)))}</div>` : ''}
+<div class="gf-detail-note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7L21 3z"/><path d="M10 13l4.5-4.5"/></svg><span>${escapeHtml(item.p2p ? d.gf_buy_note_p2p : (gfInfo.manual ? d.gf_buy_note_manual : d.gf_buy_note))}</span></div>
 <button type="button" class="welcome-btn primary u-w100" id="gfBuyBtn" data-tg-start="gift_${Number(item.id)}">${escapeHtml(d.gf_btn_buy.replace('{price}', formatCoins(item.price_uzs)))}</button>
-<div class="edit-status" id="gfBuyStatus"></div>`;
+<div class="edit-status" id="gfBuyStatus"></div>
+</div>
+</div>`;
 document.getElementById('gfBuyBtn').onclick = () => buyGift(item);
 document.getElementById('giftOverlay').classList.add('show');
 gfPlayAnim(document.getElementById('gfHero'), gfAnimUrl(item));
