@@ -1484,10 +1484,13 @@ const cut = bare.indexOf(' | ');
 const head = ((skin.title || '').startsWith('★') ? '★ ' : '') + (skin.stattrak ? 'StatTrak™ ' : '') + (cut > 0 ? bare.slice(0, cut) : bare);
 const paint = cut > 0 ? bare.slice(cut + 3) : '';
 const color = RARITY_GLOW_STRONG[skin.rarity] || 'rgba(139,92,246,0.8)';
+const cat = typeof categorizeSkin === 'function' ? categorizeSkin(skin) : 'other';
+const catLabel = cat !== 'other' ? (dict['card_cat_' + cat] || '') : '';
 const meta = [
 skin.rarity ? `<span class="bl-rarity" style="--chip:${color}">${escapeHtml(rarityMap[skin.rarity] || skin.rarity)}</span>` : '',
-// Оружие — только если его нет в названии (у USP-S | … и агентов оно повторялось бы).
-skin.weapon_type && !head.includes(skin.weapon_type) ? escapeHtml(skin.weapon_type) : '',
+// Категория (Пистолет, Нож…) как на карточке каталога; без неё — оружие,
+// если его нет в названии (у USP-S | … и агентов оно повторялось бы).
+catLabel ? escapeHtml(catLabel) : (skin.weapon_type && !head.includes(skin.weapon_type) ? escapeHtml(skin.weapon_type) : ''),
 skin.wear ? escapeHtml(wearMap[skin.wear] || skin.wear) : '',
 ].filter(Boolean).join('<i aria-hidden="true">·</i>');
 const hasFloat = skin.float_value !== null && skin.float_value !== undefined && skin.float_value !== '';
@@ -1507,9 +1510,38 @@ hasPattern ? [dict.detail_pattern, escapeHtml(String(skin.pattern))] : null,
 box.dataset.own = isOwn ? '1' : '0';
 box.innerHTML = `<h2 class="bl-title">${escapeHtml(head)}${paint ? ` <span class="bl-sep">|</span> ${escapeHtml(paint)}` : ''}</h2>
 ${meta ? `<div class="bl-meta">${meta}</div>` : ''}
-<div class="bl-price"><b>${escapeHtml(formatCoins(skin.price))}</b><span class="bl-market" id="buyLotMarket" hidden></span></div>
+<div class="bl-price-row"><div class="bl-price"><b>${escapeHtml(formatCoins(skin.price))}</b><span class="bl-market" id="buyLotMarket" hidden></span></div>${buyLotSellerChip(skin, dict)}</div>
 ${wear}
 <div class="bl-tiles">${tiles.map(([k, v]) => `<div class="bl-tile"><span>${escapeHtml(k)}</span><b>${v}</b></div>`).join('')}</div>`;
+}
+
+// Витрина 14 · продавец рядом с ценой, как в эскизе: кто он (проверенный,
+// Steam, просто продавец) и ★ рейтинг · сделки · споры. Тап — его профиль
+// (общий обработчик [data-seller-profile] в app-reviews.js). Имени продавца
+// в лоте нет — показываем статус. Своему лоту и без данных — ничего.
+function blCount(n, dict, key){
+const k = currentLang === 'ru'
+? (n % 100 > 10 && n % 100 < 20 ? 5 : (n % 10 === 1 ? 1 : (n % 10 > 1 && n % 10 < 5 ? 2 : 5)))
+: (n === 1 ? 1 : 5);
+return String(dict[key + '_' + k] || '').replace('{n}', n);
+}
+function buyLotSellerChip(skin, dict){
+if (skin.seller_completed_trades === undefined || skin.seller_id === currentUserId) return '';
+const trades = Number(skin.seller_completed_trades) || 0;
+const disputes = Number(skin.seller_disputes) || 0;
+const steamOnly = !skin.seller_verified && skin.seller_steam_verified;
+const who = skin.seller_verified ? dict.bl_seller_verified : steamOnly ? dict.bl_seller_steam : dict.bl_seller;
+const isNew = !trades && !skin.seller_rating_avg;
+const sub = isNew ? dict.bl_seller_new : [
+skin.seller_rating_avg ? '★ ' + skin.seller_rating_avg : '',
+blCount(trades, dict, 'bl_trades'),
+disputes ? blCount(disputes, dict, 'bl_disputes') : '',
+].filter(Boolean).join(' · ');
+const icon = skin.seller_verified ? 'gi-verified' : steamOnly ? 'gi-check' : 'gi-user';
+return `<button type="button" class="bl-seller${skin.seller_verified ? ' verified' : ''}" data-seller-profile="${Number(skin.seller_id)}">
+<span class="bl-seller-ava"><svg class="gi" width="16" height="16" aria-hidden="true"><use href="#${icon}"/></svg></span>
+<span class="bl-seller-t"><b>${escapeHtml(who || '')}</b><small>${escapeHtml(sub || '')}</small></span>
+</button>`;
 }
 
 // Строка «Рынок …» под ценой лота на телефоне; разницу в процентах покупатель
@@ -3353,6 +3385,32 @@ badge.addEventListener('click', () => btn3d.click());
 photo.addEventListener('click', () => { if (!badge.hidden) btn3d.click(); });
 })();
 
+// Витрина 14 · телефон: ❤ и «Поделиться» поверх фото, корзина рядом с
+// «Купить», строка «Гарант · Возврат · Поддержка» — нажимают прежние кнопки.
+(function(){
+const watch = document.getElementById('buyWatchBtn');
+const topWatch = document.getElementById('buyTopWatch');
+const topShare = document.getElementById('buyTopShare');
+const quickCart = document.getElementById('buyCartQuick');
+const trust = document.getElementById('buyGuarantee');
+if (topWatch && watch){
+const sync = () => { topWatch.hidden = watch.style.display === 'none'; };
+new MutationObserver(sync).observe(watch, { attributes: true, attributeFilter: ['style'] });
+sync();
+topWatch.addEventListener('click', () => watch.click());
+}
+if (topShare) topShare.addEventListener('click', () => document.getElementById('buyShareBtn').click());
+if (quickCart) quickCart.addEventListener('click', () => document.getElementById('buyCartBtn').click());
+if (trust) trust.addEventListener('click', (e) => {
+const item = e.target.closest('[data-bg]');
+if (!item) return;
+if (item.dataset.bg === 'guide'){ openBuyGuide(); return; }
+const skinId = pendingBuySkin ? pendingBuySkin.id : 0;
+buyClose.click();
+if (typeof openSupport === 'function') openSupport({ skinId });
+});
+})();
+
 // «В корзину» в окне лота: чужой лот без трейд-бана. Повторное нажатие убирает.
 function syncBuyCartBtn(skin){
 const btn = document.getElementById('buyCartBtn');
@@ -3366,6 +3424,13 @@ btn.setAttribute('aria-pressed', inCart ? 'true' : 'false');
 const label = document.getElementById('buyCartLabel');
 label.dataset.i18n = inCart ? 'buy_in_cart' : 'buy_to_cart';
 label.textContent = inCart ? dict.buy_in_cart : dict.buy_to_cart;
+const quick = document.getElementById('buyCartQuick');
+if (quick){
+quick.style.display = btn.style.display;
+quick.classList.toggle('active', inCart);
+quick.setAttribute('aria-pressed', inCart ? 'true' : 'false');
+quick.setAttribute('aria-label', inCart ? dict.buy_in_cart : dict.buy_to_cart);
+}
 }
 document.getElementById('buyCartBtn').addEventListener('click', () => {
 if (!pendingBuySkin) return;
