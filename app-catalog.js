@@ -363,7 +363,7 @@ const photo = skin.photo_url
 : `<div class="skin-photo placeholder">${TARGET_ICON}</div>`;
 
 const wearBadge = skin.wear && WEAR_LABELS[skin.wear]
-? `<div class="skin-badge wear">${WEAR_LABELS[skin.wear]}</div>`
+? `<div class="skin-badge wear">${WEAR_LABELS[skin.wear]}${(skin.float_value !== null && skin.float_value !== undefined) ? `<span class="skin-badge-float"> ${Number(skin.float_value).toFixed(4)}</span>` : ''}</div>`
 : '';
 
 const stBadge = skin.stattrak
@@ -463,6 +463,25 @@ const stickerStrip = stickersMini
 ? `<div class="skin-stickers">${stickersMini}</div>`
 : '';
 
+// Витрина 13 (эскиз «Главная»): полное название одной строкой и подпись
+// «Пистолет · Тайное» с float справа. На телефоне вместо строки оружия,
+// короткого названия и строки износа (износ — значком на фото); на ПК и в
+// «Моих лотах» прежняя раскладка (app.css).
+const subDict = I18N[currentLang] || I18N.ru;
+const cat = categorizeSkin(skin);
+const catLabel = cat !== 'other' ? (subDict['card_cat_' + cat] || '') : '';
+const rarityMapCard = currentLang === 'uz' ? (typeof RARITY_LABEL_UZ !== 'undefined' ? RARITY_LABEL_UZ : null)
+: currentLang === 'en' ? null : (typeof RARITY_LABEL_RU !== 'undefined' ? RARITY_LABEL_RU : null);
+// Нет перевода (агенты, наклейки) — английское название только в EN-версии.
+const rarityLabel = skin.rarity ? (rarityMapCard ? (rarityMapCard[skin.rarity] || '') : (currentLang === 'en' ? skin.rarity : '')) : '';
+const fullName = (skin.stattrak ? 'StatTrak™ ' : '') + String(skin.title || '');
+const subFloat = (skin.float_value !== null && skin.float_value !== undefined)
+? `<span class="skin-sub-float">${Number(skin.float_value).toFixed(4)}</span>` : '';
+const subText = [catLabel ? `<span class="skin-sub-cat">${escapeHtml(catLabel)}</span>` : '', rarityLabel ? `<span class="skin-sub-rar">${escapeHtml(rarityLabel)}</span>` : ''].filter(Boolean).join('');
+const nameHtml = `<div class="skin-name">${escapeHtml(fullName)}</div>`;
+// Подпись есть всегда (пустая — у агентов без перевода редкости): цены в ряду на одной линии.
+const subHtml = `<div class="skin-sub"><span class="skin-sub-t">${subText}</span>${subFloat}</div>`;
+
 // Продвижение (бот: promo): Highlight — рамка, любое — пометка «Продвижение».
 const promo = Array.isArray(skin.promo) ? skin.promo : [];
 const promoCls = promo.length ? ' is-promo' + (promo.includes('highlight') ? ' promo-hl' : '') : '';
@@ -479,6 +498,8 @@ ${lockBadge || hotBadge}
 </div>
 ${weaponType}
 <div class="skin-title">${title}</div>
+${nameHtml}
+${subHtml}
 ${metaHtml}
 ${floatLine}
 ${stickerStrip}
