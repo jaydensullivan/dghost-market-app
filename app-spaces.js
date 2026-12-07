@@ -324,6 +324,7 @@ home.innerHTML = `<div class="sp-home-in hm">
 <div class="hm-brand"><b>DGhost</b><small id="hmOnline">DIGITAL MARKETPLACE</small></div>
 <button type="button" class="hm-bal" id="hmBal" hidden><img src="coin.webp" alt="" width="18" height="18"><span></span><i>+</i></button>
 <button type="button" class="hm-av" id="hmAv" aria-label="${escapeHtml(t('header_menu_profile'))}"><img src="icons/profile.webp" alt=""></button></div>
+<button type="button" class="hm-search" data-space-go="skins" data-act="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="hm_search">${escapeHtml(t('hm_search'))}</span></button>
 <nav class="hm-seg" id="hmSeg">${[['skins', 'hm_seg_skins'], ['gifts', 'hm_seg_gifts'], ['topup', 'hm_seg_topup']].map(([key, label]) => `<button type="button" class="hm-seg-${key}" data-space-go="${key}" data-act=""><i aria-hidden="true"></i><span data-i18n="${label}">${escapeHtml(t(label))}</span></button>`).join('')}</nav>
 <div class="hm-hero"><div class="hm-track" id="hmTrack"></div><div class="hm-dots" id="hmDots"></div></div>
 <div class="hm-live" id="hmLive" hidden></div>
@@ -332,11 +333,11 @@ home.innerHTML = `<div class="sp-home-in hm">
 <div id="spPromoRow" class="hm-sell"></div>
 <div class="hm-h"><b data-i18n="hm_wcats">${escapeHtml(t('hm_wcats'))}</b><button type="button" data-space-go="skins" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
 <div class="hm-wcats" id="hmWcats">${['knives', 'gloves', 'rifles', 'pistols', 'snipers', 'smgs', 'heavy', 'stickers'].map(cat => `<button type="button" class="hm-wcat" data-space-go="skins" data-act="cat:${cat}"><span class="hm-wcat-im"><img src="icons/cat-${cat}.webp" alt="" width="132" height="88" loading="lazy" decoding="async"></span><span data-i18n="cat_${cat}">${escapeHtml(t('cat_' + cat))}</span></button>`).join('')}</div>
-<div class="hm-h" id="hmPopH" hidden><b>🔥 <span data-i18n="hm_popular">${escapeHtml(t('hm_popular'))}</span></b><button type="button" data-space-go="skins" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-h" id="hmPopH" hidden><b><span data-i18n="hm_popular">${escapeHtml(t('hm_popular'))}</span></b><button type="button" data-space-go="skins" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
 <div class="hm-pop" id="hmPop"></div>
-<div class="hm-h" id="hmGiftsH" hidden><b>🎁 <span data-i18n="hm_gifts">${escapeHtml(t('hm_gifts'))}</span></b><button type="button" data-space-go="gifts" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-h" id="hmGiftsH" hidden><b><span data-i18n="hm_gifts">${escapeHtml(t('hm_gifts'))}</span></b><button type="button" data-space-go="gifts" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
 <div class="hm-strip" id="hmGifts"></div>
-<div class="hm-h" id="hmTopH" hidden><b>⚡ <span data-i18n="hm_topups">${escapeHtml(t('hm_topups'))}</span></b><button type="button" data-space-go="topup" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-h" id="hmTopH" hidden><b><span data-i18n="hm_topups">${escapeHtml(t('hm_topups'))}</span></b><button type="button" data-space-go="topup" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
 <div class="hm-strip" id="hmTopups"></div>
 <div class="hm-trust" id="hmTrust" hidden></div>
 <button type="button" class="hm-help" id="hmHelp"><img src="logo-120.webp" alt="" width="52" height="52"><span><b data-i18n="hm_help_t">${escapeHtml(t('hm_help_t'))}</b><small data-i18n="hm_help_s">${escapeHtml(t('hm_help_s'))}</small></span><i data-i18n="hm_help_btn">${escapeHtml(t('hm_help_btn'))}</i></button>
@@ -367,6 +368,8 @@ track.addEventListener('touchstart', () => { heroPausedUntil = Date.now() + 8000
 function homeAct(act){
 if (!act) return;
 const [kind, arg] = act.split(':');
+// Поиск с главной: каталог скинов и сразу поле поиска.
+if (kind === 'search'){ setTimeout(() => { const s = document.getElementById('skinSearch'); if (s) s.focus(); }, 350); return; }
 // Категория CS2 с главной: каталог скинов сразу с этим фильтром.
 if (kind === 'cat' && typeof currentCategory !== 'undefined' && typeof applyFiltersAndRender === 'function'){
 currentCategory = arg;
@@ -656,27 +659,27 @@ return best ? { lot: best, pct: bestPct } : null;
 function renderPromo(){
 if (!home) return;
 const slides = [];
+const deal = heroDeal();
+if (deal){
+slides.push({ key: 'deal' + deal.lot.id, kicker: t('hm_deal'), title: deal.lot.title, em: '−' + deal.pct + '%',
+text: t('hm_deal_s').replace('{price}', formatCoins(deal.lot.price)), btn: t('hm_look'),
+img: typeof steamImg === 'function' ? steamImg(deal.lot.photo_url, 256, 192) : deal.lot.photo_url, act: ['skins', 'lot:' + deal.lot.id] });
+}
 const r = promoRaffle;
 const left = r ? promoLeft(r.ends_at) : '';
 if (r && left){
 const w = Number(r.winners_count) || 1;
 const img = r.gif_url || (r.prize_skin && r.prize_skin.photo_url) || '';
-slides.push({ key: 'raffle' + r.id, kicker: '🎁 ' + t('sp_raffle_tag') + ' · ⏳ ' + left, title: r.title || '', em: t('hm_free'),
+slides.push({ key: 'raffle' + r.id, kicker: t('sp_raffle_tag') + ' · ⏳ ' + left, title: r.title || '', em: t('hm_free'),
 text: t('sp_raffle_meta').replace('{w}', w).replace('{ww}', plural(w, t('sp_winner_1'), t('sp_winner_2'), t('sp_winner_5'))).replace('{p}', Number(r.participants) || 0),
 btn: t('sp_raffle_btn'), img, go: () => { hideHome(); goToScreen('timer'); } });
 }
-const deal = heroDeal();
-if (deal){
-slides.push({ key: 'deal' + deal.lot.id, kicker: '🔥 ' + t('hm_deal'), title: deal.lot.title, em: '−' + deal.pct + '%',
-text: t('hm_deal_s').replace('{price}', formatCoins(deal.lot.price)), btn: t('hm_look'),
-img: typeof steamImg === 'function' ? steamImg(deal.lot.photo_url, 256, 192) : deal.lot.photo_url, act: ['skins', 'lot:' + deal.lot.id] });
-}
 if (promoStarRef && promoStarRef.enabled && promoStarRef.reward){
-slides.push({ key: 'starref', kicker: '⭐ ' + t('sp_starref_t'), title: t('hm_starref_t'), em: '+' + promoStarRef.reward + ' ⭐',
+slides.push({ key: 'starref', kicker: t('sp_starref_t'), title: t('hm_starref_t'), em: '+' + promoStarRef.reward + ' ⭐',
 text: t('sp_starref_s').replace('{n}', promoStarRef.reward), btn: t('hm_invite'), shady: true, promo: 'stars' });
 }
 if (promoRewardsOn){
-slides.push({ key: 'rewards', kicker: '🏆 ' + t('sp_rewards_t'), title: t('hm_rewards_t'), em: '', text: t('sp_rewards_s'), btn: t('hm_to_chat'), shady: true, promo: 'chat' });
+slides.push({ key: 'rewards', kicker: t('sp_rewards_t'), title: t('hm_rewards_t'), em: '', text: t('sp_rewards_s'), btn: t('hm_to_chat'), shady: true, promo: 'chat' });
 }
 slides.push({ key: 'brand', kicker: '✦ DGHOST MARKET', title: t('hm_brand_t'), em: t('hm_brand_em'), text: t('hm_brand_s'), btn: t('hm_to_catalog'), shady: true, act: ['skins', ''] });
 const key = slides.map(x => x.key + (x.title || '')).join('|') + currentLang;
