@@ -77,30 +77,137 @@ deals.insertBefore(h, deals.firstChild);
 // ---------- нижнее меню ----------
 function navButtons(){ return [...document.querySelectorAll('#bottomNav .nav-btn')]; }
 
-function activeIndex(screen){
-if (screen === 'profile' || screen === 'pro') return -1;
-if (current === 'gifts'){
-if (screen !== 'gifts') return -1;
-const tab = document.querySelector('#gfTabs [data-gf-tab].active');
-return { buy: 0, send: 1, mine: 2 }[tab ? tab.dataset.gfTab : 'buy'];
-}
-if (current === 'topup') return { topup: 0, deals: 1, support: 2 }[screen] ?? -1;
-return null; // Скины: подсветку ставит switchTab
-}
-
+// Нижнее меню одно на весь маркет: Маркет · Сделки · «+» · Хочу · Профиль
+// (Витрина 2). Подписи не меняются по разделам; разделы — вкладками сверху.
+const NAV_ACTIVE = { shop: 'tabShopBtn', gifts: 'tabShopBtn', topup: 'tabShopBtn', auctions: 'tabShopBtn', timer: 'tabShopBtn',
+deals: 'tabDealsBtn', lots: 'tabLotsBtn', buyRequests: 'tabWantsBtn', profile: 'tabProfileBtn', pro: 'tabProfileBtn' };
 function applyNav(screen){
-const sp = SPACES[current];
-// Где ты — маленькой подписью у логотипа (строка «‹ 01 / …» на телефоне скрыта).
 const label = document.getElementById('brandSpace');
-if (label){ label.setAttribute('data-i18n', sp.title); label.textContent = t(sp.title); }
-navButtons().forEach((btn, i) => {
-const label = btn.querySelector('.nav-label');
-if (label && sp.nav[i]){ label.setAttribute('data-i18n', sp.nav[i]); label.textContent = t(sp.nav[i]); }
-});
-const idx = activeIndex(screen);
-if (idx !== null) navButtons().forEach((btn, i) => btn.classList.toggle('active', i === idx));
+// Раздел видно по вкладкам сверху — у логотипа просто «DGhost».
+if (label){ label.removeAttribute('data-i18n'); label.textContent = 'DGhost'; }
+const on = NAV_ACTIVE[screen] || '';
+navButtons().forEach(btn => btn.classList.toggle('active', btn.id === on));
+syncSegs();
 if (typeof dgNavPill === 'function') requestAnimationFrame(dgNavPill);
 }
+
+// ---------- вкладки маркета: Скины CS2 · NFT-подарки · Донат ----------
+// Одна и та же полоска сверху экранов #screenShop, #screenGifts, #screenTopup:
+// переключает раздел, не уходя из «Маркета».
+const SEGS = [['skins', 'hm_seg_skins'], ['gifts', 'hm_seg_gifts'], ['topup', 'hm_seg_topup']];
+function makeSeg(){
+const nav = document.createElement('nav');
+nav.className = 'mk-seg';
+nav.setAttribute('role', 'tablist');
+nav.innerHTML = SEGS.map(([key, l]) => `<button type="button" role="tab" data-mk-space="${key}"><span data-i18n="${l}">${escapeHtml(t(l))}</span></button>`).join('');
+return nav;
+}
+function mountSegs(){
+['screenShop', 'screenGifts', 'screenTopup'].forEach(id => {
+const scr = document.getElementById(id);
+if (!scr || scr.querySelector(':scope > .mk-seg')) return;
+const head = scr.querySelector(':scope > .sp-head');
+// В «Скинах» — первой строкой, над поиском (поиск стоит над баннером).
+const search = id === 'screenShop' ? document.getElementById('shopSearchAnchor') : null;
+scr.insertBefore(makeSeg(), search || (head ? head.nextSibling : scr.firstChild));
+});
+}
+let topupKnown = false;   // каталог доната ответил (renderTopupStrip)
+function syncSegs(){
+// «Донат» прячем, только когда сервер сказал, что раздел выключен.
+const gtOff = topupKnown && typeof gtEnabled !== 'undefined' && !gtEnabled;
+document.querySelectorAll('.mk-seg [data-mk-space]').forEach(b => {
+const on = b.dataset.mkSpace === current;
+b.classList.toggle('on', on);
+b.setAttribute('aria-selected', on ? 'true' : 'false');
+if (b.dataset.mkSpace === 'topup') b.hidden = gtOff;
+});
+}
+document.addEventListener('click', (e) => {
+const b = e.target.closest('[data-mk-space]');
+if (!b) return;
+const key = b.dataset.mkSpace;
+if (typeof haptic === 'function') haptic('select');
+if (key === current){
+// Та же вкладка — к началу раздела.
+goToScreen(SPACES[key].root);
+if (key === 'topup' && typeof showTopupView === 'function') showTopupView(false);
+window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+return;
+}
+saveSpace();
+hideHome();
+enter(key);
+});
+
+// ---------- вкладка «Донат»: Stars · Premium · Steam плитками и «Продай Stars» ----------
+// Над разделами каталога (#gtTypeChips). Данные — каталог из памяти (gtItems).
+function renderDonatTop(){
+const view = document.getElementById('gtCatalogView');
+if (!view) return;
+let box = document.getElementById('mkDonatTop');
+if (!box){
+box = document.createElement('div');
+box.id = 'mkDonatTop';
+box.className = 'mk-donat';
+view.insertBefore(box, document.getElementById('gtTypeChips'));
+box.addEventListener('click', (e) => {
+const tile = e.target.closest('[data-mk-gt]');
+if (tile && typeof openTopupCategory === 'function'){ openTopupCategory(tile.dataset.mkGt); return; }
+if (e.target.closest('[data-mk-stars]') && window.dgSellStars){ goToScreen('profile'); setTimeout(() => window.dgSellStars.open(), 300); }
+});
+}
+const items = typeof gtItems !== 'undefined' ? gtItems : [];
+const tgSvc = items.filter(c => c.type === 'telegram');
+const tiles = [
+[tgSvc.find(c => /stars/.test(c.slug || '')), 'st', '⭐', 'Stars'],
+[tgSvc.find(c => /premium/.test(c.slug || '')), 'pm', '✦', 'Premium'],
+[items.find(c => c.type === 'steam'), 'sm', '◎', 'Steam'],
+].filter(x => x[0]);
+const sell = window.dgSellStars && window.dgSellStars.available();
+box.innerHTML = (tiles.length ? `<div class="mk-dt-row">${tiles.map(([c, cls, ico, short]) => `<button type="button" class="mk-dt mk-dt-${cls}" data-mk-gt="${escapeHtml(c.slug)}" aria-label="${escapeHtml(c.name || short)}"><span class="mk-dt-ic" aria-hidden="true">${ico}</span><b>${short}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', shortCount(c.from_uzs))) : ''}</small></button>`).join('')}</div>` : '')
++ (sell ? `<button type="button" class="hm-sellbtn mk-stars" data-mk-stars><span class="hm-sell-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(window.dgSellStars.rate())))}</small></span><i aria-hidden="true">→</i></button>` : '');
+}
+document.addEventListener('dg-stars-info', renderDonatTop);
+
+// «Поддержка» в строке доверия под каталогом.
+const trustSupport = document.getElementById('mkTrustSupport');
+if (trustSupport) trustSupport.addEventListener('click', () => { if (typeof openSupport === 'function') openSupport(); else goToScreen('support'); });
+
+// ---------- «+»: шторка «Что продаём?» ----------
+let sellSheet = null;
+function openSellSheet(){
+if (!sellSheet){
+sellSheet = document.createElement('div');
+sellSheet.className = 'edit-overlay mk-sell';
+sellSheet.id = 'mkSellOverlay';
+document.body.appendChild(sellSheet);
+sellSheet.addEventListener('click', (e) => {
+if (e.target === sellSheet || e.target.closest('[data-mk-close]')){ closeSellSheet(); return; }
+const go = e.target.closest('[data-mk-sell]');
+if (!go) return;
+closeSellSheet();
+const kind = go.dataset.mkSell;
+if (kind === 'skin'){ goToScreen('lots'); setTimeout(() => { const btn = document.getElementById('addSkinBtn'); if (btn) btn.click(); }, 150); }
+else if (kind === 'gift'){ saveSpace(); enter('gifts'); if (typeof setGiftsTab === 'function') setGiftsTab('mine'); }
+else if (kind === 'stars'){ if (window.dgSellStars){ goToScreen('profile'); setTimeout(() => window.dgSellStars.open(), 300); } }
+else goToScreen('lots');
+});
+}
+const mine = typeof currentUserId !== 'undefined' && currentUserId && typeof lastSkins !== 'undefined' ? lastSkins.filter(x => x.seller_id === currentUserId).length : 0;
+const stars = window.dgSellStars && window.dgSellStars.available();
+sellSheet.innerHTML = `<div class="edit-sheet mk-sell-sheet" role="dialog" aria-modal="true" aria-labelledby="mkSellT">
+<div class="mk-sell-grab" aria-hidden="true"></div>
+<h2 id="mkSellT">${escapeHtml(t('mk_sell_t'))}</h2>
+<p class="mk-sell-s">${escapeHtml(t('mk_sell_s'))}</p>
+<button type="button" class="mk-sell-opt" data-mk-sell="skin"><img src="icons/cat-rifles.webp" alt="" width="66" height="44"><span><b>${escapeHtml(t('mk_sell_skin_t'))}</b><small>${escapeHtml(t('mk_sell_skin_s'))}</small></span><i aria-hidden="true">›</i></button>
+<button type="button" class="mk-sell-opt" data-mk-sell="gift"><span class="mk-sell-ico" aria-hidden="true">🎁</span><span><b>${escapeHtml(t('mk_sell_gift_t'))}</b><small>${escapeHtml(t('gf_sell_note'))}</small></span><i aria-hidden="true">›</i></button>
+${stars ? `<button type="button" class="mk-sell-opt" data-mk-sell="stars"><span class="mk-sell-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(window.dgSellStars.rate())))}</small></span><i aria-hidden="true">›</i></button>` : ''}
+<button type="button" class="mk-sell-lots" data-mk-sell="lots">${escapeHtml(t('mk_sell_lots'))}${mine ? ` · ${mine}` : ''}</button>
+</div>`;
+sellSheet.classList.add('show');
+}
+function closeSellSheet(){ if (sellSheet) sellSheet.classList.remove('show'); }
 
 function route(i){
 if (current === 'gifts'){
@@ -114,14 +221,19 @@ else if (i === 2){ if (typeof openSupport === 'function') openSupport(); else go
 applyNav(currentTab);
 }
 
-// В Подарках и Пополнениях кнопки меню ведут в своё — перехватываем
-// клик раньше обработчиков самих кнопок (они настроены на Скины).
+// Нижнее меню: «+» открывает шторку, «Хочу» — экран «Хочу», «Маркет» —
+// открытый раздел маркета (Скины, Подарки или Донат). Перехватываем
+// раньше обработчиков самих кнопок (app-navigation.js).
 document.getElementById('bottomNav').addEventListener('click', (e) => {
 const btn = e.target.closest('.nav-btn');
-if (!btn || current === 'skins') return;
-e.stopImmediatePropagation();
-e.preventDefault();
-route(navButtons().indexOf(btn));
+if (!btn) return;
+if (btn.id === 'tabLotsBtn'){ e.stopImmediatePropagation(); e.preventDefault(); openSellSheet(); return; }
+if (btn.id === 'tabWantsBtn'){ e.stopImmediatePropagation(); e.preventDefault(); goToScreen('buyRequests'); return; }
+if (btn.id === 'tabShopBtn' && current !== 'skins'){
+e.stopImmediatePropagation(); e.preventDefault();
+goToScreen(SPACES[current].root);
+if (current === 'topup' && typeof showTopupView === 'function') showTopupView(false);
+}
 }, true);
 
 // ---------- переключение экранов ----------
@@ -537,7 +649,15 @@ function renderHome(){
 renderHead(); renderCats(); renderPopular(); renderHomeGifts(); renderHomeTopups(); renderTrust(); renderLive(); renderPromo();
 }
 
-function showHome(animate){
+// HOME больше не показываем (Витрина 2): главная — сам маркет с вкладками.
+// Логотип, «‹» в шапке раздела и ПК-логотип ведут в «Скины CS2».
+// Старый экран оставлен как showSpacesHome — на случай возврата.
+function showHome(){
+hideHome();
+if (current !== 'skins') saveSpace();
+enter('skins');
+}
+function showSpacesHome(animate){
 if (!home) buildHome();
 if (!home.hidden) return;
 saveSpace();
@@ -725,6 +845,9 @@ track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
 }, 6000);
 function loadPromo(){
 if (promoLoaded) { renderPromo(); return; }
+// Данные приходят по одному — после каждого перерисовываем и баннер «Скинов».
+const baseRender = renderPromo;
+renderPromo = function(){ baseRender(); if (typeof window.renderPromo === 'function') window.renderPromo(); };
 promoLoaded = true;
 renderPromo();
 fetch(API_BASE + '/api/giveaway')
@@ -743,6 +866,21 @@ fetch(API_BASE + '/api/stars_ref/info?init_data=' + encodeURIComponent(tg.initDa
 }
 }
 document.addEventListener('dg-stars-info', () => { if (promoLoaded) renderPromo(); });
+// Баннер «Скинов» (app-home.js: promoSlides) берёт отсюда слайды бывшей
+// главной: «Stars за друзей» и «Награды недели» (Витрина 2).
+window.dgPromoExtra = function(){
+const out = [];
+if (promoStarRef && promoStarRef.enabled && promoStarRef.reward){
+out.push({ key: 'starref' + promoStarRef.reward, kicker: t('sp_starref_t'), title: t('hm_starref_t') + ' +' + promoStarRef.reward + ' ⭐',
+text: t('sp_starref_s').replace('{n}', promoStarRef.reward), btn: t('hm_invite'), image: 'shady/full/shady-hand.webp',
+action: () => { goToScreen('profile'); setTimeout(() => { const b = document.getElementById('starRefBox'); if (b && !b.hidden) b.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); }, 350); } });
+}
+if (promoRewardsOn){
+out.push({ key: 'rewards', kicker: t('sp_rewards_t'), title: t('hm_rewards_t'), text: t('sp_rewards_s'), btn: t('hm_to_chat'), image: 'shady/full/shady-trophy.webp',
+action: () => { if (typeof tg !== 'undefined' && tg && typeof tg.openTelegramLink === 'function') tg.openTelegramLink(CHAT_URL); else window.open(CHAT_URL, '_blank', 'noopener'); } });
+}
+return out;
+};
 function promoClick(e){
 if (e.target.closest('#spRaffle')){ hideHome(); goToScreen('timer'); return true; }
 const mini = e.target.closest('[data-sp-promo]');
@@ -765,7 +903,7 @@ return true;
 // Каталог пополнений пришёл (Маркет его тоже рисует) — обновим плитки и ленту на HOME.
 if (typeof renderTopupStrip === 'function'){
 const baseTopupStrip = renderTopupStrip;
-renderTopupStrip = function(){ baseTopupStrip(); if (home) renderHomeTopups(); };
+renderTopupStrip = function(){ baseTopupStrip(); topupKnown = true; syncSegs(); renderDonatTop(); if (home) renderHomeTopups(); };
 }
 // Баланс в шапке HOME — тот же, что в шапке мини-аппа (приходит позже, с профилем).
 (function watchBalance(){
@@ -774,6 +912,7 @@ if (bal && typeof MutationObserver === 'function') new MutationObserver(() => { 
 })();
 
 window.dgShowSpaces = showHome;
+window.dgShowSpacesHome = showSpacesHome;
 
 // Для ПК-шапки (app-desktop.js): текущее пространство, его разделы,
 // переход в раздел и переключение пространства без HOME.
@@ -831,6 +970,8 @@ if (back && !document.querySelector('.edit-overlay.show, .buy-overlay.show')) ba
 
 // ---------- старт ----------
 mountHeads();
+mountSegs();
+loadPromo();
 document.documentElement.dataset.space = current;
 
 let target = null;
@@ -842,6 +983,7 @@ const spaceLink = target && /^space_(skins|gifts|topup)$/.exec(target);
 // раздела. Ссылка на раздел или экран (?open=…, startapp) — сразу туда.
 if (spaceLink) enter(spaceLink[1]);
 else if (target) { /* openScreenFromLaunch откроет нужный экран сам */ }
-else showHome(false);
+else enter('skins');
+mountSegs();
 applyNav(typeof currentTab !== 'undefined' ? currentTab : 'shop');
 })();

@@ -82,6 +82,8 @@ image: auctions[0].photo_url || '',
 action: () => goToScreen('auctions'),
 });
 }
+// «Stars за друзей», «Награды недели» — с бывшей главной (app-spaces.js).
+if (typeof window.dgPromoExtra === 'function') window.dgPromoExtra().forEach(x => slides.push(x));
 slides.push({
 key: 'sell',
 kicker: '',
