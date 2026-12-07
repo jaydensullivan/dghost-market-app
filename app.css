@@ -7383,3 +7383,74 @@ body.theme-light #screenProfile .pf-hero #rain{ display:none; }
 #screenProfile #pfMenu .pf-acc-hd > *{ align-self:center; }
 #screenProfile #pfMenu .pf-acc-t{ flex:0 0 auto; max-width:62%; }
 #screenProfile #pfMenu .pf-acc-hint{ white-space:normal; line-height:1.25; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+
+/* ───────── Витрина 7 · «+» и выставление скина (эскиз board3, экраны 1–3) ───────── */
+/* Шторка «Что продаём?»: картинки вариантов, внизу «Лот по ссылке» и «Мои лоты». */
+.mk-sell-pic{ flex:none; display:grid; place-items:center; width:66px; height:56px; border-radius:12px; overflow:hidden; background:var(--dg-surface-2); }
+.mk-sell-pic.is-skin{ background:radial-gradient(ellipse at 50% 110%, rgb(216 84 84 / .55), transparent 70%), linear-gradient(180deg, rgb(216 84 84 / .25), rgb(9 7 15 / .9)); }
+.mk-sell-pic img{ width:100%; height:100%; object-fit:contain; padding:4px; box-sizing:border-box; }
+.mk-sell-pic:not(.is-skin) img{ padding:0; object-fit:cover; }
+.mk-sell-row{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px; }
+.mk-sell-row .mk-sell-lots{ gap:8px; margin:0; padding:0 8px; text-align:center; line-height:1.2; }
+.mk-sell-row .mk-sell-lots svg{ flex:none; color:var(--dg-text-2); }
+
+/* Шаги «1 из 2 / 2 из 2». */
+.sell-steps{ display:grid; grid-template-columns:1fr 1fr auto; align-items:center; gap:6px; margin:2px 0 12px; }
+.sell-steps[hidden]{ display:none; }
+.sell-steps > i{ height:4px; border-radius:2px; background:var(--dg-border-strong); }
+.sell-steps > i.on{ background:rgb(var(--dg-primary-rgb)); }
+.sell-steps > span{ margin-left:6px; font-size:12px; font-weight:600; color:var(--dg-text-3); white-space:nowrap; }
+
+/* Инвентарь: сетка в 3 колонки, карточка — фото в цвете редкости, имя, оружие.
+   Нажатие на карточку выбирает её (как и раньше), «Подробнее» — значок ⓘ. */
+#inventoryOverlay .inventory-grid{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+#inventoryOverlay .inv-item{ border:1px solid var(--dg-border); border-radius:14px; }
+#inventoryOverlay .inv-item .inv-item-photo{ aspect-ratio:1/1; padding:22px 6px 4px; }
+#inventoryOverlay .inv-badges{ top:5px; left:5px; right:34px; }
+#inventoryOverlay .inv-fav{ top:3px; right:3px; width:26px; height:26px; }
+#inventoryOverlay .inv-item-body{ position:static; padding:6px 8px 8px; text-align:left; }
+#inventoryOverlay .inv-item-skin{ order:-1; font-size:12px; line-height:1.25; -webkit-line-clamp:1; min-height:0; }
+#inventoryOverlay .inv-item-weapon{ font-size:11px; min-height:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#inventoryOverlay .inv-item-body{ display:flex; flex-direction:column; }
+#inventoryOverlay .inv-item .inv-item-wearbar{ margin-top:6px; height:3px; }
+#inventoryOverlay .inv-float-line{ display:none; }
+#inventoryOverlay .inv-item-price{ margin:4px 0 0; font-size:12px; }
+#inventoryOverlay .inv-item-actions{ margin:0; padding:0; }
+#inventoryOverlay .inv-pick{ display:none; }
+#inventoryOverlay .inv-more{ position:absolute; z-index:3; right:5px; bottom:6px; width:24px; height:24px; min-height:0; padding:0; border:1px solid var(--dg-border); border-radius:50%; font-size:0; background:var(--dg-surface-2); color:var(--dg-text-2); }
+#inventoryOverlay .inv-item-body{ padding-right:32px; }
+#inventoryOverlay .inv-more::before{ content:"i"; font:700 12px/22px var(--dg-font); }
+#inventoryOverlay .inv-item.selected{ border-color:rgb(var(--dg-primary-rgb)); box-shadow:0 0 0 2px rgb(var(--dg-primary-rgb)); }
+#inventoryOverlay .inv-item.selected .inv-item-photo::after{ content:"✓"; position:absolute; z-index:3; left:6px; bottom:6px; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; background:rgb(var(--dg-primary-rgb)); color:#fff; font-size:13px; font-weight:800; }
+/* Низ: «Продолжить» — главная кнопка во всю ширину. */
+#inventoryOverlay .inv-picked{ border-color:var(--dg-border); background:var(--dg-surface-2); }
+#inventoryOverlay .inv-continue{ order:3; flex:1 1 100%; min-height:48px; border-radius:14px; font-size:15px; }
+#inventoryOverlay .inv-sell-all{ order:4; }
+
+/* Цена: скин строкой сверху, крупное поле цены, подсказки цены под ним, «получишь» итогом. */
+#quickSellOverlay .edit-sheet{ display:flex; flex-direction:column; }
+#quickSellOverlay .edit-sheet > *{ order:5; }
+#quickSellOverlay .edit-sheet > :first-child{ order:0; }
+#quickSellOverlay .sell-steps{ order:1; margin-top:10px; }
+#quickSellOverlay .qs-photo, #quickSellOverlay .qs-name, #quickSellOverlay .qs-sub, #quickSellOverlay #qsWearBar, #quickSellOverlay #qsFloatRow{ order:2; }
+#quickSellOverlay .edit-field{ order:3; }
+#quickSellOverlay #qsPriceChips{ order:4; }
+#quickSellOverlay #qsMarketPricePreview{ order:4; }
+#quickSellOverlay .qs-photo{ align-self:flex-start; width:96px; height:72px; margin:0 0 -72px; border-radius:12px; }
+#quickSellOverlay .qs-name, #quickSellOverlay .qs-sub, #quickSellOverlay #qsWearBar, #quickSellOverlay #qsFloatRow{ margin-left:108px; text-align:left; justify-content:flex-start; }
+#quickSellOverlay .qs-name{ min-height:0; font-size:15px; font-weight:700; }
+#quickSellOverlay #qsFloatRow{ margin-bottom:14px; }
+#quickSellOverlay .qs-sub{ margin-top:2px; }
+#quickSellOverlay .edit-field{ margin-top:10px; padding:12px 14px; border:1px solid rgb(var(--dg-primary-rgb) / .55); border-radius:16px; background:rgb(var(--dg-primary-rgb) / .08); }
+#quickSellOverlay .edit-field label{ font-size:12px; color:var(--dg-text-3); }
+#quickSellOverlay #qsPrice{ height:auto; padding:4px 0; border:0; background:none; box-shadow:none; font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; color:var(--dg-text); }
+#quickSellOverlay .net-payout{ margin-top:6px; font-size:13px; font-weight:600; color:var(--dg-text-2); }
+#quickSellOverlay .net-payout:empty{ display:none; }
+#quickSellOverlay #qsPriceChips{ margin:10px 0 4px; }
+#quickSellOverlay .qs-chip{ min-height:var(--dg-hit, 44px); border-color:var(--dg-border); border-radius:12px; }
+#quickSellOverlay .qs-chip.on{ border-color:rgb(var(--dg-primary-rgb)); background:rgb(var(--dg-primary-rgb) / .18); }
+#quickSellOverlay .edit-actions{ margin-top:12px; }
+#quickSellOverlay #quickSellConfirm{ flex:2 1 0; min-height:52px; border-radius:16px; font-size:16px; }
+#quickSellOverlay #qsWearBar{ width:auto; max-width:none; margin-right:0; }
+#quickSellOverlay #qsFloatRow{ width:auto; max-width:none; gap:10px; margin-right:0; }
+.mk-sell-opt > span.mk-sell-pic{ flex:0 0 66px; width:66px; }

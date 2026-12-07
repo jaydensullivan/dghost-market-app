@@ -480,6 +480,7 @@ document.getElementById('invTypeFilter').value = 'all';
 document.getElementById('invWearFilter').value = 'all';
 document.getElementById('invSort').value = inventoryPickHandler ? 'steam' : 'price';
 document.getElementById('invHeadSub').textContent = inventoryPickHandler ? dict.inv_subtitle_pick : dict.inv_subtitle;
+document.getElementById('invSteps').hidden = !!inventoryPickHandler;
 renderInvPicked();
 inventoryOverlay.classList.add('show');
 inventoryOverlay.querySelector('.inventory-sheet').scrollTop = 0;
