@@ -479,7 +479,13 @@ document.getElementById('invSearch').value = '';
 document.getElementById('invTypeFilter').value = 'all';
 document.getElementById('invWearFilter').value = 'all';
 document.getElementById('invSort').value = inventoryPickHandler ? 'steam' : 'price';
-document.getElementById('invHeadSub').textContent = inventoryPickHandler ? dict.inv_subtitle_pick : dict.inv_subtitle;
+// Витрина 18: при продаже заголовок — «Выбери скин», под ним «Инвентарь Steam».
+const invTitle = document.getElementById('invHeadTitle');
+invTitle.dataset.i18n = inventoryPickHandler ? 'inv_title' : 'inv_title_sell';
+invTitle.textContent = inventoryPickHandler ? dict.inv_title : dict.inv_title_sell;
+const invSub = document.getElementById('invHeadSub');
+invSub.dataset.i18n = inventoryPickHandler ? 'inv_subtitle_pick' : 'inv_title';
+invSub.textContent = inventoryPickHandler ? dict.inv_subtitle_pick : dict.inv_title;
 document.getElementById('invSteps').hidden = !!inventoryPickHandler;
 renderInvPicked();
 inventoryOverlay.classList.add('show');
@@ -927,6 +933,8 @@ if (invDetailItem) pickInventoryItem(invDetailItem);
 
 let sellQueue = [];
 let sellQueueTotal = 0;
+
+document.getElementById('invBackBtn').addEventListener('click', () => document.getElementById('inventoryCancel').click());
 
 document.getElementById('invContinueBtn').addEventListener('click', () => {
 if (!invPicked.length) return;
