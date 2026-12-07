@@ -548,6 +548,8 @@ d3_hint: "Test 5 soniya davomida test modelini aylantirib, kadrlar chastotasini 
 d3_saved: "Natija saqlandi",
 st_title: "Stikerlar",
 bw_no_stickers: "yo'q",
+bl_trade: "Almashish",
+bl_trade_now: "darhol",
 st_wear: "{p}% o'chgan",
 st_fresh: "yangidek",
 gw_you: "bu siz",

@@ -548,6 +548,8 @@ d3_hint: "The test spins a sample model for 5 seconds and measures frame rate. T
 d3_saved: "Result saved",
 st_title: "Stickers",
 bw_no_stickers: "none",
+bl_trade: "Trade",
+bl_trade_now: "instant",
 st_wear: "{p}% scraped",
 st_fresh: "like new",
 gw_you: "that's you",
