@@ -187,12 +187,14 @@ if (e.target.closest('[data-mk-stars]') && window.dgSellStars){ goToScreen('prof
 const items = typeof gtItems !== 'undefined' ? gtItems : [];
 const tgSvc = items.filter(c => c.type === 'telegram');
 const tiles = [
-[tgSvc.find(c => /stars/.test(c.slug || '')), 'st', '⭐', 'Stars'],
+[tgSvc.find(c => /stars/.test(c.slug || '')), 'st', '⭐', 'Telegram Stars'],
 [tgSvc.find(c => /premium/.test(c.slug || '')), 'pm', '✦', 'Premium'],
 [items.find(c => c.type === 'steam'), 'sm', '◎', 'Steam'],
 ].filter(x => x[0]);
 const sell = window.dgSellStars && window.dgSellStars.available();
-box.innerHTML = (tiles.length ? `<div class="mk-dt-row">${tiles.map(([c, cls, ico, short]) => `<button type="button" class="mk-dt mk-dt-${cls}" data-mk-gt="${escapeHtml(c.slug)}" aria-label="${escapeHtml(c.name || short)}"><span class="mk-dt-ic" aria-hidden="true">${ico}</span><b>${short}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', shortCount(c.from_uzs))) : ''}</small></button>`).join('')}</div>` : '')
+// Витрина 15: заголовок «Донат · Игры, Steam и Telegram» над плитками (только телефон).
+const head = tiles.length || sell ? `<div class="mk-dn-head"><h2>${escapeHtml(t('gt_title'))}</h2><p>${escapeHtml(t('mk_dn_sub'))}</p></div>` : '';
+box.innerHTML = head + (tiles.length ? `<div class="mk-dt-row">${tiles.map(([c, cls, ico, short]) => `<button type="button" class="mk-dt mk-dt-${cls}" data-mk-gt="${escapeHtml(c.slug)}" aria-label="${escapeHtml(c.name || short)}"><span class="mk-dt-ic" aria-hidden="true">${ico}</span><b>${short}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', shortCount(c.from_uzs))) : ''}</small></button>`).join('')}</div>` : '')
 + (sell ? `<button type="button" class="hm-sellbtn mk-stars" data-mk-stars><span class="hm-sell-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(window.dgSellStars.rate())))}</small></span><i aria-hidden="true">→</i></button>` : '');
 }
 document.addEventListener('dg-stars-info', renderDonatTop);
@@ -939,7 +941,9 @@ return true;
 // Каталог пополнений пришёл (Маркет его тоже рисует) — обновим плитки и ленту на HOME.
 if (typeof renderTopupStrip === 'function'){
 const baseTopupStrip = renderTopupStrip;
-renderTopupStrip = function(){ baseTopupStrip(); topupKnown = true; syncSegs(); renderDonatTop(); if (home) renderHomeTopups(); };
+renderTopupStrip = function(){ baseTopupStrip(); topupKnown = true; syncSegs(); const had = document.querySelectorAll('#mkDonatTop [data-mk-gt]').length; renderDonatTop(); if (home) renderHomeTopups();
+// Плитки появились впервые — перерисуем каталог, чтобы «Сервисы» их не повторяли (Витрина 15).
+if (!had && document.querySelector('#mkDonatTop [data-mk-gt]') && typeof renderTopupCatalog === 'function' && gtItems.length && !(document.getElementById('gtSearch').value || '').trim()) renderTopupCatalog(gtItems); };
 }
 // Баланс в шапке HOME — тот же, что в шапке мини-аппа (приходит позже, с профилем).
 (function watchBalance(){
