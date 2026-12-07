@@ -7811,3 +7811,4 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 /* Длинные названия — с многоточием, а не обрубленные. */
 #inventoryOverlay .inv-item-skin{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (prefers-reduced-motion: reduce){ #screenProfile .pf-hero-btn:active{ transform:none; } }
+#inventoryOverlay .inv-badge-wait{ white-space:nowrap; font-size:10px; padding:2px 5px; letter-spacing:0; }
