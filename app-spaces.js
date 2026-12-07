@@ -102,15 +102,42 @@ nav.setAttribute('role', 'tablist');
 nav.innerHTML = SEGS.map(([key, l]) => `<button type="button" role="tab" data-mk-space="${key}"><span data-i18n="${l}">${escapeHtml(t(l))}</span></button>`).join('');
 return nav;
 }
+const movedSearch = [];
+function placeMovedSearch(){
+const desk = document.documentElement.classList.contains('dg-desk');
+movedSearch.forEach(({ search, home, seg }) => {
+if (desk){ if (home.nextSibling !== search) home.after(search); }
+else if (seg.previousSibling !== search) seg.before(search);
+});
+}
+new MutationObserver(placeMovedSearch).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 function mountSegs(){
 ['screenShop', 'screenGifts', 'screenTopup'].forEach(id => {
 const scr = document.getElementById(id);
 if (!scr || scr.querySelector(':scope > .mk-seg')) return;
 const head = scr.querySelector(':scope > .sp-head');
-// В «Скинах» — первой строкой, над поиском (поиск стоит над баннером).
-const search = id === 'screenShop' ? document.getElementById('shopSearchAnchor') : null;
-scr.insertBefore(makeSeg(), search || (head ? head.nextSibling : scr.firstChild));
+// Витрина 12 (эскиз «маркет с тремя вкладками»): сверху поиск раздела,
+// под ним вкладки. Поиск Подарков и Доната переезжает из глубины экрана
+// в начало (ID и обработчики те же); в Подарках он виден только во
+// вкладке «Купить», в Донате — только в каталоге (app.css).
+const gt = document.getElementById('gtSearch');
+const search = id === 'screenShop' ? document.getElementById('shopSearchAnchor')
+: id === 'screenGifts' ? scr.querySelector('.gf-search-row')
+: (gt ? gt.closest('.shop-search') : null);
+const top = head ? head.nextSibling : scr.firstChild;
+const seg = makeSeg();
+if (search && id !== 'screenShop'){
+// На ПК (app-desktop.js, класс dg-desk) поиск остаётся на прежнем месте:
+// там своя верхняя панель. Метка — куда вернуть при расширении окна.
+search.classList.add('mk-search');
+const home = document.createComment('mkSearchHome');
+search.before(home);
+scr.insertBefore(seg, top);
+movedSearch.push({ search, home, seg });
+} else if (search) search.after(seg);
+else scr.insertBefore(seg, top);
 });
+placeMovedSearch();
 }
 let topupKnown = false;   // каталог доната ответил (renderTopupStrip)
 function syncSegs(){
