@@ -7524,3 +7524,7 @@ body.theme-light #screenProfile .pf-hero #rain{ display:none; }
 /* невысокий экран: поза меньше, чтобы кнопка была видна без прокрутки */
 @media (max-height:700px){ .onb-art{ width:min(60vw, 230px); margin:4px 0 12px; } .onb-art.is-sm{ width:min(44vw, 170px); } }
 html.dg-desk #onboardingOverlay.onb .onb-wrap{ padding-top:40px; }
+
+/* ===== Витрина 11 · приветствие открывается само при первом входе =====
+   Прокрутка внутри приветствия не уводит страницу под ним. */
+#onboardingOverlay.onb{ overscroll-behavior:contain; }

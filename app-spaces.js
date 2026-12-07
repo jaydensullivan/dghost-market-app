@@ -326,6 +326,9 @@ function maybeIntro(key){
 if (!INTRO_ICONS[key] || introSeen(key) || document.getElementById('spIntro')) return;
 setTimeout(() => {
 if (current !== key || document.documentElement.classList.contains('sp-home-open') || introSeen(key)) return;
+// Поверх приветствия (app-withdraw.js) не открываем — оно само решит, нужен ли этот рассказ.
+const onb = document.getElementById('onboardingOverlay');
+if (onb && onb.classList.contains('show')) return;
 showIntro(key);
 }, 450);
 }
