@@ -7643,7 +7643,8 @@ html:not(.dg-desk) body.layout-large #skinsList .skin-card:has(.skin-badge-float
 .buy-sticky-bar .buy-guarantee{ display:flex; flex-wrap:wrap; justify-content:center; gap:0 14px; white-space:normal; overflow:visible; margin:-4px 0 -2px; color:var(--dg-text-2); }
 .buy-sticky-bar .buy-guarantee[style*="none"]{ display:none; }
 .buy-sticky-bar .buy-guarantee .bg-item{ min-height:40px; font-size:12.5px; }
-.buy-sticky-bar .buy-guarantee .bg-item svg{ color:var(--dg-text-3); }
+.buy-sticky-bar .buy-guarantee .bg-item svg{ flex:0 0 auto; color:var(--dg-text-3); }
+
 .buy-sticky-bar .buy-guarantee .bg-item + .bg-item::before{ content:none; }
 }
 @media (max-width:379px){
