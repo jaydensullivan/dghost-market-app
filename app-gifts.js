@@ -76,6 +76,12 @@ function gfRarityScore(item){
 return [item.model_rarity, item.symbol_rarity, item.backdrop_rarity].reduce((s, r) => s + (r ? 1000 / r : 0), 0);
 }
 
+// «Vice Cream #428928» — номер приглушённым (Витрина 3).
+function gfTitleHtml(title){
+const m = /^(.*?)\s*(#\d+)$/.exec(String(title || ''));
+return m ? `${escapeHtml(m[1])} <span class="gf-num">${escapeHtml(m[2])}</span>` : escapeHtml(title || '');
+}
+
 function gfCardHtml(item){
 const d = gfDict();
 const promo = Array.isArray(item.promo) ? item.promo : [];
@@ -83,7 +89,7 @@ const promoCls = promo.length ? ' is-promo' + (promo.includes('highlight') ? ' p
 return `<button type="button" class="gf-card${promoCls}" data-gf-id="${item.id}">
 <span class="gf-card-art" style="background:${gfBg(item)}"><img src="${escapeHtml(item.image || '')}" alt="" loading="lazy">${promo.length ? `<span class="promo-tag">${escapeHtml(d.promo_tag)}</span>` : ''}</span>
 <span class="gf-card-body">
-<span class="gf-card-name">${escapeHtml(item.title)}</span>
+<span class="gf-card-name">${gfTitleHtml(item.title)}</span>
 <span class="gf-card-model">${escapeHtml(item.model || '')} <b>${gfPct(item.model_rarity)}</b></span>
 <span class="gf-card-price">${item.price_uzs ? escapeHtml(formatCoins(item.price_uzs)) : escapeHtml(d.gf_no_price)}</span>
 </span>
@@ -120,8 +126,30 @@ function renderGiftChips(){
 const d = gfDict();
 const names = [...new Set(gfItems.map(it => it.base_name).filter(Boolean))].sort();
 const box = document.getElementById('gfChips');
+// У коллекции — картинка её первого подарка (Витрина 3).
+const pic = n => { const it = gfItems.find(x => x.base_name === n && x.image); return it ? `<img src="${escapeHtml(it.image)}" alt="" loading="lazy" style="background:${gfBg(it)}">` : ''; };
 box.innerHTML = names.length < 2 ? '' : [['', d.gf_all]].concat(names.map(n => [n, n])).map(([v, label]) =>
-`<button type="button" class="gf-chip${v === gfCollection ? ' active' : ''}" data-gf-col="${escapeHtml(v)}">${escapeHtml(label)}</button>`).join('');
+`<button type="button" class="gf-chip${v === gfCollection ? ' active' : ''}${v ? ' has-pic' : ''}" data-gf-col="${escapeHtml(v)}">${v ? pic(v) : ''}<span>${escapeHtml(label)}</span></button>`).join('');
+}
+
+// Баннер «Самый редкий на продаже» (Витрина 3): подарок с самой редкой
+// комбинацией признаков среди выставленных за сумы; нажатие — его карточка.
+function renderGiftHero(){
+const box = document.getElementById('gfHeroBan');
+if (!box) return;
+const d = gfDict();
+const top = gfItems.filter(it => it.price_uzs && it.image).reduce((best, it) => (!best || gfRarityScore(it) > gfRarityScore(best) ? it : best), null);
+box.hidden = !top;
+if (!top) return;
+const same = gfItems.filter(it => it.base_name && it.base_name === top.base_name).length;
+box.dataset.gfId = top.id;
+const num = /^(.*?)\s*(#\d+)$/.exec(String(top.title || ''));
+box.style.setProperty('--gf-hero-bg', gfBg(top));
+box.innerHTML = `<img src="${escapeHtml(top.image)}" alt="" loading="lazy">
+<span class="gf-hero-k">${escapeHtml(d.gf_hero_kicker)}</span>
+<b class="gf-hero-t">${escapeHtml(num ? num[1] : (top.title || ''))}</b>
+<span class="gf-hero-s">${[num ? num[2] : '', escapeHtml(top.model || '') + (top.model_rarity != null ? ' ' + gfPct(top.model_rarity) : '')].filter(Boolean).join(' · ')}</span>
+<span class="gf-hero-p">${escapeHtml(formatCoins(top.price_uzs))}${same > 1 ? ` <small>${escapeHtml(d.gf_hero_same.replace('{n}', same))}</small>` : ''}</span>`;
 }
 
 function loadGifts(){
@@ -133,6 +161,7 @@ gfItems = (data && data.items) || [];
 gfLoaded = true;
 document.getElementById('giftsEntry').hidden = !(data && data.enabled);
 renderGiftChips();
+renderGiftHero();
 renderGiftsGrid();
 })
 .catch(() => {
@@ -360,8 +389,8 @@ const img = it.img ? `<img src="${escapeHtml(API_BASE + it.img)}" alt="" loading
 return `<span class="${cls}">${img || `<span class="gs-emoji">${escapeHtml(it.emoji || '🎁')}</span>`}</span>`;
 }
 
-// Ряд обычных подарков на главной Подарков (вкладка «Купить»): сначала
-// самые дешёвые; нажатие — вкладка «Отправить» и сразу окно покупки.
+// Обычные подарки на главной Подарков (вкладка «Купить») — одной строкой:
+// три самых дешёвых картинкой, «от …»; нажатие — вкладка «Отправить».
 function renderGiftStrip(){
 const box = document.getElementById('gsStrip');
 if (!box) return;
@@ -370,11 +399,8 @@ box.hidden = !ok;
 if (!ok) return;
 const d = gfDict();
 const items = gsItems.slice().sort((a, b) => a.price_uzs - b.price_uzs);
-document.getElementById('gsStripFrom').textContent = d.gs_strip_from.replace('{price}', formatCoins(items[0].price_uzs));
-document.getElementById('gsStripRow').innerHTML = items.map(it => `<button type="button" class="gs-chip" data-gs-strip="${escapeHtml(it.id)}" aria-label="${escapeHtml(it.name + ' · ' + formatCoins(it.price_uzs))}">
-${gsArt(it, 'gs-chip-art')}
-<span class="gs-chip-price">${escapeHtml(formatCoins(it.price_uzs))}</span>
-</button>`).join('');
+document.getElementById('gsStripFrom').textContent = d.gs_strip_from.replace('{price}', formatCoins(items[0].price_uzs)) + ' · ' + d.gs_row_to;
+document.getElementById('gsStripRow').innerHTML = items.slice(0, 3).map(it => gsArt(it, 'gs-row-art')).join('');
 }
 
 function renderGiftShop(){

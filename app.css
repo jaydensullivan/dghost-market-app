@@ -7222,3 +7222,44 @@ html:not(.dg-desk) #categoryChips .category-chip > span{ white-space:normal; dis
 html.dg-desk .sp-back{ display:none; }
 html.dg-desk #screenTopup:has(#gtDetailView:not([hidden])) .sp-back{ display:grid; }
 html.dg-desk .mk-trust{ display:none; }
+
+/* ───────── Витрина 3 · NFT-подарки (эскиз board2, экран 1) ─────────
+   Баннер «самый редкий на продаже», коллекции с иконками, обычные подарки
+   одной строкой, карточка: арт во весь квадрат, имя с серым номером, цена без плашки. */
+.gf-hero-ban{ position:relative; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:4px; width:100%; min-height:150px; margin:0 0 12px; padding:16px 44% 16px 16px; border:1px solid var(--dg-border); border-radius:20px; overflow:hidden; background:var(--gf-hero-bg, var(--dg-surface-2)); color:#fff; text-align:left; cursor:pointer; isolation:isolate; transition:transform var(--m-t1) var(--m-ease); }
+.gf-hero-ban[hidden]{ display:none; }
+.gf-hero-ban:active{ transform:scale(.985); }
+.gf-hero-ban::before{ content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg, rgb(8 6 14 / .82) 0%, rgb(8 6 14 / .55) 48%, rgb(8 6 14 / 0) 78%); }
+.gf-hero-ban > img{ position:absolute; z-index:-2; right:-4%; top:50%; width:58%; max-width:220px; aspect-ratio:1/1; transform:translateY(-50%); object-fit:cover; -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 52%, transparent 72%); mask-image:radial-gradient(circle at 50% 50%, #000 52%, transparent 72%); }
+.gf-hero-k{ font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#F6D58A; white-space:nowrap; }
+.gf-hero-t{ font-size:22px; font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+.gf-hero-s{ font-size:13px; color:rgb(255 255 255 / .78); }
+.gf-hero-p{ display:flex; flex-direction:column; margin-top:6px; font-size:15px; font-weight:800; font-variant-numeric:tabular-nums; }
+.gf-hero-p small{ font-size:11px; font-weight:600; color:rgb(255 255 255 / .7); }
+.gf-num{ color:var(--dg-text-3); font-weight:500; }
+
+/* Коллекции — чипы с картинкой первого подарка коллекции. */
+#gfBuyPane .gf-chip{ display:inline-flex; align-items:center; gap:8px; height:var(--dg-control-h-c); min-height:var(--dg-control-h-c); padding:0 12px; border-radius:12px; border:1px solid var(--dg-border); background:var(--dg-surface); color:var(--dg-text-2); font-weight:600; }
+#gfBuyPane .gf-chip.has-pic{ padding-left:5px; }
+#gfBuyPane .gf-chip img{ width:26px; height:26px; border-radius:8px; object-fit:cover; flex:0 0 auto; }
+#gfBuyPane .gf-chip.active{ border-color:rgb(var(--dg-primary-rgb) / .7); background:rgb(var(--dg-primary-rgb) / .16); color:var(--dg-text); }
+
+/* Обычные подарки — одна строка вместо ленты. */
+.gs-strip:has(.gs-row){ padding:0; }
+.gs-row{ display:flex; align-items:center; gap:12px; width:100%; min-height:56px; padding:8px 14px 8px 10px; border:1px solid var(--dg-border); border-radius:16px; background:var(--dg-surface); color:var(--dg-text); text-align:left; cursor:pointer; }
+.gs-row-arts{ display:flex; flex:0 0 auto; }
+.gs-row-art{ width:30px; height:30px; display:grid; place-items:center; }
+.gs-row-art + .gs-row-art{ margin-left:-6px; }
+.gs-row-art img{ width:100%; height:100%; object-fit:contain; display:block; }
+.gs-row-art .gs-emoji{ font-size:22px; line-height:1; }
+.gs-row-t{ display:flex; flex-direction:column; min-width:0; flex:1; }
+.gs-row-t b{ font-size:14px; font-weight:700; }
+.gs-row-t small{ font-size:12px; line-height:1.3; color:var(--dg-text-3); }
+.gs-row > i{ font-style:normal; font-size:22px; color:var(--dg-text-3); line-height:1; }
+
+/* Карточка NFT: цена — жирным текстом, без плашки (статусы «Мои подарки» остаются плашками). */
+#gfGrid .gf-card{ border-color:var(--dg-border); background:var(--dg-surface); }
+#gfGrid .gf-card-body{ gap:2px; padding:8px 10px 10px; }
+#gfGrid .gf-card-model{ color:var(--dg-text-3); }
+#gfGrid .gf-card-model b{ color:var(--dg-text-2); }
+#gfGrid .gf-card-price{ margin-top:4px; padding:0; border-radius:0; background:none; color:var(--dg-text); font-size:15px; font-weight:800; }

@@ -736,6 +736,7 @@ if (typeof renderTopupCatalog === 'function') renderTopupCatalog(gtItems);
 if (typeof gtCurrent !== 'undefined' && gtCurrent && typeof renderTopupOffers === 'function') renderTopupOffers();
 if (typeof gfLoaded !== 'undefined' && gfLoaded){
 if (typeof renderGiftChips === 'function') renderGiftChips();
+if (typeof renderGiftHero === 'function') renderGiftHero();
 if (typeof renderGiftsGrid === 'function') renderGiftsGrid();
 if (typeof renderGiftsHow === 'function') renderGiftsHow();
 }
