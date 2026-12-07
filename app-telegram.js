@@ -82,6 +82,8 @@ promoOverlay: 'promoCloseBtn',
 
 // Экранные «назад» внутри приложения — сначала более глубокие.
 const SCREEN_BACK_BTNS = [
+// Страница строки меню профиля (DGhost PRO, Продавцу — app-pfmenu.js).
+'pfPageBack',
 'dealsBackBtn', 'buyRequestsBackBtn',
 // Корень пространства (app-spaces.js): «назад» — к выбору пространства.
 'spBack_skins', 'spBack_gifts', 'spBack_topup', 'spBack_orders',
