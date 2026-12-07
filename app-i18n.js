@@ -2327,6 +2327,13 @@ onb_3_text: "После оплаты продавец передаёт пред�
 onb_btn_skip: 'Пропустить',
 onb_btn_next: 'Далее',
 onb_btn_done: 'Понятно, начать',
+onb_0_kicker: "Маркет цифровых товаров",
+onb_0_title_a: "Скины CS2, подарки и",
+onb_0_title_b: "донат",
+onb_0_lead: "Деньги продавцу — только после того, как ты получил предмет.",
+onb_btn_start: "Начать",
+onb_btn_market: "Сразу в маркет",
+onb_lang: "Язык",
 mandatory_steam_later: 'Добавить позже',
 changelog_title: '📣 Что нового',
 changelog_fallback_title: 'Что нового',
@@ -2654,6 +2661,10 @@ renderPromo();
 
 if (typeof renderLayoutCycleBtn === 'function'){
 renderLayoutCycleBtn();
+}
+
+if (typeof renderOnboardingLang === 'function'){
+renderOnboardingLang();
 }
 
 if (typeof window.renderLoginMethods === 'function'){
