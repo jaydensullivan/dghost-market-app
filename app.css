@@ -5945,9 +5945,8 @@ html[data-space="gifts"] .sp-back:focus-visible, html[data-space="topup"] .sp-ba
 /* меню только снизу (html[data-space] ставит app-spaces.js): вкладки Подарков
    сверху не дублируем, переключатель «Скины / Пополнения» в сделках не нужен
    (раздел зависит от пространства), профиль — значком в шапке, а не в нижнем меню */
-html[data-space] #gfTabs,
-html[data-space] #dealsSeg,
-html[data-space] #tabProfileBtn{ display:none !important; }
+/* Витрина 2: меню одно на весь маркет — вкладки Подарков (Купить / Отправить /
+   Мои подарки), переключатель сделок и «Профиль» в меню снова видны. */
 
 /* главная Скинов: Пополнения и Подарки — свои пространства (и на ПК) */
 #gtStrip, #giftsEntry{ display:none !important; }
@@ -7078,3 +7077,148 @@ body #myLotsList .skin-card > .promo-open-btn{
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-badge{ font-size:8.5px; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-card .skin-action{ width:calc(100% - 16px); height:32px; font-size:13px; border-radius:9px; padding:0 4px; }
 }
+
+
+/* ===== Витрина 2 · Маркет с тремя вкладками (эскиз «маркет с тремя вкладками») =====
+   HOME больше не показываем: «Маркет» — это раздел с вкладками сверху
+   (app-spaces.js: .mk-seg), одно нижнее меню на всё, «+» — шторка «Что продаём?».
+   Телефон и планшет; на ПК (dg-desk) своя верхняя панель с разделами. */
+
+/* вкладки разделов */
+.mk-seg{ display:flex; gap:4px; padding:4px; margin:0 0 12px; border-radius:14px; background:var(--dg-surface); border:1px solid var(--dg-border); }
+.mk-seg > button{ flex:1 1 0; min-width:0; height:var(--dg-control-h-c, 36px); padding:0 6px; border:0; border-radius:10px; background:transparent;
+  color:var(--dg-text-3); font:600 13.5px/1.1 var(--dg-font); cursor:pointer; transition:background .2s, color .2s; }
+.mk-seg > button span{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mk-seg > button.on{ background:var(--dg-elevated, var(--dg-surface-2)); color:var(--dg-text); box-shadow:0 0 0 1px var(--dg-border-strong); }
+.mk-seg > button[hidden]{ display:none; }
+@media (max-width:374px){ .mk-seg > button{ font-size:12.5px; padding:0 4px; } }
+html.dg-desk .mk-seg{ display:none; }
+#screenTopup:has(#gtDetailView:not([hidden])) > .mk-seg{ display:none; }
+
+/* шапка раздела «‹ 01 / …» на телефоне не нужна вовсе (была скрыта визуально —
+   из-за неё «Назад» Telegram и свайп вели на старую главную) */
+html:not(.dg-desk) .sp-head{ display:none; }
+html:not(.dg-desk) #screenTopup:has(#gtDetailView:not([hidden])) > .sp-head{ display:flex; }
+html:not(.dg-desk) .sp-head.sp-head-orders{ display:none !important; }
+
+/* шапка: логотип и «DGhost», справа колокольчик и корзина (как на эскизе);
+   баланс — в профиле, профиль — в нижнем меню */
+html:not(.dg-desk) #balancePill, html:not(.dg-desk) #headerAvatarBtn{ display:none !important; }
+html:not(.dg-desk) .brand-space{ display:inline !important; font-size:19px; letter-spacing:-.01em; }
+html:not(.dg-desk) .brand-tl .brand-logo{ width:34px; height:34px; }
+html:not(.dg-desk) .brand-tr .notif-bell{ width:40px; height:40px; border-radius:var(--dg-r-md, 12px); background:var(--dg-surface); border:1px solid var(--dg-border); display:flex; align-items:center; justify-content:center; }
+html:not(.dg-desk) .brand-tr .notif-bell .hdr-ico{ width:24px; height:24px; }
+
+/* поиск над вкладками */
+html:not(.dg-desk) #shopSearchAnchor{ margin-bottom:12px; }
+
+/* баннер — крупный, как «Выгода дня» на эскизе */
+html:not(.dg-desk) .promo{ margin-bottom:0; }
+html:not(.dg-desk) .promo-track{ border-radius:20px; }
+html:not(.dg-desk) .promo-slide{ display:block; height:164px; min-height:0; padding:18px; border-radius:20px; border:1px solid rgb(255 255 255 / .08);
+  background:radial-gradient(260px 200px at 85% 60%, rgb(var(--dg-magenta-rgb) / .3), transparent 70%), linear-gradient(135deg, #2a1656, #4a1d7e 60%, #6b2a9e); }
+html:not(.dg-desk) .promo-deal{ background:radial-gradient(260px 200px at 85% 60%, rgb(235 75 75 / .35), transparent 70%), linear-gradient(135deg, #2a1656, #4a1d7e 60%, #6b2a9e); }
+html:not(.dg-desk) .promo-body{ position:relative; z-index:2; max-width:60%; }
+html:not(.dg-desk) .promo-kicker{ display:flex; align-items:center; gap:4px; margin:0 0 10px; font:700 11px/1.2 var(--dg-font); letter-spacing:.14em; text-transform:uppercase; color:#E3D6FF; }
+html:not(.dg-desk) .promo-kicker img{ width:13px; height:13px; }
+html:not(.dg-desk) .promo-title{ font:800 21px/1.15 var(--dg-font); text-transform:none; letter-spacing:-.01em; -webkit-line-clamp:2; }
+html:not(.dg-desk) .promo-text{ margin-top:4px; font-size:13px; line-height:1.35; color:#E3D6FF; -webkit-line-clamp:1; }
+html:not(.dg-desk) .promo-img{ position:absolute; order:0; right:-30px; top:50%; left:auto; width:58%; height:auto; max-height:150px; flex:none;
+  transform:translateY(-50%) rotate(-20deg); object-fit:contain; filter:drop-shadow(0 18px 20px rgb(0 0 0 / .5)); z-index:1; }
+html:not(.dg-desk) .promo-btn{ position:absolute; left:18px; bottom:16px; z-index:2; width:36px; height:36px; flex:none; border-radius:50%;
+  background:rgb(255 255 255 / .16); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); display:flex; align-items:center; justify-content:center; }
+html:not(.dg-desk) .promo-btn img{ width:18px; filter:none; }
+html:not(.dg-desk) .promo-dots{ gap:5px; margin:10px 0 14px; }
+html:not(.dg-desk) .promo-dots span{ width:6px; height:6px; border-radius:3px; background:var(--dg-border-strong); }
+html:not(.dg-desk) .promo-dots span.on{ width:18px; background:var(--dg-ink); }
+
+/* «Только что купили» — тихой строкой */
+html:not(.dg-desk) .live-feed{ background:var(--dg-surface); border-color:var(--dg-border); border-radius:12px; margin-bottom:12px; }
+
+/* категории — плитками с картинкой, подпись под ней */
+html:not(.dg-desk) #categoryChips{ gap:10px; margin:0 -16px 14px; padding:0 16px 2px; scroll-padding:0 16px; }
+html:not(.dg-desk) #categoryChips .category-chip{ display:flex; flex-direction:column; align-items:center; gap:6px; width:72px; min-height:0; padding:0;
+  border:0; border-radius:0; background:none; color:var(--dg-text-2); font:600 12px/1.2 var(--dg-font); }
+html:not(.dg-desk) #categoryChips .category-chip > :first-child{ box-sizing:border-box; width:72px; height:64px; padding:10px 7px; border-radius:16px;
+  background:var(--dg-surface); border:1px solid var(--dg-border); object-fit:contain; transition:border-color .2s, background .2s; }
+html:not(.dg-desk) #categoryChips .category-chip > svg:first-child{ padding:18px 22px; color:var(--dg-text-2); }
+html:not(.dg-desk) #categoryChips .category-chip > span{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html:not(.dg-desk) #categoryChips .category-chip.active{ color:var(--dg-text); }
+html:not(.dg-desk) #categoryChips .category-chip.active > :first-child{ border-color:rgb(var(--dg-primary-rgb) / .7); background:rgb(var(--dg-primary-rgb) / .14); }
+
+/* вкладки над товарами — подчёркиванием */
+html:not(.dg-desk) #shopTabs, html:not(.dg-desk) #gfTabs{ gap:20px; padding:0 0 2px; margin:0 0 14px; border:0; border-radius:0; background:none; }
+html:not(.dg-desk) #shopTabs button, html:not(.dg-desk) #gfTabs button{ flex:0 0 auto; min-height:32px; padding:4px 0 8px; border-radius:0; background:none !important;
+  color:var(--dg-text-3); font:600 14px/1.2 var(--dg-font); box-shadow:none; position:relative; }
+html:not(.dg-desk) #shopTabs button > span:first-child{ display:none; }
+html:not(.dg-desk) #shopTabs button.active, html:not(.dg-desk) #gfTabs button.active{ color:var(--dg-text); }
+html:not(.dg-desk) #shopTabs button.active::after, html:not(.dg-desk) #gfTabs button.active::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:2px; background:var(--cta-gradient); }
+
+/* строка доверия в конце каталога */
+.mk-trust{ display:flex; justify-content:space-between; gap:8px; margin:20px 0 4px; padding:14px 4px 0; border-top:1px solid var(--dg-border); }
+.mk-trust > *{ display:flex; align-items:center; gap:6px; min-width:0; font:500 12px/1.2 var(--dg-font); color:var(--dg-text-2); }
+.mk-trust > * > span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mk-trust svg{ flex:none; color:var(--dg-ink); }
+.mk-trust button{ min-height:var(--dg-hit, 44px); margin:-14px 0 -14px; padding:0; border:0; background:none; cursor:pointer; }
+#screenShop:has(#skinsList .skel-card) .mk-trust{ display:none; }
+
+/* «Донат»: три сервиса плитками и «Продай Stars» */
+.mk-donat:empty{ display:none; }
+.mk-dt-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
+.mk-dt{ position:relative; height:104px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; padding:10px; border:0; border-radius:16px;
+  color:#fff; font:inherit; text-align:left; cursor:pointer; overflow:hidden; }
+.mk-dt b{ font-size:13px; font-weight:700; line-height:1.15; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mk-dt small{ font-size:11.5px; opacity:.88; }
+.mk-dt-ic{ position:absolute; top:10px; left:10px; width:34px; height:34px; border-radius:10px; background:rgb(255 255 255 / .2); display:flex; align-items:center; justify-content:center; font-size:18px; }
+.mk-dt-st{ background:linear-gradient(150deg, #F7B733, #E0791B); }
+.mk-dt-pm{ background:linear-gradient(150deg, #8B5CF6, #4F46E5); }
+.mk-dt-sm{ background:linear-gradient(150deg, #1B2838, #2A475E); }
+.mk-donat .mk-stars{ margin:0 0 14px; border-radius:16px; border:1px solid var(--dg-border); color:var(--dg-text);
+  background:radial-gradient(120px 80px at 8% 50%, rgb(245 184 61 / .22), transparent 72%), var(--dg-surface); }
+.mk-donat .mk-stars small{ color:var(--dg-text-2); }
+
+/* нижнее меню: Маркет · Сделки · «+» · Хочу · Профиль */
+html:not(.dg-desk) .bottom-nav{ border-top:0; background:linear-gradient(rgb(9 7 15 / 0), var(--dg-bg) 34%); backdrop-filter:none; -webkit-backdrop-filter:none; padding-top:6px; }
+html:not(.dg-desk) .bottom-nav .nav-pill{ display:none; }
+html:not(.dg-desk) .nav-btn{ gap:4px; padding:8px 2px 8px; color:var(--dg-text-3); }
+html:not(.dg-desk) .nav-icon{ filter:none; color:inherit; }
+html:not(.dg-desk) .nav-icon img{ width:24px; height:24px; }
+html:not(.dg-desk) .nav-label{ font:600 11.5px/1.2 var(--dg-font); }
+html:not(.dg-desk) .nav-btn.active{ color:var(--dg-text); }
+html:not(.dg-desk) .nav-btn.active .nav-icon{ color:var(--dg-ink); }
+.nav-li{ display:block; }
+html:not(.dg-desk) .nav-plus .nav-label{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+html:not(.dg-desk) .nav-plus .nav-icon{ width:48px; height:48px; margin-top:-12px; border-radius:16px; background:var(--cta-gradient); color:#fff;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 10px 24px -8px rgb(var(--dg-primary-rgb) / .8); }
+html:not(.dg-desk) .nav-plus.active .nav-icon{ color:#fff; box-shadow:0 0 0 3px rgb(var(--dg-primary-rgb) / .35), 0 10px 24px -8px rgb(var(--dg-primary-rgb) / .8); }
+
+/* шторка «Что продаём?» */
+.mk-sell{ align-items:flex-end; }
+.mk-sell-sheet{ padding:10px 16px calc(env(safe-area-inset-bottom, 0px) + 18px); }
+.mk-sell-grab{ width:40px; height:5px; border-radius:3px; background:var(--dg-border-strong); margin:0 auto 14px; }
+.mk-sell-sheet h2{ margin:0; font:800 22px/1.2 var(--dg-font); color:var(--dg-text); }
+.mk-sell-s{ margin:4px 0 14px; font-size:13.5px; color:var(--dg-text-2); }
+.mk-sell-opt{ display:flex; align-items:center; gap:12px; width:100%; margin:0 0 10px; padding:12px; border-radius:16px; border:1px solid var(--dg-border);
+  background:var(--dg-surface); color:var(--dg-text); font:inherit; text-align:left; cursor:pointer; }
+.mk-sell-opt:first-of-type{ border-color:rgb(var(--dg-primary-rgb) / .6); background:radial-gradient(160px 100px at 10% 50%, rgb(var(--dg-primary-rgb) / .22), transparent 72%), var(--dg-surface); }
+.mk-sell-opt > img, .mk-sell-ico{ flex:none; width:66px; height:52px; border-radius:12px; background:var(--dg-surface-2); object-fit:contain; padding:4px; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center; font-size:26px; }
+.mk-sell-opt > span:not(.mk-sell-ico){ flex:1; min-width:0; }
+.mk-sell-opt b{ display:block; font-size:15px; }
+.mk-sell-opt small{ display:block; margin-top:2px; font-size:12px; line-height:1.35; color:var(--dg-text-2); }
+.mk-sell-opt i{ flex:none; font-style:normal; color:var(--dg-text-3); font-size:20px; }
+.mk-sell-lots{ display:flex; align-items:center; justify-content:center; width:100%; min-height:var(--dg-control-h-s, 40px); margin-top:4px; border-radius:12px;
+  border:1px solid var(--dg-border-strong); background:transparent; color:var(--dg-text); font:600 14px/1.2 var(--dg-font); cursor:pointer; }
+html:not(.dg-desk) #categoryChips .category-chip.active{ background:none; box-shadow:none; }
+html:not(.dg-desk) #categoryChips .category-chip.tool > :first-child{ border-style:dashed; }
+html:not(.dg-desk) .promo-body{ max-width:none; }
+html:not(.dg-desk) .promo-kicker{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:calc(100% - 8px); }
+html:not(.dg-desk) .promo-title, html:not(.dg-desk) .promo-text{ max-width:60%; }
+html:not(.dg-desk) .promo-slide{ height:172px; }
+html:not(.dg-desk) .promo-kicker{ margin-bottom:8px; }
+html:not(.dg-desk) .promo-title{ font-size:20px; }
+html:not(.dg-desk) #categoryChips .category-chip > span{ white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; text-align:center; line-height:1.15; }
+/* ПК: «‹» вела на старую главную — разделы переключает верхняя панель; в карточке доната «‹» остаётся. */
+html.dg-desk .sp-back{ display:none; }
+html.dg-desk #screenTopup:has(#gtDetailView:not([hidden])) .sp-back{ display:grid; }
+html.dg-desk .mk-trust{ display:none; }
