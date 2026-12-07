@@ -7682,10 +7682,9 @@ html:not(.dg-desk) #gtGrid .gt-tile-price{ padding:0; border-radius:0; backgroun
    Скин — карточкой; в поле цены — подсказки «−3% / −5% / по рынку» и
    ориентир рынка; ниже — расчёт «Цена · Комиссия · Ты получишь» (#qsBreakdown,
    app-withdraw.js) и напоминание про 24 часа на обмен; одна главная кнопка. */
-#quickSellOverlay .qs-item{ order:2; min-height:72px; padding:10px; border:1px solid var(--dg-border); border-radius:16px; background:var(--dg-surface-2); }
-#quickSellOverlay .qs-item #qsFloatRow{ margin-bottom:0; }
-#quickSellOverlay .qs-item .qs-photo{ width:88px; height:66px; margin-bottom:-66px; }
-#quickSellOverlay .qs-item .qs-name, #quickSellOverlay .qs-item .qs-sub, #quickSellOverlay .qs-item #qsWearBar, #quickSellOverlay .qs-item #qsFloatRow{ margin-left:100px; }
+#quickSellOverlay .qs-item{ order:2; display:grid; grid-template-columns:88px minmax(0, 1fr); column-gap:12px; align-items:center; align-content:center; padding:10px; border:1px solid var(--dg-border); border-radius:16px; background:var(--dg-surface-2); }
+#quickSellOverlay .qs-item .qs-photo{ grid-column:1; grid-row:1 / span 4; width:88px; height:66px; margin:0; }
+#quickSellOverlay .qs-item .qs-name, #quickSellOverlay .qs-item .qs-sub, #quickSellOverlay .qs-item #qsWearBar, #quickSellOverlay .qs-item #qsFloatRow{ grid-column:2; margin-left:0; margin-bottom:0; }
 #quickSellOverlay .net-payout{ display:none; }
 #quickSellOverlay .edit-field #qsPriceChips{ margin:8px 0 0; }
 #quickSellOverlay .edit-field .market-price-box{ margin:10px 0 0; padding:0; border:0; background:none; box-shadow:none; }
