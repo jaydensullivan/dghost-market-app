@@ -305,9 +305,9 @@ setTimeout(hideHome, 420);
 }
 
 // ---------- HOME: главная (вариант А) ----------
-// Шапка (онлайн, баланс, профиль) · баннер-карусель (раздача, выгода дня,
+// Шапка (онлайн, баланс, профиль) · миры «Скины CS2 · NFT-подарки · Донат» · баннер-карусель (раздача, выгода дня,
 // Stars за друзей, награды недели) · «Только что купили» · 6 категорий ·
-// «Продай Stars» · популярные лоты · подарки · пополнения · доверие ·
+// «Продай Stars» · категории CS2 картинками · популярные лоты · подарки · пополнения · доверие ·
 // поддержка. Данные: /api/home (онлайн, популярное, счётчики — кэш минута),
 // /api/recent_sales, /api/gifts/shop, каталог пополнений из памяти.
 // Каталог скинов и 3D на HOME не грузим.
@@ -324,11 +324,14 @@ home.innerHTML = `<div class="sp-home-in hm">
 <div class="hm-brand"><b>DGhost</b><small id="hmOnline">DIGITAL MARKETPLACE</small></div>
 <button type="button" class="hm-bal" id="hmBal" hidden><img src="coin.webp" alt="" width="18" height="18"><span></span><i>+</i></button>
 <button type="button" class="hm-av" id="hmAv" aria-label="${escapeHtml(t('header_menu_profile'))}"><img src="icons/profile.webp" alt=""></button></div>
+<nav class="hm-seg" id="hmSeg">${[['skins', 'hm_seg_skins'], ['gifts', 'hm_seg_gifts'], ['topup', 'hm_seg_topup']].map(([key, label]) => `<button type="button" class="hm-seg-${key}" data-space-go="${key}" data-act=""><i aria-hidden="true"></i><span data-i18n="${label}">${escapeHtml(t(label))}</span></button>`).join('')}</nav>
 <div class="hm-hero"><div class="hm-track" id="hmTrack"></div><div class="hm-dots" id="hmDots"></div></div>
 <div class="hm-live" id="hmLive" hidden></div>
 <div class="hm-h"><b data-i18n="hm_cats">${escapeHtml(t('hm_cats'))}</b></div>
 <div class="hm-cats" id="hmCats"></div>
 <div id="spPromoRow" class="hm-sell"></div>
+<div class="hm-h"><b data-i18n="hm_wcats">${escapeHtml(t('hm_wcats'))}</b><button type="button" data-space-go="skins" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
+<div class="hm-wcats" id="hmWcats">${['knives', 'gloves', 'rifles', 'pistols', 'snipers', 'smgs', 'heavy', 'stickers'].map(cat => `<button type="button" class="hm-wcat" data-space-go="skins" data-act="cat:${cat}"><span class="hm-wcat-im"><img src="icons/cat-${cat}.webp" alt="" width="132" height="88" loading="lazy" decoding="async"></span><span data-i18n="cat_${cat}">${escapeHtml(t('cat_' + cat))}</span></button>`).join('')}</div>
 <div class="hm-h" id="hmPopH" hidden><b>🔥 <span data-i18n="hm_popular">${escapeHtml(t('hm_popular'))}</span></b><button type="button" data-space-go="skins" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
 <div class="hm-pop" id="hmPop"></div>
 <div class="hm-h" id="hmGiftsH" hidden><b>🎁 <span data-i18n="hm_gifts">${escapeHtml(t('hm_gifts'))}</span></b><button type="button" data-space-go="gifts" data-act="" class="hm-all">${escapeHtml(t('hm_all'))} →</button></div>
@@ -364,6 +367,13 @@ track.addEventListener('touchstart', () => { heroPausedUntil = Date.now() + 8000
 function homeAct(act){
 if (!act) return;
 const [kind, arg] = act.split(':');
+// Категория CS2 с главной: каталог скинов сразу с этим фильтром.
+if (kind === 'cat' && typeof currentCategory !== 'undefined' && typeof applyFiltersAndRender === 'function'){
+currentCategory = arg;
+if (typeof renderCategoryChips === 'function') renderCategoryChips();
+applyFiltersAndRender();
+return;
+}
 if (kind === 'gt' && typeof openTopupCategory === 'function'){ openTopupCategory(arg); return; }
 if (kind === 'gttype' && typeof renderTopupCatalog === 'function'){
 gtType = arg === 'all' ? '' : arg; gtGenre = '';
@@ -449,6 +459,9 @@ const tiles = [
 // Без пополнений (раздел выключен) — только скины и подарки, во всю ширину.
 const shown = gtOn ? tiles : tiles.slice(0, 2);
 box.classList.toggle('hm-cats-2', !gtOn);
+// Переключатель миров сверху: «Донат» — только когда раздел включён.
+const segTop = home.querySelector('#hmSeg .hm-seg-topup');
+if (segTop) segTop.hidden = !gtOn;
 box.innerHTML = shown.map(([key, act, cls, ico, title, sub, hot]) => `<button type="button" class="hm-cat ${cls}" data-space-go="${key}" data-act="${escapeHtml(act)}">${hot ? '<span class="hm-hot">HOT</span>' : ''}<span class="hm-cat-ico" aria-hidden="true">${ico}</span><b>${escapeHtml(t(title))}</b><small>${escapeHtml(sub || '')}</small></button>`).join('');
 }
 
