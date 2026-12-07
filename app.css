@@ -7056,3 +7056,25 @@ body:not(.layout-compact) #skinsList .skin-card .skin-action.own, body #myLotsLi
 /* «📣 Продвинуть» под своим лотом (app-home.js) — по ширине карточки, как «Управлять» */
 body #myLotsList .skin-card > .promo-open-btn{
   box-sizing:border-box; width:calc(100% - 24px); min-height:var(--dg-control-h-c); margin-top:8px; border-radius:10px; }
+/* Телефон (< 600 px): каталог по три карточки в ряд (раньше две). Карточка компактнее:
+   поля 8 px, кнопки 32 px, шрифты на ступень меньше. От 600 px — сетки пакета F (3–4 колонки). */
+@media (max-width:599px){
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-card{ padding-bottom:8px; border-radius:14px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-card > :not(.skin-photo-wrap){ margin-left:8px; margin-right:8px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-photo-wrap{ margin-bottom:7px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-photo{ padding:10% 7% 6%; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-fav{ width:26px; height:26px; top:5px; right:5px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-fav svg{ width:14px; height:14px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-weapon-type{ font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-title{ font-size:12.5px; line-height:1.2; min-height:calc(2 * 1.2em); }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-meta{ font-size:10px; gap:3px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-price{ font-size:min(13.5px, 3.15vw); margin-top:2px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-price.long,
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-price.has-discount{ font-size:min(12px, 2.8vw); }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market-price{ font-size:10px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market .trader-badge{ font-size:10px; padding:1px 4px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-hot-badge{ left:4px; bottom:4px; padding:2px 5px; font-size:9.5px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-badge{ font-size:8.5px; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-card .skin-action{ width:calc(100% - 16px); height:32px; font-size:13px; border-radius:9px; padding:0 4px; }
+}
