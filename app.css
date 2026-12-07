@@ -7784,3 +7784,4 @@ body.theme-light #screenProfile .pf-acc-pro-on{ color:#a8650a; }
 #inventoryOverlay #inventoryCancel.inv-close{ min-height:40px; margin-top:4px; border:0; background:none; color:var(--dg-text-3); font-size:13px; }
 #inventoryOverlay .inv-picked:not([style*="none"]) ~ #inventoryCancel.inv-close{ margin-top:0; }
 @media (prefers-reduced-motion: reduce){ #inventoryOverlay .inv-back:active{ transform:none; } }
+#inventoryOverlay #inventoryStatus:empty{ display:none; }
