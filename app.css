@@ -7755,3 +7755,33 @@ body.theme-light #screenProfile .pf-acc-pro-on{ color:#a8650a; }
 #profileProCard .pro-cab-tile:focus-visible{ outline:2px solid rgb(var(--dg-primary-rgb)); outline-offset:2px; }
 #profileProCard .pro-sec-plans .pro-buy{ margin-top:14px; min-height:46px; }
 @media (prefers-reduced-motion: reduce){ #profileProCard button.pro-sec-hd:active, #profileProCard .pro-cab-tile:active{ transform:none; } }
+
+/* Витрина 18: шаг 1 продажи — «Выбери скин» по эскизу. Шапка: «‹», заголовок,
+   «Обновить» значком; статистика — строкой; фильтры без двойных рамок;
+   «Не видишь скин?» — тихой строкой; низ: «Дальше: цена» главной кнопкой. */
+#inventoryOverlay .inv-head{ gap:10px; padding:2px 0 12px; }
+#inventoryOverlay .inv-head-icon{ display:none; }
+#inventoryOverlay .inv-back{ flex:0 0 40px; width:40px; height:40px; display:grid; place-items:center; padding:0; border:1px solid var(--dg-border); border-radius:50%; background:var(--dg-surface-2); color:var(--dg-text); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#inventoryOverlay .inv-back:active{ transform:scale(.94); }
+#inventoryOverlay .inv-head-text h2{ font-family:var(--dg-font); font-size:21px; line-height:1.2; color:var(--dg-text); }
+#inventoryOverlay .inv-head-sub{ font-size:12.5px; color:var(--dg-text-3); }
+#inventoryOverlay .inv-refresh-btn{ flex:0 0 40px; width:40px; height:40px; min-height:0; justify-content:center; padding:0; border:1px solid var(--dg-border); border-radius:50%; background:var(--dg-surface-2); color:var(--dg-text-2); }
+#inventoryOverlay .inv-refresh-btn span{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+#inventoryOverlay .inv-stats{ display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 10px; }
+#inventoryOverlay .inv-stat{ display:flex; align-items:baseline; gap:6px; padding:0; border:0; background:none; }
+#inventoryOverlay .inv-stat-label{ font-size:12.5px; letter-spacing:0; text-transform:none; color:var(--dg-text-3); }
+#inventoryOverlay .inv-stat-value{ margin:0; font-size:14px; font-weight:700; color:var(--dg-text); }
+#inventoryOverlay .inv-select{ height:40px; padding:0 10px; gap:6px; border:1px solid var(--dg-border); border-radius:12px; background:var(--dg-surface); color:var(--dg-text-2); }
+#inventoryOverlay .inv-select select{ min-height:0; height:100%; padding:0 14px 0 0; border:0; border-radius:0; background-color:transparent; box-shadow:none; color:var(--dg-text); font-family:var(--dg-font); font-size:13px; }
+#inventoryOverlay .inv-protect-hint{ margin:2px 0 8px; padding:0; border:0; background:none; }
+#inventoryOverlay .inv-protect-hint summary{ display:inline-flex; align-items:center; gap:6px; min-height:32px; list-style:none; font-size:13px; color:var(--dg-text-2); }
+#inventoryOverlay .inv-protect-hint summary::-webkit-details-marker{ display:none; }
+#inventoryOverlay .inv-protect-hint summary::before{ content:"?"; display:grid; place-items:center; width:18px; height:18px; border:1.5px solid currentColor; border-radius:50%; font:700 11px/1 var(--dg-font); }
+#inventoryOverlay .inv-protect-hint[open]{ padding:10px 12px; border:1px solid var(--dg-border); border-radius:14px; background:var(--dg-surface); }
+#inventoryOverlay .inv-picked-count b{ color:var(--dg-text); }
+#inventoryOverlay .inv-sell-all{ min-height:40px; padding:8px 14px; border-color:var(--dg-border); background:none; color:var(--dg-text-2); font-size:13px; font-weight:600; }
+#inventoryOverlay .inv-continue{ background:var(--cta-gradient); }
+#inventoryOverlay #inventoryCancel.inv-close{ min-height:40px; margin-top:4px; border:0; background:none; color:var(--dg-text-3); font-size:13px; }
+#inventoryOverlay .inv-picked:not([style*="none"]) ~ #inventoryCancel.inv-close{ margin-top:0; }
+@media (prefers-reduced-motion: reduce){ #inventoryOverlay .inv-back:active{ transform:none; } }
+#inventoryOverlay #inventoryStatus:empty{ display:none; }
