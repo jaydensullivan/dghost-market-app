@@ -491,7 +491,13 @@ if (items === null){
 grid.innerHTML = `<div class="skins-empty skins-empty-md">${d.gt_load_failed}</div>`;
 return;
 }
-const services = gtType === 'games' ? [] : items.filter(gtIsService);
+// Витрина 15: в «Все» без поиска Stars, Premium и Steam уже стоят плитками
+// над разделами (app-spaces.js: renderDonatTop) — в «Сервисах» их не повторяем.
+// Во вкладке «Сервисы» и в поиске — все сервисы, как раньше.
+const search = document.getElementById('gtSearch');
+const topTiles = !gtType && !(search && search.value.trim()) && document.getElementById('mkDonatTop')
+? new Set([...document.querySelectorAll('#mkDonatTop [data-mk-gt]')].map(b => b.dataset.mkGt)) : null;
+const services = gtType === 'games' ? [] : items.filter(c => gtIsService(c) && !(topTiles && topTiles.has(c.slug)));
 const allGames = gtType === 'services' ? [] : items.filter(c => !gtIsService(c));
 const genreBox = document.getElementById('gtGenreChips');
 const present = GT_GENRE_ORDER.map(id => ({ id })).filter(g => allGames.some(c => gtGenreOf(c, g.id)));

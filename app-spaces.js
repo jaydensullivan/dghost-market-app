@@ -941,7 +941,9 @@ return true;
 // Каталог пополнений пришёл (Маркет его тоже рисует) — обновим плитки и ленту на HOME.
 if (typeof renderTopupStrip === 'function'){
 const baseTopupStrip = renderTopupStrip;
-renderTopupStrip = function(){ baseTopupStrip(); topupKnown = true; syncSegs(); renderDonatTop(); if (home) renderHomeTopups(); };
+renderTopupStrip = function(){ baseTopupStrip(); topupKnown = true; syncSegs(); const had = document.querySelectorAll('#mkDonatTop [data-mk-gt]').length; renderDonatTop(); if (home) renderHomeTopups();
+// Плитки появились впервые — перерисуем каталог, чтобы «Сервисы» их не повторяли (Витрина 15).
+if (!had && document.querySelector('#mkDonatTop [data-mk-gt]') && typeof renderTopupCatalog === 'function' && gtItems.length && !(document.getElementById('gtSearch').value || '').trim()) renderTopupCatalog(gtItems); };
 }
 // Баланс в шапке HOME — тот же, что в шапке мини-аппа (приходит позже, с профилем).
 (function watchBalance(){
