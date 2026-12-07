@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=218">
+<link rel="stylesheet" href="app.css?v=219">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -2941,24 +2941,28 @@
 </div>
 
 <div class="sell-steps"><i class="on"></i><i class="on"></i><span data-i18n="sell_step_2">Шаг 2 из 2</span></div>
+<!-- Витрина 16: скин карточкой, подсказки цены и рынок — внутри поля цены, ниже — расчёт «получишь». -->
+<div class="qs-item">
 <div class="qs-photo" id="qsPhoto"></div>
 <div class="qs-name" id="qsName"></div>
 <div class="qs-sub" id="qsSub"></div>
 <div class="inv-item-wearbar" id="qsWearBar" style="display:none;"><div class="inv-item-wearbar-mark" id="qsWearMark"></div></div>
 <div class="inv-item-floatrow" id="qsFloatRow" style="display:none;"></div>
-
-<div id="qsMarketPricePreview" class="market-price-box" style="display:none;"></div>
-<div class="qs-price-chips" id="qsPriceChips" hidden></div>
+</div>
 
 <div class="edit-field">
-<label for="qsPrice" data-i18n="label_price_sum">Цена, сум</label>
+<label for="qsPrice" data-i18n="qs_price_buyer">Цена для покупателя, сум</label>
 <input id="qsPrice" type="number" min="1" placeholder="5000">
+<div class="qs-price-chips" id="qsPriceChips" hidden></div>
+<div id="qsMarketPricePreview" class="market-price-box" style="display:none;"></div>
 <div class="net-payout" data-net-for="qsPrice"></div>
 </div>
+<div class="qs-breakdown" id="qsBreakdown" hidden></div>
+<div class="qs-note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg><span data-i18n="qs_note_24h">После оплаты у тебя 24 часа, чтобы передать скин обменом в Steam.</span></div>
 
 <div class="edit-actions">
 <button type="button" id="quickSellCancel" data-i18n="btn_cancel">Отмена</button>
-<button type="button" id="quickSellConfirm" class="save" data-i18n="btn_list_skin">Выставить</button>
+<button type="button" id="quickSellConfirm" class="save" data-i18n="qs_btn_list">Выставить на продажу</button>
 </div>
 
 <button type="button" id="quickSellSkip" class="qs-advanced-link" style="display:none;" data-i18n="qs_skip">Пропустить этот скин →</button>
@@ -3187,8 +3191,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=136', en: 'app-i18n-en.js?v=135' };</script>
-<script src="app-i18n.js?v=258"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=137', en: 'app-i18n-en.js?v=136' };</script>
+<script src="app-i18n.js?v=259"></script>
 <script src="app-navigation.js?v=38"></script>
 <script src="app-shop.js?v=61"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3206,7 +3210,7 @@
 <script src="app-pfmenu.js?v=2"></script>
 <script src="app-motion.js?v=5"></script>
 <script src="app-gifts.js?v=18"></script>
-<script src="app-withdraw.js?v=45"></script>
+<script src="app-withdraw.js?v=46"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
 <script>window.DG_ADMIN_SRC = 'app-admin.js?v=65';</script>
