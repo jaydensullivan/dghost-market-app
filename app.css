@@ -7473,3 +7473,54 @@ body.theme-light #screenProfile .pf-hero #rain{ display:none; }
    Это вкладки нижнего меню (на ПК — верхней панели): экранная стрелка
    дублировала меню. «Назад» Telegram ведёт в Маркет (app-telegram.js). */
 #dealsBackBtn, #buyRequestsBackBtn{ display:none !important; }
+
+/* ===== Витрина 10 · Приветствие (эскиз «1 · Приветствие») =====
+   Один большой Shady в контровом свете, под ним заголовок и одна кнопка;
+   «Сразу в маркет» — ссылкой; доверие строкой внизу. Шаги 1–3 — тот же
+   каркас с позой поменьше. Только токены --dg-*. */
+#onboardingOverlay.onb{ position:fixed; inset:0; z-index:1100; height:auto !important; padding:0 !important;
+  display:none; justify-content:flex-start; align-items:stretch; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  background:radial-gradient(120% 60% at 50% 22%, rgb(var(--dg-primary-rgb) / .22), transparent 62%), var(--bg); }
+#onboardingOverlay.onb.show{ display:flex; }
+.onb-wrap{ box-sizing:border-box; width:100%; max-width:440px; min-height:100%; margin:0 auto; display:flex; flex-direction:column;
+  padding:calc(env(safe-area-inset-top, 0px) + 14px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.onb-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; }
+.onb-brand{ display:flex; align-items:center; gap:8px; font:800 17px/1 var(--dg-font); color:var(--dg-text); }
+.onb-brand img{ width:28px; height:28px; border-radius:8px; }
+.onb-lang{ display:inline-flex; align-items:center; gap:4px; min-height:36px; padding:0 12px; border-radius:999px;
+  border:1px solid var(--dg-border); background:var(--dg-surface); color:var(--dg-text); font:700 13px/1 var(--dg-font); cursor:pointer; }
+.onb-lang:focus-visible, .onb-skip:focus-visible{ outline:2px solid rgb(var(--dg-primary-rgb)); outline-offset:2px; }
+
+.onb-slide{ flex:1 0 auto; display:flex; flex-direction:column; justify-content:flex-end; text-align:left; }
+.onb-art{ position:relative; align-self:center; width:min(78vw, 300px); aspect-ratio:1 / 1; margin:8px 0 18px; display:grid; place-items:center; }
+.onb-art::before{ content:""; position:absolute; inset:6%; border-radius:50%;
+  border:1px solid rgb(var(--dg-primary-rgb) / .38);
+  background:radial-gradient(closest-side, rgb(var(--dg-primary-rgb) / .45), rgb(var(--dg-magenta-rgb, var(--dg-primary-rgb)) / .14) 62%, transparent 100%);
+  box-shadow:0 0 60px rgb(var(--dg-primary-rgb) / .35); }
+.onb-art img{ position:relative; width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 16px 30px rgb(0 0 0 / .45)); }
+.onb-art.is-sm{ width:min(56vw, 210px); }
+.onb-kicker{ font:700 12px/1.2 var(--dg-font); letter-spacing:.14em; text-transform:uppercase; color:rgb(var(--dg-primary-rgb)); margin-bottom:8px; }
+.onb-title{ margin:0 0 10px; font:800 clamp(26px, 7.6vw, 32px)/1.12 var(--dg-font); letter-spacing:-.01em; color:var(--dg-text); text-wrap:balance; }
+.onb-title em{ font-style:normal; color:rgb(var(--dg-primary-rgb)); }
+.onb-text{ margin:0; font:400 15px/1.5 var(--dg-font); color:var(--dg-text-2); }
+.onb-slide:not(.onb-hero) .onb-title{ font-size:clamp(22px, 6.4vw, 26px); }
+
+.onb-dots{ display:flex; justify-content:center; gap:6px; margin:18px 0 14px; }
+.onb[data-slide="0"] .onb-dots{ visibility:hidden; margin:10px 0 6px; }
+.onb-dots .onboarding-dot{ width:7px; height:7px; border-radius:999px; background:var(--dg-border-strong); transition:width .2s, background .2s; }
+.onb-dots .onboarding-dot.active{ width:20px; background:rgb(var(--dg-primary-rgb)); }
+
+.onb-actions{ display:flex; flex-direction:column; gap:4px; }
+.onb-actions .onb-next{ flex:none; width:100%; min-height:54px; border:0; border-radius:16px; font-size:16px; text-transform:none;
+  box-shadow:0 10px 28px rgb(var(--dg-primary-rgb) / .35); }
+.onb-next::after{ content:"→"; display:inline-block; margin-left:8px; font-weight:600; }
+.onb-skip{ min-height:var(--dg-hit, 44px); border:0; background:none; color:var(--dg-text-2); font:600 14px/1.2 var(--dg-font); cursor:pointer; }
+.onb-skip::after{ content:" →"; }
+.onb-trust{ display:flex; justify-content:space-between; gap:8px; margin-top:12px; padding:14px 2px 0; border-top:1px solid var(--dg-border); }
+.onb-trust > span{ display:flex; align-items:center; gap:6px; min-width:0; font:500 12px/1.2 var(--dg-font); color:var(--dg-text-2); }
+.onb-trust > span > span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.onb-trust svg{ flex:none; color:rgb(var(--dg-primary-rgb)); }
+@media (max-width:374px){ .onb-trust > span{ font-size:11px; gap:4px; } .onb-art{ width:min(70vw, 260px); } }
+/* невысокий экран: поза меньше, чтобы кнопка была видна без прокрутки */
+@media (max-height:700px){ .onb-art{ width:min(60vw, 230px); margin:4px 0 12px; } .onb-art.is-sm{ width:min(44vw, 170px); } }
+html.dg-desk #onboardingOverlay.onb .onb-wrap{ padding-top:40px; }

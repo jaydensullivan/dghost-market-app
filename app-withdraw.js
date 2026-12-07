@@ -1563,10 +1563,27 @@ document.getElementById('onboardingSlide' + s).style.display = (s === i) ? '' : 
 document.querySelectorAll('.onboarding-dot').forEach((dot, idx) => {
 dot.classList.toggle('active', idx === i);
 });
-document.getElementById('onboardingNextBtn').textContent = (i === ONBOARDING_SLIDES_COUNT - 1)
-? (I18N[currentLang] || I18N.ru).onb_btn_done
-: (I18N[currentLang] || I18N.ru).onb_btn_next;
+const d = I18N[currentLang] || I18N.ru;
+// Первый экран — приветствие: «Начать» ведёт по шагам, ссылка ниже — сразу в маркет.
+document.getElementById('onboardingNextBtn').textContent = i === 0 ? d.onb_btn_start
+: (i === ONBOARDING_SLIDES_COUNT - 1 ? d.onb_btn_done : d.onb_btn_next);
+document.getElementById('onboardingSkipBtn').textContent = i === 0 ? d.onb_btn_market : d.onb_btn_skip;
+document.getElementById('onboardingOverlay').dataset.slide = String(i);
+document.getElementById('onbLangCode').textContent = String(currentLang || 'ru').toUpperCase();
 }
+
+// Смена языка (setLanguage) перерисовывает подписи кнопок через data-i18n —
+// вернуть подписи текущего шага.
+function renderOnboardingLang(){
+if (document.getElementById('onboardingOverlay').classList.contains('show')) showOnboardingSlide(onboardingSlideIndex);
+else document.getElementById('onbLangCode').textContent = String(currentLang || 'ru').toUpperCase();
+}
+
+// RU → UZ → EN: язык выбирают прямо на приветствии.
+document.getElementById('onbLangBtn').addEventListener('click', () => {
+const order = ['ru', 'uz', 'en'];
+setLanguage(order[(order.indexOf(currentLang) + 1) % order.length]);
+});
 
 function finishOnboarding(){
 try { localStorage.setItem(ONBOARDING_SEEN_KEY, '1'); } catch (e) {}
