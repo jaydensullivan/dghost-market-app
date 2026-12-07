@@ -7006,3 +7006,53 @@ html.dg-desk body .dt-frm b{ font-family:var(--dg-font); font-weight:600; font-v
   background:var(--dg-surface-2); color:var(--dg-text); border:1px solid var(--dg-border-strong); }
 #screenAdmin .deal-actions > .deal-action:is([data-refund-deal], [data-dispute-action="refund"], [data-topup-reject], [data-p2p-decide="reject"], [data-w-reject], [data-kyc-decide="reject"]){
   color:var(--dg-danger); border-color:var(--dg-danger-line); background:transparent; }
+
+/* ===== Витрина 1: карточки каталога и «Моих лотов» =====
+   Направление «Витрина» (эскизы — docs/redesign/vitrina/). Только вид:
+   разметка skinCardHtml, кнопки и обработчики прежние.
+   - фото до краёв карточки, под ним свечение в цвет редкости (вместо полоски сверху);
+   - «Купить» — спокойная кнопка 36 px: градиент со свечением — только у главной
+     кнопки экрана (DESIGN.md), а на сетке из 20 карточек он забивал товар;
+   - название оружия обычными буквами, цена жирнее и в одну строку.
+   Шаблон «Компакт» (3 колонки) не трогаем — он плотный по задумке. На ПК (html.dg-desk)
+   у карточки каталога свой вид из app-desktop.css (фото до краёв, наклон, свечение) — там меняем
+   только кнопку, подпись оружия и цену. */
+.skin-card{ --rar-rgb:var(--dg-primary-rgb); }
+.skin-card.rarity-consumer{ --rar-rgb:174 194 209; }
+.skin-card.rarity-industrial{ --rar-rgb:95 147 199; }
+.skin-card.rarity-milspec{ --rar-rgb:75 105 255; }
+.skin-card.rarity-restricted{ --rar-rgb:136 71 255; }
+.skin-card.rarity-classified{ --rar-rgb:211 44 230; }
+.skin-card.rarity-covert{ --rar-rgb:235 75 75; }
+.skin-card.rarity-contraband, .skin-card.rarity-extraordinary{ --rar-rgb:228 174 57; }
+/* телефон и планшет: каркас карточки */
+html:not(.dg-desk) body:not(.layout-compact) #skinsList .skin-card, body #myLotsList .skin-card{
+  padding:0 0 12px; border:1px solid var(--dg-border); border-radius:16px; overflow:hidden; background:var(--dg-surface); }
+html:not(.dg-desk) body:not(.layout-compact) #skinsList .skin-card > :not(.skin-photo-wrap), body #myLotsList .skin-card > :not(.skin-photo-wrap){ margin-left:12px; margin-right:12px; }
+html:not(.dg-desk) body:not(.layout-compact) #skinsList .skin-photo-wrap, body #myLotsList .skin-photo-wrap{
+  margin:0 0 10px; border-radius:0;
+  background:radial-gradient(70% 62% at 50% 60%, rgb(var(--rar-rgb) / .42), transparent 76%), var(--dg-surface-2); }
+html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-photo-wrap, body #myLotsList .skin-photo-wrap{ aspect-ratio:4 / 3; }
+html:not(.dg-desk) body:not(.layout-compact) #skinsList .skin-photo, body #myLotsList .skin-photo{ object-fit:contain; padding:8% 9% 6%; filter:drop-shadow(0 10px 12px rgb(0 0 0 / .45)); }
+html:not(.dg-desk) body.theme-light:not(.layout-compact) #skinsList .skin-photo, body.theme-light #myLotsList .skin-photo{ filter:drop-shadow(0 8px 10px rgb(40 20 80 / .22)); }
+html:not(.dg-desk) body:not(.layout-compact) #skinsList .skin-fav, body #myLotsList .skin-fav{
+  width:32px; height:32px; top:8px; right:8px; border-radius:50%; background:rgb(0 0 0 / .38); border:0;
+  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+html:not(.dg-desk) body:not(.layout-compact) #skinsList .skin-card .skin-action, body #myLotsList .skin-card .skin-action{ box-sizing:border-box; width:calc(100% - 24px); }
+/* везде, кроме «Компакта»: подпись, цена, кнопка */
+body:not(.layout-compact) #skinsList .skin-weapon-type, body #myLotsList .skin-weapon-type{
+  font-size:var(--dg-fs-caption); letter-spacing:0; text-transform:none; color:var(--dg-text-3); }
+body:not(.layout-compact) #skinsList .skin-title, body #myLotsList .skin-title{ font-size:14px; color:var(--dg-text); }
+body:not(.layout-compact) #skinsList .skin-price, body #myLotsList .skin-price{ font-weight:800; font-variant-numeric:tabular-nums; }
+body:not(.layout-compact) #skinsList .skin-price:not(.has-discount), body #myLotsList .skin-price:not(.has-discount){ white-space:nowrap; }
+html.dg-desk body:not(.layout-compact) #skinsList .skin-price:not(.long):not(.has-discount){ font-size:16px; }
+body:not(.layout-compact) #skinsList .skin-card .skin-action, body #myLotsList .skin-card .skin-action{
+  position:static; height:var(--dg-control-h-c); min-height:0; margin-top:auto; padding:0 10px; opacity:1; transform:none;
+  display:flex; align-items:center; justify-content:center; border-radius:10px;
+  font:600 14px/1.2 var(--dg-font); letter-spacing:0; text-transform:none; box-shadow:none;
+  background:rgb(var(--dg-primary-rgb) / .16); color:var(--dg-ink); border:1px solid rgb(var(--dg-primary-rgb) / .38); }
+body:not(.layout-compact) #skinsList .skin-card .skin-action.own, body #myLotsList .skin-card .skin-action.own{
+  background:transparent; color:var(--dg-text-2); border-color:var(--dg-border-strong); }
+/* «📣 Продвинуть» под своим лотом (app-home.js) — по ширине карточки, как «Управлять» */
+body #myLotsList .skin-card > .promo-open-btn{
+  box-sizing:border-box; width:calc(100% - 24px); min-height:var(--dg-control-h-c); margin-top:8px; border-radius:10px; }
