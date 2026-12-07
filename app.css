@@ -7468,3 +7468,8 @@ body.theme-light #screenProfile .pf-hero #rain{ display:none; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-card > :not(.skin-photo-wrap){ margin-left:4px; margin-right:4px; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-card .skin-action{ box-sizing:border-box; width:calc(100% - 8px); height:38px; margin-top:8px; border-radius:11px; }
 }
+
+/* ===== Витрина 9 · «Сделки» и «Хочу» без своей «←» =====
+   Это вкладки нижнего меню (на ПК — верхней панели): экранная стрелка
+   дублировала меню. «Назад» Telegram ведёт в Маркет (app-telegram.js). */
+#dealsBackBtn, #buyRequestsBackBtn{ display:none !important; }
