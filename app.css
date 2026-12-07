@@ -7698,3 +7698,6 @@ html:not(.dg-desk) #gtGrid .gt-tile-price{ padding:0; border-radius:0; backgroun
 .qs-bd-when{ font-size:12px; color:var(--dg-text-3); }
 #quickSellOverlay .qs-note{ order:3; display:flex; align-items:flex-start; gap:10px; margin-top:10px; padding:11px 14px; border:1px solid var(--dg-border); border-radius:14px; font-size:12.5px; line-height:1.4; color:var(--dg-text-2); }
 #quickSellOverlay .qs-note svg{ flex:none; margin-top:1px; color:var(--dg-text-3); }
+/* «Выставить на продажу» — одной строкой и на 360px: «Отмена» по ширине текста. */
+#quickSellOverlay .edit-actions #quickSellCancel{ flex:0 0 auto; padding:0 18px; }
+#quickSellOverlay .edit-actions #quickSellConfirm{ flex:1 1 0; min-width:0; padding:0 12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
