@@ -7677,3 +7677,27 @@ html:not(.dg-desk) #gtGrid .gt-tile-body{ position:static; gap:1px; margin-top:7
 html:not(.dg-desk) #gtGrid .gt-tile-name{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12.5px; font-weight:700; line-height:1.25; text-shadow:none; overflow-wrap:anywhere; }
 html:not(.dg-desk) #gtGrid .gt-tile-price{ padding:0; border-radius:0; background:none; color:var(--dg-text-3); font-size:11.5px; font-weight:500; font-variant-numeric:tabular-nums; }
 @media (min-width:600px){ html:not(.dg-desk) #gtGrid .gt-games-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+
+/* ───────── Витрина 16 · Шаг «Цена» по эскизу (board 3, экран 3) ─────────
+   Скин — карточкой; в поле цены — подсказки «−3% / −5% / по рынку» и
+   ориентир рынка; ниже — расчёт «Цена · Комиссия · Ты получишь» (#qsBreakdown,
+   app-withdraw.js) и напоминание про 24 часа на обмен; одна главная кнопка. */
+#quickSellOverlay .qs-item{ order:2; display:grid; grid-template-columns:88px minmax(0, 1fr); column-gap:12px; align-items:center; align-content:center; padding:10px; border:1px solid var(--dg-border); border-radius:16px; background:var(--dg-surface-2); }
+#quickSellOverlay .qs-item .qs-photo{ grid-column:1; grid-row:1 / span 4; width:88px; height:66px; margin:0; }
+#quickSellOverlay .qs-item .qs-name, #quickSellOverlay .qs-item .qs-sub, #quickSellOverlay .qs-item #qsWearBar, #quickSellOverlay .qs-item #qsFloatRow{ grid-column:2; margin-left:0; margin-bottom:0; }
+#quickSellOverlay .net-payout{ display:none; }
+#quickSellOverlay .edit-field #qsPriceChips{ margin:8px 0 0; }
+#quickSellOverlay .edit-field .market-price-box{ margin:10px 0 0; padding:0; border:0; background:none; box-shadow:none; }
+#quickSellOverlay .qs-breakdown{ order:3; margin-top:10px; padding:4px 14px 10px; border:1px solid var(--dg-border); border-radius:16px; background:var(--dg-surface); }
+#quickSellOverlay .qs-breakdown[hidden]{ display:none; }
+.qs-bd-row{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:9px 0; font-size:13.5px; color:var(--dg-text-2); }
+.qs-bd-row + .qs-bd-row{ border-top:1px solid var(--dg-border); }
+.qs-bd-row b{ font-weight:700; color:var(--dg-text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.qs-bd-net{ font-size:15px; color:var(--dg-text); }
+.qs-bd-net b{ font-size:16px; font-weight:800; }
+.qs-bd-when{ font-size:12px; color:var(--dg-text-3); }
+#quickSellOverlay .qs-note{ order:3; display:flex; align-items:flex-start; gap:10px; margin-top:10px; padding:11px 14px; border:1px solid var(--dg-border); border-radius:14px; font-size:12.5px; line-height:1.4; color:var(--dg-text-2); }
+#quickSellOverlay .qs-note svg{ flex:none; margin-top:1px; color:var(--dg-text-3); }
+/* «Выставить на продажу» — одной строкой и на 360px: «Отмена» по ширине текста. */
+#quickSellOverlay .edit-actions #quickSellCancel{ flex:0 0 auto; padding:0 18px; }
+#quickSellOverlay .edit-actions #quickSellConfirm{ flex:1 1 0; min-width:0; padding:0 12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

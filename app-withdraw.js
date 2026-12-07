@@ -1769,12 +1769,29 @@ publishSkin(addSkinSave, addSkinStatus, addSkinOverlay);
 });
 
 
+// Витрина 16 · шаг «Цена»: расчёт таблицей — цена, комиссия маркета, «ты
+// получишь» и когда. Считает так же, как updateNetPayout.
+function renderQsBreakdown(price){
+const box = document.getElementById('qsBreakdown');
+if (!box) return;
+if (!(price > 0)){ box.hidden = true; box.innerHTML = ''; return; }
+const d = I18N[currentLang] || I18N.ru;
+const fee = Number(saleFeePercent) || 0;
+const net = Math.floor(price * (100 - fee) / 100);
+box.innerHTML = `<div class="qs-bd-row"><span>${escapeHtml(d.qs_bd_price)}</span><b>${escapeHtml(formatCoins(price))}</b></div>
+<div class="qs-bd-row"><span>${escapeHtml(d.qs_bd_fee.replace('{fee}', fee))}</span><b>${price - net > 0 ? '− ' : ''}${escapeHtml(formatCoins(price - net))}</b></div>
+<div class="qs-bd-row qs-bd-net"><span>${escapeHtml(d.qs_bd_net)}</span><b>${escapeHtml(formatCoins(net))}</b></div>
+<div class="qs-bd-when">${escapeHtml(d.qs_bd_when)}</div>`;
+box.hidden = false;
+}
+
 // Под ценой лота — сколько продавец получит на руки и когда: раньше
 // была только строка про процент комиссии, считать приходилось самому.
 function updateNetPayout(input){
 const box = document.querySelector('.net-payout[data-net-for="' + input.id + '"]');
 if (!box) return;
 const price = Math.floor(Number(input.value) || 0);
+if (input.id === 'qsPrice') renderQsBreakdown(price);
 if (price <= 0){ box.textContent = ''; return; }
 const fee = Number(saleFeePercent) || 0;
 const net = Math.floor(price * (100 - fee) / 100);
