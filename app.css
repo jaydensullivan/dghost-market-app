@@ -7726,3 +7726,4 @@ html:not(.dg-desk) #gtGrid .gt-tile-price{ padding:0; border-radius:0; backgroun
 #screenProfile .pf-acc-pro-on{ color:#f5c542; font-weight:700; }
 @media (prefers-reduced-motion: reduce){ #screenProfile .pf-page{ animation:none; } }
 #screenProfile .pf-page-body .r3d-sub{ margin-top:8px; font-size:13px; line-height:1.4; color:var(--dg-text-3); }
+body.theme-light #screenProfile .pf-acc-pro-on{ color:#a8650a; }
