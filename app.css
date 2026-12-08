@@ -8008,12 +8008,12 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
    нажатие — карточка клиента (прежняя «История клиента») на всю вкладку, «Начислить / списать» —
    листом поверх неё с подставленным ID. Команда: роль меткой, миры под строкой, права — по стрелке.
    ID, data-атрибуты и запросы прежние. */
-/* Вкладки «Клиенты · Команда» — с подчёркиванием, как у очереди. */
-#screenAdmin[data-tab="people"] #adminChips{ gap:0; margin:-4px -16px 12px; padding:0 10px; border-bottom:1px solid var(--dg-border); }
-#screenAdmin[data-tab="people"] #adminChips .category-chip{ display:inline-flex; align-items:center; min-height:44px; padding:0 10px; border:0; border-radius:0; background:none; color:var(--dg-text-3); font-size:14px; font-weight:600; box-shadow:inset 0 -2px 0 transparent; }
-#screenAdmin[data-tab="people"] #adminChips .category-chip.active{ color:var(--dg-text); box-shadow:inset 0 -2px 0 rgb(var(--dg-primary-rgb)); }
-#screenAdmin[data-tab="people"] #adminChips .admin-chip-badge{ min-width:18px; margin-left:6px; padding:0 6px; border-radius:var(--dg-r-pill); background:var(--dg-danger); color:#fff; font-size:11.5px; font-weight:700; line-height:18px; text-align:center; }
-#screenAdmin[data-tab="people"] #adminChips .admin-chip-badge[hidden]{ display:none; }
+/* Вкладки разделов (#adminChips) — с подчёркиванием, как у очереди; с Витрины 26 — во всех вкладках. */
+#screenAdmin #adminChips{ gap:0; margin:-4px -16px 12px; padding:0 10px; border-bottom:1px solid var(--dg-border); }
+#screenAdmin #adminChips .category-chip{ display:inline-flex; align-items:center; min-height:44px; padding:0 10px; border:0; border-radius:0; background:none; color:var(--dg-text-3); font-size:14px; font-weight:600; box-shadow:inset 0 -2px 0 transparent; }
+#screenAdmin #adminChips .category-chip.active{ color:var(--dg-text); box-shadow:inset 0 -2px 0 rgb(var(--dg-primary-rgb)); }
+#screenAdmin #adminChips .admin-chip-badge{ min-width:18px; margin-left:6px; padding:0 6px; border-radius:var(--dg-r-pill); background:var(--dg-danger); color:#fff; font-size:11.5px; font-weight:700; line-height:18px; text-align:center; }
+#screenAdmin #adminChips .admin-chip-badge[hidden]{ display:none; }
 
 /* Поиск и итог — без рамки блока. */
 #screenAdmin .adm-clients-head, #screenAdmin #adminSellersSection, #screenAdmin #adminPeopleSection{ padding:0; border:0; background:none; box-shadow:none; }
@@ -8152,4 +8152,69 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
   .adm-client > .adm-tx-list, .adm-client > .skins-empty{ grid-column:2; grid-row:2 / span 6; }
   #screenAdmin #adminBalanceSection.adm-sheet{ left:50%; right:auto; bottom:auto; top:50%; width:min(480px, calc(100vw - 32px)); transform:translate(-50%, -50%); border:1px solid var(--dg-border-strong); border-radius:var(--dg-r-xl); }
   #screenAdmin #adminBalanceSection.adm-sheet::before{ display:none; }
+}
+
+/* ===== Витрина 26: админка — «Каталог» (эскиз katalog-sketch) =====
+   Витрина: «Идёт сейчас» (раздача строкой, аукционы и запросы продавцам), плитки «Создать»,
+   «Архив» строками со счётчиком. Создание аукциона, раздачи и сета — страницей на всю вкладку
+   (#screenAdmin.adm-page-open, блок .adm-page-cur), главная кнопка прилипает к низу.
+   Донат и «Ещё» — прежние карточки, вкладки с подчёркиванием. ID и обработчики прежние. */
+#screenAdmin .adm-cat-label, #screenAdmin .adm-now-rf, #screenAdmin #adminActiveAuctionsSection{ padding:0; border:0; background:none; box-shadow:none; }
+#screenAdmin .adm-cat-label{ margin-top:16px !important; }
+#screenAdmin #adminShowcaseNowHead{ margin-top:0 !important; }
+.adm-label{ margin:0 2px 8px; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--dg-text-3); }
+#screenAdmin .adm-now-rf{ margin-top:0 !important; }
+#screenAdmin .adm-now-rf:has(#adminNowRf:empty){ display:none !important; }
+.adm-now-row{ display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 14px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); color:inherit; font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.adm-now-row:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:2px; }
+@media (hover:hover){ .adm-now-row:hover{ background:var(--dg-surface-2); } }
+.adm-now-ico{ flex:none; display:grid; place-items:center; width:42px; height:42px; border-radius:var(--dg-r-md); background:var(--dg-surface-2); font-size:20px; }
+.adm-live-dot{ display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%; background:var(--dg-success); vertical-align:1px; }
+.adm-now-left{ flex:none; display:flex; flex-direction:column; align-items:flex-end; font-size:11.5px; color:var(--dg-text-3); white-space:nowrap; }
+.adm-now-left b{ font-size:13px; font-weight:700; color:var(--dg-warning); font-variant-numeric:tabular-nums; }
+
+/* Аукционы и запросы продавцам — без рамки блока, карточки в одну линию. */
+#screenAdmin #adminActiveAuctionsSection{ margin-top:10px !important; }
+#screenAdmin #adminActiveAuctionsSection > .profile-section-title{ margin:0 2px 8px; font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--dg-text-2); }
+#screenAdmin #adminActiveAuctionsSection > .profile-section-title.u-mt16{ margin-top:14px; }
+#screenAdmin #adminActiveAuctionsList > .deal-card, #screenAdmin #adminPendingProposalsList > .deal-card{ margin:0 0 8px; padding:12px 14px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); }
+#screenAdmin #adminActiveAuctionsList > .skins-empty, #screenAdmin #adminPendingProposalsList > .skins-empty{ margin:0; padding:12px 14px; border-radius:var(--dg-r-lg); border:1px dashed var(--dg-border); background:none; text-align:left; }
+
+/* Плитки «Создать». */
+.adm-tiles{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.adm-tile{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:116px; padding:12px 10px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border-strong); background:var(--dg-surface); color:var(--dg-text); font:inherit; text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.adm-tile[hidden]{ display:none; }
+.adm-tile:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:2px; }
+@media (hover:hover){ .adm-tile:hover{ border-color:rgb(var(--dg-primary-rgb) / .6); } }
+.adm-tile:active{ background:var(--dg-surface-2); }
+.adm-tile-ico{ display:grid; place-items:center; width:36px; height:36px; margin-bottom:2px; border-radius:var(--dg-r-md); background:var(--dg-primary-tint); font-size:18px; }
+.adm-tile b{ font-size:14px; font-weight:700; line-height:1.2; overflow-wrap:anywhere; }
+.adm-tile small{ font-size:11.5px; line-height:1.3; color:var(--dg-text-3); overflow-wrap:anywhere; }
+
+/* Архив — строки (свёрнутые карточки), «Очистить» — внутри. */
+#screenAdmin #adminAuctionHistorySection, #screenAdmin #adminRfHistorySection, #screenAdmin #adminSetsListSection{ margin-top:8px !important; }
+#screenAdmin #adminArchiveHead + #adminAuctionHistorySection{ margin-top:0 !important; }
+#screenAdmin .adm-hist-tools{ justify-content:flex-end; margin:0 0 8px; }
+
+/* Страница создания: остальное во вкладке прячем. */
+#screenAdmin:not(.adm-page-open) .adm-page{ display:none !important; }
+#screenAdmin.adm-page-open .admin-group[data-view="showcase"]:not(.adm-page-cur){ display:none !important; }
+#screenAdmin.adm-page-open #adminChips{ display:none; }
+#screenAdmin .adm-page{ margin-top:0 !important; padding:0; border:0; background:none; box-shadow:none; }
+#screenAdmin .adm-page > .profile-section-title{ margin:0 0 4px; font-size:21px; font-weight:800; letter-spacing:0; text-transform:none; color:var(--dg-text); }
+.adm-page-back{ display:inline-flex; align-items:center; gap:4px; min-height:40px; margin:0 0 6px -6px; padding:0 10px 0 4px; border:0; border-radius:var(--dg-r-md); background:none; color:var(--dg-text-2); font:600 14px/1 var(--dg-font); cursor:pointer; }
+.adm-page-back:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:0; }
+.adm-step{ display:flex; align-items:center; gap:8px; margin:18px 0 10px; font-size:14px; font-weight:700; color:var(--dg-text); }
+.adm-step i{ display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:rgb(var(--dg-primary-rgb) / .25); font-style:normal; font-size:12.5px; }
+.adm-f3{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; align-items:end; }
+#screenAdmin .adm-f3 > .edit-field{ margin:0; min-width:0; }
+#screenAdmin .adm-f3 > .edit-field label{ font-size:11.5px; line-height:1.25; }
+#screenAdmin .adm-f3 > .edit-field input{ width:100%; min-width:0; box-sizing:border-box; }
+/* Главная кнопка страницы — прилипает к низу над меню админки. */
+#screenAdmin .adm-page .adm-sticky-cta{ position:sticky; bottom:calc(76px + env(safe-area-inset-bottom, 0px)); z-index:5; box-shadow:0 -12px 18px var(--dg-bg); }
+#screenAdmin .adm-page .steam-link-btn.adm-sticky-cta{ min-height:var(--dg-control-h, 48px); border-color:transparent; background:var(--cta-gradient, rgb(var(--dg-primary-rgb))); color:var(--dg-text-on-accent, #fff); font-weight:700; }
+#screenAdmin .adm-page .rf-nav.adm-sticky-cta{ margin-left:-4px; margin-right:-4px; padding:8px 4px; background:var(--dg-bg); box-shadow:0 -10px 14px var(--dg-bg); }
+@media (min-width:1024px){
+  #screenAdmin .adm-page .adm-sticky-cta{ bottom:16px; }
+  .adm-tiles{ grid-template-columns:repeat(3, minmax(0, 220px)); }
 }

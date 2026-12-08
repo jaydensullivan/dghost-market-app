@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=234">
+<link rel="stylesheet" href="app.css?v=235">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -1247,20 +1247,17 @@
 
 <!-- ===== showcase ===== -->
 
-<div class="profile-section admin-group" id="adminAuctionSection" data-group="auction" data-view="showcase">
+<div class="profile-section admin-group adm-page" id="adminAuctionSection" data-group="auction" data-view="showcase">
+<button type="button" class="adm-page-back" data-page-back><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="admin_chip_showcase">Витрина</span></button>
 <div class="profile-section-title" data-i18n="admin_section_auction">Создать аукцион</div>
 <div class="shop-hint u-mb10" data-i18n="admin_pick_skin_hint">Выбери лот из списка ниже — после твоего запроса продавцу придёт вопрос, согласен ли он выставить его на торги.</div>
+<div class="adm-step"><i>1</i><span data-i18n="admin_step_lot">Лот</span></div>
 <div id="adminSkinPicker" class="admin-skin-picker">
 <div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div>
 </div>
 <div id="adminSelectedSkin" class="admin-selected-skin" style="display:none;"></div>
-<div class="edit-field">
-<label for="aEmoji" data-i18n="admin_emoji_picker_label">Premium-эмодзи (необязательно)</label>
-<select id="aEmoji">
-<option value="" data-i18n="admin_emoji_none">Без эмодзи</option>
-</select>
-<div class="shop-hint" data-i18n="admin_emoji_hint">Список пополняется командой /emoji_id боту в личке — пришли premium-эмодзи, он появится тут сам, без копирования.</div>
-</div>
+<div class="adm-step"><i>2</i><span data-i18n="admin_step_price_time">Цена и время</span></div>
+<div class="adm-f3">
 <div class="edit-field">
 <label for="aStartPrice" data-i18n="admin_label_start_price">Стартовая цена, сум</label>
 <input id="aStartPrice" type="number" min="1" placeholder="1000">
@@ -1273,33 +1270,66 @@
 <label for="aMinutes" data-i18n="admin_label_minutes">Сколько минут идёт аукцион</label>
 <input id="aMinutes" type="number" min="1" placeholder="10">
 </div>
+</div>
+<div class="adm-step"><i>3</i><span data-i18n="admin_step_post">Пост в канал</span></div>
 <div class="edit-field">
 <label for="aCustomPostText" data-i18n="admin_custom_post_label">Текст поста (обязательно)</label>
 <textarea id="aCustomPostText" class="admin-template-textarea" rows="5" placeholder="Напиши текст поста для канала — уйдёт как есть, без шаблона." required></textarea>
 <div class="admin-emoji-insert-row" id="aEmojiInsertRow"></div>
 </div>
+<div class="edit-field">
+<label for="aEmoji" data-i18n="admin_emoji_picker_label">Premium-эмодзи (необязательно)</label>
+<select id="aEmoji">
+<option value="" data-i18n="admin_emoji_none">Без эмодзи</option>
+</select>
+<div class="shop-hint" data-i18n="admin_emoji_hint">Список пополняется командой /emoji_id боту в личке — пришли premium-эмодзи, он появится тут сам, без копирования.</div>
+</div>
 <button type="button" class="steam-link-btn secondary u-mb8" id="aPreviewBtn" data-i18n="admin_btn_preview">👁 Предпросмотр</button>
 <div class="admin-post-preview" id="aPreviewBox" style="display:none;"></div>
-<button type="button" id="adminCreateAuctionBtn" class="steam-link-btn" data-i18n="admin_btn_propose_auction">Отправить продавцу запрос</button>
+<button type="button" id="adminCreateAuctionBtn" class="steam-link-btn adm-sticky-cta" data-i18n="admin_btn_propose_auction">Отправить продавцу запрос</button>
 <div class="edit-status" id="adminAuctionStatus"></div>
 </div>
 
-<div class="profile-section admin-group u-mt10" id="adminActiveAuctionsSection" data-group="auction" data-view="showcase">
+<!-- Витрина 26: «Каталог → Витрина» — сверху «Идёт сейчас», ниже плитки «Создать» и «Архив» строками;
+создание аукциона, раздачи и сета — страницей на всю вкладку (app-admin.js: openCatalogPage). ID прежние. -->
+<div class="profile-section admin-group adm-cat-label" id="adminShowcaseNowHead" data-view="showcase" data-any="adminNowRfSection adminActiveAuctionsSection">
+<div class="adm-label" data-i18n="admin_now_title">Идёт сейчас</div>
+</div>
+
+<div class="profile-section admin-group adm-now-rf" id="adminNowRfSection" data-group="giveaway" data-view="showcase" style="display:none;">
+<div id="adminNowRf"></div>
+</div>
+
+<div class="profile-section admin-group" id="adminActiveAuctionsSection" data-group="auction" data-view="showcase">
 <div class="profile-section-title" data-i18n="admin_section_active_auctions">Активные аукционы</div>
 <div id="adminActiveAuctionsList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 <div class="profile-section-title u-mt16" data-i18n="admin_section_pending_proposals">Ждут ответа продавца</div>
 <div id="adminPendingProposalsList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
-<div class="profile-section admin-group u-mt10" id="adminAuctionHistorySection" data-group="auction" data-view="showcase">
-<div class="admin-history-head">
+<div class="profile-section admin-group adm-cat-label" id="adminCreateTiles" data-view="showcase" data-any="adminAuctionSection adminGiveawaySection adminSetsSection">
+<div class="adm-label" data-i18n="admin_create_title">Создать</div>
+<div class="adm-tiles">
+<button type="button" class="adm-tile" data-open-page="adminAuctionSection"><span class="adm-tile-ico" aria-hidden="true">🔨</span><b data-i18n="admin_tile_auction">Аукцион</b><small data-i18n="admin_tile_auction_s">лот продавца с торгами</small></button>
+<button type="button" class="adm-tile" data-open-page="adminGiveawaySection"><span class="adm-tile-ico" aria-hidden="true">🎁</span><b data-i18n="admin_tile_giveaway">Раздача</b><small data-i18n="admin_tile_giveaway_s">скин, Stars, NFT или подарок</small></button>
+<button type="button" class="adm-tile" data-open-page="adminSetsSection"><span class="adm-tile-ico" aria-hidden="true">🧩</span><b data-i18n="admin_tile_set">Сет</b><small data-i18n="admin_tile_set_s">2+ лота со скидкой</small></button>
+</div>
+</div>
+
+<div class="profile-section admin-group adm-cat-label" id="adminArchiveHead" data-view="showcase" data-any="adminAuctionHistorySection adminRfHistorySection adminSetsListSection">
+<div class="adm-label" data-i18n="admin_archive_title">Архив</div>
+</div>
+
+<div class="profile-section admin-group" id="adminAuctionHistorySection" data-group="auction" data-view="showcase">
 <div class="profile-section-title" data-i18n="admin_section_auction_history">История аукционов</div>
+<div class="admin-history-head adm-hist-tools">
 <button type="button" class="admin-history-clear" data-clear-history="auction" data-i18n="admin_history_clear">🗑 Очистить</button>
 </div>
 <div id="adminAuctionHistoryList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
-<div class="profile-section admin-group" data-group="giveaway" id="adminGiveawaySection" style="display:none;" data-view="showcase">
+<div class="profile-section admin-group adm-page" data-group="giveaway" id="adminGiveawaySection" style="display:none;" data-view="showcase">
+<button type="button" class="adm-page-back" data-page-back><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="admin_chip_showcase">Витрина</span></button>
 <div class="profile-section-title" data-i18n="admin_section_giveaway">Раздача</div>
 
 <!-- Идущий розыгрыш: итоги, участники с билетами. -->
@@ -1386,20 +1416,16 @@
 <div class="rf-preview" id="adminRfPreview"></div>
 <div class="rf-checks" id="adminRfChecks"></div>
 </div>
-<div class="rf-nav"><button type="button" class="steam-link-btn secondary" id="adminRfBack" data-i18n="admin_rf_back">‹ Назад</button><button type="button" class="steam-link-btn rf-next" id="adminRfNext" data-i18n="admin_rf_next">Далее</button>
+<div class="rf-nav adm-sticky-cta"><button type="button" class="steam-link-btn secondary" id="adminRfBack" data-i18n="admin_rf_back">‹ Назад</button><button type="button" class="steam-link-btn rf-next" id="adminRfNext" data-i18n="admin_rf_next">Далее</button>
 <button type="button" id="adminGwStartBtn" class="steam-link-btn rf-start" data-i18n="admin_rf_start">🚀 Запустить раздачу</button>
 </div>
 <div class="edit-status" id="adminGwStatus"></div>
 </div>
 
-<div class="admin-history-head">
-<div class="profile-section-title" data-i18n="admin_section_giveaway_history">История раздач</div>
-<button type="button" class="admin-history-clear" data-clear-history="giveaway" data-i18n="admin_history_clear">🗑 Очистить</button>
-</div>
-<div id="adminGiveawayHistoryList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
-<div class="profile-section admin-group" id="adminSetsSection" data-group="sets" style="display:none;" data-view="showcase">
+<div class="profile-section admin-group adm-page" id="adminSetsSection" data-group="sets" style="display:none;" data-view="showcase">
+<button type="button" class="adm-page-back" data-page-back><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="admin_chip_showcase">Витрина</span></button>
 <div class="profile-section-title" data-i18n="admin_sets_create_title">Создать сет</div>
 
 <div class="edit-field">
@@ -1427,9 +1453,19 @@
 </div>
 
 <div class="edit-status" id="setCreateStatus"></div>
-<button type="button" id="setCreateBtn" class="steam-link-btn" data-i18n="admin_sets_create_title">Создать сет</button>
+<button type="button" id="setCreateBtn" class="steam-link-btn adm-sticky-cta" data-i18n="admin_sets_create_title">Создать сет</button>
+</div>
 
-<div class="profile-section-title u-mt16" data-i18n="admin_sets_list_title">Существующие сеты</div>
+<div class="profile-section admin-group" id="adminRfHistorySection" data-group="giveaway" data-view="showcase" style="display:none;">
+<div class="profile-section-title" data-i18n="admin_section_giveaway_history">История раздач</div>
+<div class="admin-history-head adm-hist-tools">
+<button type="button" class="admin-history-clear" data-clear-history="giveaway" data-i18n="admin_history_clear">🗑 Очистить</button>
+</div>
+<div id="adminGiveawayHistoryList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
+</div>
+
+<div class="profile-section admin-group" id="adminSetsListSection" data-group="sets" data-view="showcase" style="display:none;">
+<div class="profile-section-title" data-i18n="admin_sets_list_title">Существующие сеты</div>
 <div id="adminSetsList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
@@ -1722,7 +1758,7 @@
 </div>
 
 <div class="profile-section admin-group" id="adminGtPromoSection" data-group="settings" style="margin-top:10px; display:none;" data-view="donat">
-<div class="profile-section-title" data-i18n="admin_gtp_title">🎟 Промокоды на пополнения</div>
+<div class="profile-section-title" data-i18n="admin_gtp_title">Промокоды на пополнения</div>
 <div id="adminGtPromoList"></div>
 <div style="font-size:12px; color:var(--muted); margin:10px 0 4px;" data-i18n="admin_gtp_new">Новый промокод</div>
 <div class="gt-adm-grid">
@@ -3246,8 +3282,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=148', en: 'app-i18n-en.js?v=144' };</script>
-<script src="app-i18n.js?v=269"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=149', en: 'app-i18n-en.js?v=145' };</script>
+<script src="app-i18n.js?v=270"></script>
 <script src="app-navigation.js?v=39"></script>
 <script src="app-shop.js?v=62"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3268,7 +3304,7 @@
 <script src="app-withdraw.js?v=48"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=70';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=71';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>

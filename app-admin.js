@@ -39,7 +39,7 @@ const ADMIN_ONLY_SECTIONS = new Set([
 'adminPeopleSection','adminDealsSection','adminBalanceSection',
 'adminHoldsSection','adminReportSection','adminDisputesSection',
 'adminClientsSection','adminFraudSection',
-'adminStatusSection','adminGiveawaySection','adminReelsSection'
+'adminStatusSection','adminGiveawaySection','adminReelsSection','adminNowRfSection','adminRfHistorySection'
 ]);
 
 function hasChipPermission(chip){
@@ -67,7 +67,7 @@ adminP2pSection: 'cs2', adminDisputesSection: 'cs2', adminKycSection: 'cs2', adm
 adminDealsSection: 'cs2', adminHoldsSection: 'cs2', adminAuctionSection: 'cs2', adminActiveAuctionsSection: 'cs2',
 adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminClientsHead: 'cs2', adminCommissionSection: 'cs2',
 adminPromoSection: 'cs2', admin3dSection: 'cs2', adminReelsSection: 'cs2',
-adminGiveawaySection: 'cs2 topup gifts',
+adminGiveawaySection: 'cs2 topup gifts', adminNowRfSection: 'cs2 topup gifts', adminRfHistorySection: 'cs2 topup gifts', adminSetsListSection: 'cs2',
 adminGameTopupSection: 'topup', adminGtPromoSection: 'topup',
 adminGiftsWorldSection: 'gifts',
 };
@@ -89,6 +89,8 @@ return w.split(' ').includes(currentAdminWorld);
 }
 
 function sectionAllowed(el){
+// Подписи «Идёт сейчас», «Создать», «Архив» (Витрина 26) — видны, если виден хоть один их блок.
+if (el.dataset.any) return el.dataset.any.split(' ').some(id => { const x = document.getElementById(id); return !!x && x !== el && sectionAllowed(x); });
 if (!worldAllows(el)) return false;
 // «Донат» (пополнения Arcadezy) — только владелец, как и на сервере.
 if (el.dataset.view === 'donat' && !isOwner) return false;
@@ -112,10 +114,16 @@ let currentAdminTab = 'today';
 
 function applyAdminChipFilter(group){
 if (group !== 'clients' || currentAdminChip !== 'clients') closeAdminClient();
+if (group !== currentAdminChip) closeCatalogPage();
 currentAdminChip = group;
 document.querySelectorAll('.admin-group').forEach(el => {
 const matchesView = (el.dataset.view || el.dataset.group) === group;
 el.style.display = (matchesView && sectionAllowed(el)) ? '' : 'none';
+});
+// Плитки «Создать» — только тех блоков, что доступны.
+document.querySelectorAll('[data-open-page]').forEach(t => {
+const sec = document.getElementById(t.dataset.openPage);
+if (t.classList.contains('adm-tile')) t.hidden = !(sec && sectionAllowed(sec));
 });
 applyQueueFilter();
 }
@@ -1410,10 +1418,12 @@ adminFinanceSummarySection: ['🏆', d => loadedCount('adminTopTopupersList', d)
 adminDepositsSection: ['🛡', d => loadedCount('adminDepositsList', d)],
 adminReportSection: ['📤', d => d.admin_sum_report],
 // Витрина
-adminAuctionSection: ['🔨', d => d.admin_sum_auction_new],
-adminActiveAuctionsSection: ['⏱', d => loadedCount('adminActiveAuctionsList', d), true],
-adminGiveawaySection: ['🎁', () => ''],
-adminSetsSection: ['🧩', () => ''],
+// Создание аукциона, раздачи и сета — страницей (плитки «Создать»), «Идёт сейчас» — плоским списком;
+// архив — строками со счётчиком (Витрина 26).
+adminAuctionHistorySection: ['🔨', d => loadedCount('adminAuctionHistoryList', d)],
+adminRfHistorySection: ['🎁', d => loadedCount('adminGiveawayHistoryList', d)],
+adminSetsListSection: ['🧩', d => loadedCount('adminSetsList', d)],
+adminGtPromoSection: ['🎟', d => loadedCount('adminGtPromoList', d)],
 // Клиенты и команда
 // «Продавцы и балансы» и «Команда» — плоские списки, не сворачиваются (Витрина 25).
 adminClientsSection: ['🔎', d => d.admin_sum_client_history],
@@ -1987,10 +1997,18 @@ const box = document.getElementById('adminRfActive');
 const a = data.active;
 if (adminRfTimer){ clearInterval(adminRfTimer); adminRfTimer = null; }
 document.getElementById('adminRfCreate').style.display = a ? 'none' : '';
+const nowRow = document.getElementById('adminNowRf');
 if (!a){
 box.innerHTML = `<div class="shop-hint" style="margin-bottom:10px;">${dict.admin_rf_none}</div>`;
+if (nowRow) nowRow.innerHTML = '';
 return;
 }
+// Витрина 26: идущая раздача — строкой в «Идёт сейчас»; нажатие — страница раздачи.
+if (nowRow) nowRow.innerHTML = `<button type="button" class="adm-now-row" data-open-page="adminGiveawaySection">
+<span class="adm-now-ico" aria-hidden="true">🎁</span>
+<span class="adm-person-txt"><b>${escapeHtml(a.title)}</b><small><span class="adm-live-dot" aria-hidden="true"></span>${escapeHtml(dict.admin_now_giveaway.replace('{p}', a.participants).replace('{t}', a.tickets))}</small></span>
+<span class="adm-now-left">${escapeHtml(dict.admin_rf_left)} <b id="adminNowRfLeft">—</b></span>
+<span class="admin-task-chev" aria-hidden="true"></span></button>`;
 const participants = data.participants || [];
 box.innerHTML = `<div class="admin-rf-active">
 <div class="admin-rf-title">🎁 ${escapeHtml(a.title)}</div>
@@ -2009,6 +2027,8 @@ const tick = () => {
 const el = document.getElementById('adminRfLeft');
 if (!el){ clearInterval(adminRfTimer); return; }
 el.textContent = formatRaffleLeft(new Date(a.ends_at).getTime() - Date.now());
+const nowLeft = document.getElementById('adminNowRfLeft');
+if (nowLeft) nowLeft.textContent = el.textContent;
 };
 tick();
 adminRfTimer = setInterval(tick, 1000);
@@ -2385,6 +2405,33 @@ openAdminClient(userId);
 
 document.getElementById('adminBalanceAddBtn').addEventListener('click', () => adminAdjustBalance('add'));
 document.getElementById('adminBalanceRemoveBtn').addEventListener('click', () => adminAdjustBalance('remove'));
+
+// ---------------- Каталог: создание страницей (Витрина 26) ----------------
+// Плитка «Аукцион / Раздача / Сет» или строка «Идёт сейчас» открывает прежний блок на всю вкладку;
+// кнопка «Витрина» — обратно. Поля, кнопки и запросы блоков прежние.
+
+function openCatalogPage(id){
+const sec = document.getElementById(id);
+const screen = document.getElementById('screenAdmin');
+if (!sec || !screen || !sectionAllowed(sec)) return;
+document.querySelectorAll('.adm-page.adm-page-cur').forEach(el => el.classList.remove('adm-page-cur'));
+sec.classList.add('adm-page-cur');
+screen.classList.add('adm-page-open');
+window.scrollTo({ top: 0 });
+}
+
+function closeCatalogPage(){
+const screen = document.getElementById('screenAdmin');
+if (!screen || !screen.classList.contains('adm-page-open')) return;
+screen.classList.remove('adm-page-open');
+document.querySelectorAll('.adm-page.adm-page-cur').forEach(el => el.classList.remove('adm-page-cur'));
+}
+
+document.getElementById('screenAdmin').addEventListener('click', (e) => {
+const open = e.target.closest('[data-open-page]');
+if (open){ openCatalogPage(open.dataset.openPage); return; }
+if (e.target.closest('[data-page-back]')){ closeCatalogPage(); window.scrollTo({ top: 0 }); }
+});
 
 // ---------------- Продавцы и балансы ----------------
 // Витрина 25: строка — первая буква, имя, @ник и отметки, справа баланс и холд;
