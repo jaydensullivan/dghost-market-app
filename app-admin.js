@@ -1438,6 +1438,12 @@ const el = document.querySelector('#' + id + ' .adm-sec-sum');
 const text = String(sum(dict) || '').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
 if (el && el.textContent !== text) el.textContent = text;   // без лишних изменений — иначе наблюдатель зациклится
 });
+// Витрина 27: под названием видно, что требует внимания: «не задано» — жёлтым, включённое — зелёным.
+const setState = (id, st) => { const el = document.getElementById(id); if (el && (el.dataset.state || '') !== st) el.dataset.state = st; };
+setState('adminTopupDetailsSection', document.getElementById('adminCardNumber').value.trim() ? '' : 'warn');
+const humoOn = !document.getElementById('adminHumoConnected').hidden && document.getElementById('adminHumoEnabled').checked;
+const humoExpired = document.getElementById('adminHumoState').textContent === dict.admin_humo_expired;
+setState('adminHumoSection', humoOn ? 'ok' : (humoExpired ? 'warn' : ''));
 }
 
 (function initSettingsCards(){
@@ -3455,6 +3461,10 @@ let reelsOptions = null;
 const reelsState = { template: null, lots: [], lang: 'uz', voice_lang: 'uz', voice: 'male', music: '' };
 let reelsAudio = null;
 let reelsPollTimer = null;
+// Витрина 27: шаблоны — первые 4 и «Ещё шаблонов», ролики — два последних и «Все ролики».
+let reelsTplAll = false;
+let reelsListAll = false;
+const REELS_TPL_LIMIT = 4;
 
 function reelsDict(){ return I18N[currentLang] || I18N.ru; }
 
@@ -3499,6 +3509,7 @@ const status = document.getElementById('reelsStatusLine');
 status.textContent = opts.configured
 ? dict.reels_today.replace('{n}', opts.used_today).replace('{max}', opts.max_per_day)
 : dict.reels_not_configured_hint;
+status.classList.toggle('adm-warn-line', !opts.configured);
 document.getElementById('reelsCreateBtn').disabled = !opts.configured;
 
 const grid = document.getElementById('reelsTemplates');
@@ -3512,6 +3523,13 @@ reelsState.template = btn.dataset.tpl;
 reelsState.lots = reelsState.lots.slice(0, (reelsTemplate() || {}).lots || 0);
 renderReelsForm();
 };
+const cur = opts.templates.findIndex(t => t.id === reelsState.template);
+[...grid.children].forEach((b, i) => { b.hidden = !reelsTplAll && i >= REELS_TPL_LIMIT && i !== cur; });
+const moreN = [...grid.children].filter(b => b.hidden).length;
+const more = document.getElementById('reelsTplMore');
+more.hidden = !moreN;
+more.textContent = dict.reels_tpl_more.replace('{n}', moreN);
+more.onclick = () => { reelsTplAll = true; renderReelsForm(); };
 
 renderReelsLots();
 reelsSeg('reelsLang', [['uz', "O'zbekcha"], ['ru', 'Русский']], 'lang');
@@ -3567,9 +3585,15 @@ const items = [{ id: '', name: dict.reels_music_auto, about: t ? dict.reels_musi
 const box = document.getElementById('reelsMusic');
 box.innerHTML = items.map(m =>
 `<div class="reels-mus${m.id === reelsState.music ? ' active' : ''}" role="radio" tabindex="0" aria-checked="${m.id === reelsState.music}" data-music="${escapeHtml(m.id)}">
-<span class="reels-mus-txt"><b>${escapeHtml(m.name)}</b><span>${escapeHtml(m.about || '')}</span></span>
+<span class="reels-mus-txt"><b>${escapeHtml(m.name)}</b><span>${escapeHtml((m.about || '').split(',')[0])}</span></span>
 ${m.id && m.id !== 'none' ? `<button type="button" class="reels-play" data-play="${escapeHtml(m.id)}" aria-label="${escapeHtml(dict.reels_listen)} ${escapeHtml(m.name)}">▶</button>` : ''}</div>`
 ).join('');
+// Описание выбранной музыки — строкой под сеткой; в самой сетке — название и темп.
+const about = () => {
+const m = items.find(x => x.id === reelsState.music);
+document.getElementById('reelsMusicAbout').textContent = m && m.about ? m.name + ': ' + m.about : '';
+};
+about();
 box.onclick = (e) => {
 const play = e.target.closest('[data-play]');
 if (play){
@@ -3591,6 +3615,7 @@ const on = el.dataset.music === reelsState.music;
 el.classList.toggle('active', on);
 el.setAttribute('aria-checked', on);
 });
+about();
 };
 }
 
@@ -3618,6 +3643,14 @@ ${r.run_url ? `<a href="${escapeHtml(r.run_url)}" target="_blank" rel="noopener"
 </div>`;
 }).join('');
 }
+const allBtn = document.getElementById('reelsAllBtn');
+allBtn.hidden = reqs.length <= 2;
+const syncAll = () => {
+box.classList.toggle('adm-all', reelsListAll);
+allBtn.textContent = reelsListAll ? dict.reels_less : dict.reels_all.replace('{n}', reqs.length);
+};
+syncAll();
+allBtn.onclick = () => { reelsListAll = !reelsListAll; syncAll(); };
 clearTimeout(reelsPollTimer);
 const busy = reqs.some(r => r.status === 'queued' || r.status === 'running');
 const visible = document.getElementById('adminReelsSection').style.display !== 'none';
