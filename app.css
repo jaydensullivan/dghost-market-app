@@ -7872,3 +7872,26 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
   #screenAdmin #adminWithdrawalsList > .deal-card, #screenAdmin #adminTopupsList > .deal-card{ margin:0; }
   #screenAdmin #adminWithdrawalsList > .skins-empty, #screenAdmin #adminTopupsList > .skins-empty{ grid-column:1 / -1; }
 }
+
+/* ===== Витрина 21: админка — «Сегодня», блок «Ждут тебя» (эскиз admin-eskiz) =====
+   Одна карточка-список вместо карточек в карточке; у строки — сумма и сколько ждёт
+   самая старая заявка (дольше часа — жёлтым), число и шеврон. Кнопки и data-атрибуты прежние. */
+#screenAdmin #adminTodaySection{ padding:0; border:0; background:none; box-shadow:none; }
+.admin-today-title{ display:flex; align-items:center; gap:8px; }
+.admin-today-total{ min-width:20px; padding:0 7px; border-radius:var(--dg-r-pill); background:rgb(var(--dg-primary-rgb)); color:#fff; font-size:12px; font-weight:800; line-height:20px; letter-spacing:0; text-align:center; }
+.admin-today-total[hidden]{ display:none; }
+#screenAdmin .admin-today-list{ gap:0; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); overflow:hidden; }
+#screenAdmin .admin-today-list > .admin-today-empty{ border-radius:0; background:none; }
+#screenAdmin .admin-task{ gap:12px; min-height:64px; padding:10px 14px; border:0; border-radius:0; background:none; }
+#screenAdmin .admin-task + .admin-task{ border-top:1px solid var(--dg-border); }
+#screenAdmin .admin-task:active{ transform:none; background:var(--dg-surface-2); }
+@media (hover:hover){ #screenAdmin .admin-task:hover{ background:var(--dg-surface-2); } }
+#screenAdmin .admin-task:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:-2px; }
+#screenAdmin .admin-task-ico{ width:38px; height:38px; border-radius:var(--dg-r-md); background:var(--dg-surface-2); }
+.admin-task-txt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+#screenAdmin .admin-task-name{ flex:none; font-size:15px; font-weight:600; color:var(--dg-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.admin-task-meta{ display:flex; flex-wrap:wrap; align-items:baseline; column-gap:6px; font-size:12.5px; color:var(--dg-text-2); font-variant-numeric:tabular-nums; }
+.admin-task-meta i{ font-style:normal; color:var(--dg-text-3); }
+.admin-task-meta .old{ color:var(--dg-warning); font-weight:600; }
+#screenAdmin .admin-task-count{ flex:none; background:rgb(var(--dg-primary-rgb)); }
+.admin-task-chev{ flex:none; width:7px; height:7px; margin-left:2px; border-right:1.6px solid var(--dg-text-3); border-bottom:1.6px solid var(--dg-text-3); transform:rotate(-45deg); }
