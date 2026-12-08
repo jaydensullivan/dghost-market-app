@@ -108,6 +108,7 @@ showTabChips(currentAdminTab);
 }
 
 let currentAdminChip = 'overview';
+let currentAdminTab = 'today';
 
 function applyAdminChipFilter(group){
 currentAdminChip = group;
@@ -115,7 +116,7 @@ document.querySelectorAll('.admin-group').forEach(el => {
 const matchesView = (el.dataset.view || el.dataset.group) === group;
 el.style.display = (matchesView && sectionAllowed(el)) ? '' : 'none';
 });
-if (group === 'queue') applyQueueFilter();
+applyQueueFilter();
 }
 
 function applyAdminWorld(){
@@ -130,9 +131,55 @@ const shown = [...document.querySelectorAll('#adminWorlds [data-world]')].filter
 document.getElementById('adminWorlds').hidden = shown < 2;
 const screen = document.getElementById('screenAdmin');
 if (screen) screen.dataset.world = currentAdminWorld;
+syncAdminWorldBtn();
 }
+
+// Витрина 20: переключатель миров — кнопка в шапке со списком; список — прежний #adminWorlds.
+function syncAdminWorldBtn(){
+const pick = document.getElementById('adminWorldPick');
+const list = document.getElementById('adminWorlds');
+if (!pick || !list) return;
+pick.hidden = list.hidden;
+const cur = list.querySelector('[data-world="' + currentAdminWorld + '"]');
+if (!cur) return;
+const ico = cur.querySelector('i'), name = cur.querySelector('span');
+document.getElementById('adminWorldIco').textContent = ico ? ico.textContent : '';
+const label = document.getElementById('adminWorldName');
+label.textContent = name ? name.textContent : '';
+if (name && name.dataset.i18n) label.dataset.i18n = name.dataset.i18n; else delete label.dataset.i18n;
+pick.dataset.world = currentAdminWorld;
+}
+
+function setAdminWorldMenu(open){
+const pick = document.getElementById('adminWorldPick');
+if (!pick) return;
+pick.classList.toggle('open', open);
+document.getElementById('adminWorldBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+document.getElementById('adminWorldBtn').addEventListener('click', (e) => {
+e.stopPropagation();
+setAdminWorldMenu(!document.getElementById('adminWorldPick').classList.contains('open'));
+});
+document.addEventListener('click', (e) => {
+if (!e.target.closest('#adminWorldPick')) setAdminWorldMenu(false);
+});
+document.addEventListener('keydown', (e) => {
+if (e.key === 'Escape') setAdminWorldMenu(false);
+});
+
+// Поиск человека — по значку в шапке: открывает строку поиска под шапкой.
+document.getElementById('adminSearchBtn').addEventListener('click', () => {
+const screen = document.getElementById('screenAdmin');
+const open = !screen.classList.contains('adm-search-open');
+screen.classList.toggle('adm-search-open', open);
+document.getElementById('adminSearchBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+if (open) document.getElementById('adminSearchInput').focus();
+});
+
 document.getElementById('adminWorlds').addEventListener('click', (e) => {
 const b = e.target.closest('[data-world]');
+if (b) setAdminWorldMenu(false);
 if (!b || b.dataset.world === currentAdminWorld) return;
 currentAdminWorld = b.dataset.world;
 try { localStorage.setItem('adm_world', currentAdminWorld); } catch (_) {}
@@ -161,17 +208,50 @@ const QUEUE_KINDS = [
 let queueFilter = 'all';
 let queueCounts = null;   // { withdrawals: 3, … } — пока не пришли, показываем все блоки
 
-function applyQueueFilter(){
-if (currentAdminChip !== 'queue') return;
+function queueTabsAvailable(){
+const sec = document.getElementById('adminQueueFilterSection');
+return !!sec && sectionAllowed(sec) && chipAllowed('queue');
+}
+
+// Ряд вкладок очереди: «Все», виды заявок с числом, затем «Сделки» и «Поддержка»
+// (прежние кнопки разделов вкладки — в этом же ряду, отдельный ряд сверху не нужен).
+function renderQueueTabs(kinds){
 const dict = I18N[currentLang] || I18N.ru;
-const kinds = QUEUE_KINDS.filter(([, id]) => { const el = document.getElementById(id); return el && sectionAllowed(el); });
-if (queueFilter !== 'all' && !kinds.some(k => k[0] === queueFilter)) queueFilter = 'all';
+const onQueue = currentAdminChip === 'queue';
 const count = key => queueCounts ? (queueCounts[key] || 0) : null;
 const total = queueCounts ? kinds.reduce((sum, [k]) => sum + count(k), 0) : null;
-const num = n => n == null ? '' : ` <b>${n > 99 ? '99+' : n}</b>`;
+const num = n => n == null || n === 0 ? '' : ` <b>${n > 99 ? '99+' : n}</b>`;
+const tab = (attrs, on, label) => `<button type="button" class="category-chip${on ? ' active' : ''}" ${attrs} aria-pressed="${on ? 'true' : 'false'}">${label}</button>`;
+const sup = typeof window.dgSupportStaffCount === 'number' ? window.dgSupportStaffCount : 0;
 document.getElementById('adminQueueFilters').innerHTML =
-`<button type="button" class="category-chip${queueFilter === 'all' ? ' active' : ''}" data-queue-filter="all">${escapeHtml(dict.admin_q_all)}${num(total)}</button>`
-+ kinds.map(([k, , icon, label]) => `<button type="button" class="category-chip${queueFilter === k ? ' active' : ''}" data-queue-filter="${k}">${icon} ${escapeHtml(dict[label] || k)}${num(count(k))}</button>`).join('');
+tab('data-queue-filter="all"', onQueue && queueFilter === 'all', escapeHtml(dict.admin_q_all) + num(total))
++ kinds.map(([k, , , label]) => tab(`data-queue-filter="${k}"`, onQueue && queueFilter === k, escapeHtml(dict[label] || k) + num(count(k)))).join('')
++ (chipAllowed('deals') ? tab('data-queue-group="deals"', currentAdminChip === 'deals', escapeHtml(dict.admin_chip_deals)) : '')
++ (chipAllowed('support') ? tab('data-queue-group="support"', currentAdminChip === 'support', escapeHtml(dict.admin_chip_support) + `<span class="admin-chip-badge" data-support-badge${sup ? '' : ' hidden'}>${sup > 99 ? '99+' : sup}</span>`) : '');
+// Выбранная вкладка за краем ряда — прокручиваем ряд к ней.
+const box = document.getElementById('adminQueueFilters');
+const on = box.querySelector('.active');
+if (on){
+const br = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+if (r.right > br.right || r.left < br.left) box.scrollLeft += r.left - br.left - 16;
+}
+}
+
+function applyQueueFilter(){
+if (currentAdminTab !== 'queue') return;
+const kinds = QUEUE_KINDS.filter(([, id]) => { const el = document.getElementById(id); return el && sectionAllowed(el); });
+if (queueFilter !== 'all' && !kinds.some(k => k[0] === queueFilter)) queueFilter = 'all';
+const sec = document.getElementById('adminQueueFilterSection');
+if (queueTabsAvailable()){
+sec.style.display = '';
+renderQueueTabs(kinds);
+}
+if (currentAdminChip !== 'queue'){
+document.getElementById('adminQueueEmpty').hidden = true;
+return;
+}
+const count = key => queueCounts ? (queueCounts[key] || 0) : null;
+const total = queueCounts ? kinds.reduce((sum, [k]) => sum + count(k), 0) : null;
 kinds.forEach(([k, id]) => {
 const show = queueFilter === 'all' ? count(k) !== 0 : queueFilter === k;
 document.getElementById(id).style.display = show ? '' : 'none';
@@ -180,10 +260,16 @@ document.getElementById('adminQueueEmpty').hidden = !(queueFilter === 'all' && t
 }
 
 document.getElementById('adminQueueFilters').addEventListener('click', (e) => {
+const group = e.target.closest('[data-queue-group]');
+if (group){
+if (currentAdminChip !== group.dataset.queueGroup) selectAdminChip(group.dataset.queueGroup);
+return;
+}
 const chip = e.target.closest('[data-queue-filter]');
 if (!chip) return;
 queueFilter = chip.dataset.queueFilter;
-applyQueueFilter();
+if (currentAdminChip !== 'queue') selectAdminChip('queue');
+else applyQueueFilter();
 });
 
 function selectAdminChip(group){
@@ -210,7 +296,6 @@ selectAdminChip(chip.dataset.adminGroup);
 // Сегодня — обзор; Очередь — заявки, сделки, поддержка; Деньги — финансы;
 // Каталог — витрина и донат; Люди — клиенты и команда; Ещё — настройки и рилс.
 
-let currentAdminTab = 'today';
 
 function chipsOfTab(tab){
 return [...document.querySelectorAll('#adminChips [data-admin-tab="' + tab + '"]')];
@@ -236,8 +321,8 @@ const on = chip.dataset.adminTab === tab && chipAllowed(chip.dataset.adminGroup)
 chip.style.display = on ? '' : 'none';
 if (on) visible++;
 });
-// Один раздел во вкладке — кнопки сверху не нужны.
-document.getElementById('adminChips').hidden = visible < 2;
+// Один раздел во вкладке — кнопки сверху не нужны; в «Очереди» они — в ряду вкладок очереди.
+document.getElementById('adminChips').hidden = visible < 2 || (tab === 'queue' && queueTabsAvailable());
 }
 
 function selectAdminTab(tab, group){
@@ -2340,19 +2425,13 @@ if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).admin_no_requests}</div>`;
 return;
 }
-list.innerHTML = items.map(t => `
-<div class="deal-card">
-<div class="deal-info">
-<div class="deal-title">${escapeHtml(t.username || ('ID ' + t.user_id))}</div>
-<div class="deal-meta">${formatCoins(t.amount)}${t.photo_file_id ? ' · 📎 чек есть' : ' · ⚠️ чека нет'}</div>
-</div>
-<div class="deal-actions">
-<button class="deal-action" data-topup-approve="${t.id}" type="button">${(I18N[currentLang] || I18N.ru).admin_btn_approve}</button>
-<button class="deal-action secondary" data-topup-reject="${t.id}" data-has-receipt="${t.photo_file_id ? '1' : '0'}" type="button">${(I18N[currentLang] || I18N.ru).admin_btn_reject}</button>
-</div>
-</div>`).join('');
+const dict = I18N[currentLang] || I18N.ru;
+list.innerHTML = items.map(t => adminReqCardHtml(t,
+`<div class="adm-req-note${t.photo_file_id ? '' : ' warn'}">${escapeHtml(t.photo_file_id ? dict.admin_topup_receipt_yes : dict.admin_topup_receipt_no)}</div>`,
+`<button class="deal-action secondary" data-topup-reject="${t.id}" data-has-receipt="${t.photo_file_id ? '1' : '0'}" type="button">${dict.admin_btn_reject}</button>
+<button class="deal-action" data-topup-approve="${t.id}" type="button">${dict.admin_btn_approve}</button>`)).join('');
 })
-.catch(() => { list.innerHTML = '<div class="skins-empty skins-empty-sm">Не удалось загрузить</div>'; });
+.catch(() => { list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).load_failed}</div>`; });
 }
 
 document.getElementById('adminTopupsList').addEventListener('click', (e) => {
@@ -2499,7 +2578,9 @@ applyQueueFilter();
 
 function adminAgeLabel(iso){
 const dict = I18N[currentLang] || I18N.ru;
-const hours = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3600000));
+const ms = Math.max(0, Date.now() - new Date(iso).getTime());
+const hours = Math.floor(ms / 3600000);
+if (hours < 1 && dict.admin_age_min) return dict.admin_age_min.replace('{n}', Math.max(1, Math.floor(ms / 60000)));
 return hours >= 48 ? dict.admin_age_days.replace('{n}', Math.floor(hours / 24)) : dict.admin_age_hours.replace('{n}', hours);
 }
 
@@ -2631,6 +2712,33 @@ adminApiFetch('/api/admin/fraud_flags/' + btn.dataset.fraudResolve + '/resolve',
 
 // ---------------- Заявки на вывод ----------------
 
+// Витрина 20: карточка заявки — крупная сумма, кто и сколько ждёт, реквизиты с «Скопировать»;
+// «Отклонить» — узкая, «Принять» — главная. Кнопки и их data-атрибуты прежние.
+function adminReqWaitOld(iso){
+return Date.now() - new Date(iso).getTime() >= 3600000;
+}
+
+function adminReqCardHtml(r, extra, actions){
+const who = r.username ? escapeHtml(r.username) + ' · ID ' + escapeHtml(String(r.user_id)) : 'ID ' + escapeHtml(String(r.user_id));
+const age = r.created_at ? `<span class="adm-req-age${adminReqWaitOld(r.created_at) ? ' old' : ''}">${escapeHtml(adminAgeLabel(r.created_at))}</span>` : '';
+return `<div class="deal-card adm-req">
+<div class="adm-req-top"><b class="adm-req-sum">${formatCoins(r.amount)}</b>${age}</div>
+<div class="adm-req-who">${who}</div>
+${extra || ''}
+<div class="deal-actions">${actions}</div>
+</div>`;
+}
+
+function adminCopyText(text){
+const dict = I18N[currentLang] || I18N.ru;
+const done = () => showToast(dict.copied_text || dict.gf_copied, { type: 'success', duration: 2000 });
+if (navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done).catch(() => showAlert(text));
+} else {
+showAlert(text);
+}
+}
+
 function loadAdminWithdrawals(){
 const list = document.getElementById('adminWithdrawalsList');
 adminApiFetch('/api/admin/withdrawals')
@@ -2640,23 +2748,18 @@ if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).admin_no_requests}</div>`;
 return;
 }
-list.innerHTML = items.map(w => `
-<div class="deal-card">
-<div class="deal-info">
-<div class="deal-title">${escapeHtml(w.username || ('ID ' + w.user_id))}</div>
-<div class="deal-meta">${formatCoins(w.amount)}</div>
-<div class="deal-meta">${escapeHtml(w.payment_details)}</div>
-</div>
-<div class="deal-actions">
-<button class="deal-action" data-w-approve="${w.id}" type="button">${(I18N[currentLang] || I18N.ru).admin_btn_approve}</button>
-<button class="deal-action secondary" data-w-reject="${w.id}" type="button">${(I18N[currentLang] || I18N.ru).admin_btn_reject}</button>
-</div>
-</div>`).join('');
+const dict = I18N[currentLang] || I18N.ru;
+list.innerHTML = items.map(w => adminReqCardHtml(w,
+`<div class="adm-req-pay"><span class="adm-req-num">${escapeHtml(w.payment_details)}</span><button type="button" class="adm-req-copy" data-w-copy="${escapeHtml(w.payment_details)}" aria-label="${escapeHtml(dict.btn_copy)}" title="${escapeHtml(dict.btn_copy)}"><svg class="gi" width="18" height="18" aria-hidden="true"><use href="#gi-copy"/></svg></button></div>`,
+`<button class="deal-action secondary" data-w-reject="${w.id}" type="button">${dict.admin_btn_reject}</button>
+<button class="deal-action" data-w-approve="${w.id}" type="button">${dict.admin_btn_approve}</button>`)).join('');
 })
-.catch(() => { list.innerHTML = '<div class="skins-empty skins-empty-sm">Не удалось загрузить</div>'; });
+.catch(() => { list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).load_failed}</div>`; });
 }
 
 document.getElementById('adminWithdrawalsList').addEventListener('click', (e) => {
+const copyBtn = e.target.closest('[data-w-copy]');
+if (copyBtn){ adminCopyText(copyBtn.dataset.wCopy); return; }
 const approveBtn = e.target.closest('[data-w-approve]');
 const rejectBtn = e.target.closest('[data-w-reject]');
 if (approveBtn){

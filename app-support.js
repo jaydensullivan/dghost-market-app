@@ -251,6 +251,7 @@ return dict['admin_support_channel_' + channel] || channel;
 }
 
 function setSupportStaffBadge(count){
+window.dgSupportStaffCount = count;
 document.querySelectorAll('[data-support-badge]').forEach(badge => {
 badge.textContent = count > 99 ? '99+' : String(count);
 badge.hidden = !count;

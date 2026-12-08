@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=228">
+<link rel="stylesheet" href="app.css?v=229">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -1030,7 +1030,18 @@
 <!-- Шапка админки прилипает к верху; значки шапки мини-аппа на этом экране скрыты (app.css). -->
 <div class="admin-topbar">
 <button type="button" class="back-btn" id="adminBackBtn" aria-label="Назад" data-i18n-aria-label="btn_back">←</button>
-<div class="admin-topbar-title" data-i18n="admin_title">Панель администратора</div>
+<div class="admin-topbar-title" data-i18n="admin_title">Админка</div>
+<!-- Витрина 20: миры — выпадающим списком в шапке, поиск — по значку (app-admin.js: syncAdminWorldBtn). -->
+<div class="adm-world-pick" id="adminWorldPick">
+<button type="button" class="adm-world-btn" id="adminWorldBtn" aria-haspopup="true" aria-expanded="false" aria-controls="adminWorlds"><i id="adminWorldIco" aria-hidden="true">🌐</i><span id="adminWorldName" data-i18n="admin_w_all">Все</span><span class="adm-world-chev" aria-hidden="true"></span></button>
+<div class="adm-worlds" id="adminWorlds">
+<button type="button" data-world="all" class="on"><i>🌐</i><span data-i18n="admin_w_all">Все</span></button>
+<button type="button" data-world="cs2"><i>🎯</i><span>CS2</span></button>
+<button type="button" data-world="gifts"><i>🎁</i><span data-i18n="admin_w_gifts">Подарки</span></button>
+<button type="button" data-world="topup"><i>⚡</i><span data-i18n="admin_w_topup">Пополнения</span></button>
+</div>
+</div>
+<button type="button" class="adm-search-btn" id="adminSearchBtn" aria-label="Поиск" data-i18n-aria-label="admin_search_btn" aria-expanded="false" aria-controls="adminSearchForm"><svg class="gi" width="20" height="20" aria-hidden="true"><use href="#gi-search"/></svg></button>
 </div>
 
 <!-- Новая админка: поиск человека + разделы в меню снизу (app-admin.js: ADMIN_TABS). -->
@@ -1038,13 +1049,7 @@
 <input id="adminSearchInput" type="search" enterkeyhint="search" data-i18n-placeholder="admin_search_ph" placeholder="Найти: @username, ID или имя">
 </form>
 
-<!-- Миры: каждый блок админки — в своём мире (app-admin.js: SECTION_WORLD). «Все» — всё, включая общее. -->
-<div class="adm-worlds" id="adminWorlds">
-<button type="button" data-world="all" class="on"><i>🌐</i><span data-i18n="admin_w_all">Все</span></button>
-<button type="button" data-world="cs2"><i>🎯</i><span>CS2</span></button>
-<button type="button" data-world="gifts"><i>🎁</i><span data-i18n="admin_w_gifts">Подарки</span></button>
-<button type="button" data-world="topup"><i>⚡</i><span data-i18n="admin_w_topup">Пополнения</span></button>
-</div>
+<!-- Миры: каждый блок админки — в своём мире (app-admin.js: SECTION_WORLD); переключатель — в шапке. -->
 
 <div class="category-chips" id="adminChips">
 <button type="button" class="category-chip active" data-admin-group="overview" data-admin-tab="today" data-i18n="admin_chip_overview">Обзор</button>
@@ -1058,6 +1063,12 @@
 <button type="button" class="category-chip" data-admin-group="people" data-admin-tab="people" data-i18n="admin_chip_people">Люди</button>
 <button type="button" class="category-chip" data-admin-group="support" data-admin-tab="queue"><span data-i18n="admin_chip_support">Поддержка</span><span class="admin-chip-badge" data-support-badge hidden></span></button>
 <button type="button" class="category-chip" data-admin-group="reels" data-admin-tab="more" data-i18n="admin_chip_reels">🎬 Рилс</button>
+</div>
+
+<!-- Очередь: один ряд вкладок — виды заявок, «Сделки» и «Поддержка» (app-admin.js: renderQueueTabs). -->
+<div class="profile-section admin-group adm-queue-head" id="adminQueueFilterSection" data-group="requests" data-view="queue">
+<div class="category-chips adm-qfilters" id="adminQueueFilters"></div>
+<div class="admin-today-empty" id="adminQueueEmpty" hidden>✅ <span data-i18n="admin_queue_empty">Всё разобрано — ничего не ждёт решения</span></div>
 </div>
 
 <!-- ===== рилс: ролики для Reels/TikTok из шаблона или по команде ===== -->
@@ -1175,10 +1186,6 @@
 
 <!-- ===== queue: заявки, оплаты, выводы, споры и KYC одной лентой (app-admin.js: QUEUE_KINDS) ===== -->
 
-<div class="profile-section admin-group adm-queue-head" id="adminQueueFilterSection" data-group="requests" data-view="queue">
-<div class="category-chips adm-qfilters" id="adminQueueFilters"></div>
-<div class="admin-today-empty" id="adminQueueEmpty" hidden>✅ <span data-i18n="admin_queue_empty">Всё разобрано — ничего не ждёт решения</span></div>
-</div>
 
 <div class="profile-section admin-group" id="adminWithdrawalsSection" data-group="requests" style="margin-top:10px; display:none;" data-view="queue">
 <div class="profile-section-title" data-i18n="admin_section_withdrawals">Заявки на вывод</div>
@@ -3226,8 +3233,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=143', en: 'app-i18n-en.js?v=139' };</script>
-<script src="app-i18n.js?v=264"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=144', en: 'app-i18n-en.js?v=140' };</script>
+<script src="app-i18n.js?v=265"></script>
 <script src="app-navigation.js?v=39"></script>
 <script src="app-shop.js?v=62"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3248,7 +3255,7 @@
 <script src="app-withdraw.js?v=48"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=65';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=66';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>
@@ -3258,7 +3265,7 @@
 <script src="app-raffle.js?v=16"></script>
 <script src="app-home.js?v=20"></script>
 <script src="app-desktop.js?v=3"></script>
-<script src="app-support.js?v=5"></script>
+<script src="app-support.js?v=6"></script>
 <script src="app-spaces.js?v=25"></script>
 <script src="app-pro.js?v=27"></script>
 <script>window.DG_R3D_SRC = 'app-render3d.js?v=5';</script>
