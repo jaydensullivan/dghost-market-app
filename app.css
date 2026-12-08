@@ -7923,3 +7923,61 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 .adm-top-who b{ font-size:14px; font-weight:600; color:var(--dg-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .adm-top-who small{ font-size:12px; color:var(--dg-text-3); }
 .adm-top-sum{ flex:none; font-size:14.5px; font-weight:700; color:var(--dg-text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+/* ===== Витрина 23: админка на компьютере (эскиз admin-eskiz) =====
+   ≥ 1024 px: разделы (#adminNav) — колонкой слева вместо панели снизу, страница шире;
+   выводы и пополнения — таблицей: кто · сумма · карта/чек · ждёт · решения.
+   Разметка карточек та же (Витрина 20), меняется только раскладка. */
+.adm-req-thead{ display:none; }
+@media (min-width:1024px){
+  #screenAdmin{ --adm-side:216px; --adm-w:1240px; max-width:var(--adm-w); padding-left:calc(var(--adm-side) + 48px) !important; padding-bottom:40px !important; }
+  #screenAdmin .admin-nav{ position:fixed; top:16px; bottom:auto; left:max(16px, calc((100vw - var(--adm-w)) / 2 + 24px)); right:auto; transform:none;
+    width:var(--adm-side); flex-direction:column; justify-content:flex-start; gap:2px; padding:8px; border:1px solid var(--dg-border); border-radius:var(--dg-r-lg);
+    background:var(--dg-surface); box-shadow:var(--dg-shadow-1); backdrop-filter:none; -webkit-backdrop-filter:none; }
+  #screenAdmin .admin-nav button{ flex:none; flex-direction:row; justify-content:flex-start; align-items:center; gap:12px; min-height:44px; padding:0 12px; border-radius:var(--dg-r-md); font-size:14px; font-weight:600; color:var(--dg-text-2); }
+  #screenAdmin .admin-nav button:hover{ background:var(--dg-surface-2); color:var(--dg-text); }
+  #screenAdmin .admin-nav button.active{ background:var(--dg-primary-tint); color:var(--dg-text); }
+  #screenAdmin .admin-nav button:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:-2px; }
+  #screenAdmin .admin-nav-ico{ display:grid; place-items:center; width:24px; font-size:18px; line-height:1; }
+  #screenAdmin .admin-nav-ico .gi{ width:20px; height:20px; }
+  #screenAdmin .admin-nav button.active .admin-nav-ico{ filter:none; }
+  #screenAdmin .admin-nav-badge{ position:static; margin-left:auto; }
+  /* Шапка сайта (app-desktop.css, html.dg-desk) — 72 px сверху. */
+  html.dg-desk #screenAdmin .admin-nav{ top:88px; }
+
+  /* Таблица заявок. */
+  #screenAdmin #adminWithdrawalsList, #screenAdmin #adminTopupsList{ display:block; border-radius:0 0 var(--dg-r-lg) var(--dg-r-lg); border:1px solid var(--dg-border); border-top:0; background:var(--dg-surface); overflow:hidden; }
+  #screenAdmin .adm-req-thead, #screenAdmin .deal-card.adm-req{ display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(110px, .9fr) minmax(232px, 1.5fr) 204px; align-items:center; column-gap:16px; }
+  #screenAdmin .adm-req-thead > span:nth-child(4){ display:none; }
+  #screenAdmin .adm-req-thead{ padding:10px 14px; border:1px solid var(--dg-border); border-radius:var(--dg-r-lg) var(--dg-r-lg) 0 0; background:var(--dg-surface-2); font-size:12px; font-weight:600; color:var(--dg-text-3); }
+  #screenAdmin .deal-card.adm-req{ margin:0; padding:10px 14px; gap:0 16px; border:0; border-radius:0; background:none; }
+  #screenAdmin .deal-card.adm-req + .deal-card.adm-req{ border-top:1px solid var(--dg-border); }
+  #screenAdmin .adm-req:hover{ background:color-mix(in srgb, var(--dg-surface-2) 60%, transparent); }
+  #screenAdmin .adm-req .adm-req-top{ display:contents; }
+  #screenAdmin .adm-req > *, #screenAdmin .adm-req .adm-req-top > *{ grid-row:1; min-width:0; }
+  #screenAdmin .adm-req .adm-req-who{ grid-column:1; font-size:14px; color:var(--dg-text); }
+  #screenAdmin .adm-req .adm-req-sum{ grid-column:2; font-size:17px; }
+  #screenAdmin .adm-req .adm-req-pay, #screenAdmin .adm-req .adm-req-note{ grid-column:3; margin:0; }
+  #screenAdmin .adm-req .adm-req-pay{ padding:4px 4px 4px 10px; }
+  #screenAdmin .adm-req .adm-req-num{ font-size:14px; letter-spacing:0; }
+  #screenAdmin .adm-req .adm-req-copy{ width:34px; height:34px; }
+  #screenAdmin .adm-req .adm-req-age{ grid-column:2; grid-row:2; }
+  #screenAdmin .adm-req .deal-actions{ grid-column:4; grid-row:1 / span 2; margin:0; justify-content:flex-end; }
+  #screenAdmin .adm-req .adm-req-who, #screenAdmin .adm-req .adm-req-pay, #screenAdmin .adm-req .adm-req-note{ grid-row:1 / span 2; }
+  #screenAdmin .adm-req .deal-actions > .deal-action{ min-height:40px; }
+  #screenAdmin .adm-req .deal-actions > .deal-action.secondary{ min-width:0; flex:0 0 auto; }
+  #screenAdmin .adm-req .deal-actions > .deal-action:is([data-w-approve], [data-topup-approve]){ flex:1 1 auto; }
+  #screenAdmin #adminWithdrawalsList > .skins-empty, #screenAdmin #adminTopupsList > .skins-empty{ margin:0; border:0; }
+}
+/* Шире 1200 px — «Ждёт» отдельной колонкой. */
+@media (min-width:1200px){
+  #screenAdmin .adm-req-thead, #screenAdmin .deal-card.adm-req{ grid-template-columns:minmax(0, 1.2fr) minmax(120px, 1fr) minmax(232px, 1.5fr) 110px 236px; }
+  #screenAdmin .adm-req-thead > span:nth-child(4){ display:block; }
+  #screenAdmin .adm-req .adm-req-age{ grid-column:4; grid-row:1; }
+  #screenAdmin .adm-req .deal-actions{ grid-column:5; grid-row:1; }
+  #screenAdmin .adm-req .adm-req-who, #screenAdmin .adm-req .adm-req-pay, #screenAdmin .adm-req .adm-req-note{ grid-row:1; }
+}
+@media (min-width:1024px){
+  #screenAdmin .adm-req-thead:has(+ div > .skins-empty:only-child){ display:none; }
+  #screenAdmin .adm-req-thead:has(+ div > .skins-empty:only-child) + div{ border-top:1px solid var(--dg-border); border-radius:var(--dg-r-lg); }
+}
