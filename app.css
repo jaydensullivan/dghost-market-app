@@ -7907,10 +7907,10 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 #screenAdmin .adm-money-hero .money-btn-row{ gap:8px; }
 #screenAdmin .adm-money-hero .admin-commission-box{ min-width:0; padding:10px 12px; border-radius:var(--dg-r-md); border:1px solid var(--dg-border); background:color-mix(in srgb, var(--dg-surface) 70%, transparent); text-align:left; }
 #screenAdmin .adm-money-hero .admin-commission-label{ margin-bottom:4px; font-size:11.5px; font-weight:600; letter-spacing:0; text-transform:none; color:var(--dg-text-2); }
-#screenAdmin .adm-money-hero .admin-commission-value{ font-size:17px; color:var(--dg-text); overflow-wrap:anywhere; }
+#screenAdmin .adm-money-hero .admin-commission-value{ font-size:clamp(15px, 4.2vw, 17px); color:var(--dg-text); overflow-wrap:anywhere; }
 .adm-money-flow{ display:flex; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--dg-border); }
 #screenAdmin .adm-money-flow .admin-commission-box{ padding:0 4px; border:0; background:none; }
-#screenAdmin .adm-money-flow .admin-commission-value{ font-size:15px; }
+#screenAdmin .adm-money-flow .admin-commission-value{ font-size:clamp(14px, 3.9vw, 15px); }
 
 /* Топ-10: место, кто и сколько раз, сумма справа. */
 #screenAdmin #adminTopTopupersList{ display:flex; flex-direction:column; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); overflow:hidden; }
