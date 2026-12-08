@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=230">
+<link rel="stylesheet" href="app.css?v=231">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -1222,10 +1222,6 @@
 
 
 
-<div class="profile-section admin-group" id="adminDepositsSection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
-<div class="profile-section-title" data-i18n="admin_section_deposits">Депозиты гарантов</div>
-<div id="adminDepositsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
-</div>
 
 
 
@@ -1486,26 +1482,12 @@
 
 <!-- ===== finance ===== -->
 
-<div class="profile-section admin-group" id="adminFinanceSummarySection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
-<div class="profile-section-title" data-i18n="admin_topups_withdrawals_total">Пополнения и выводы (всего)</div>
-<div class="money-btn-row">
-<div class="admin-commission-box">
-<div class="admin-commission-label" data-i18n="admin_total_topped">Всего пополнено</div>
-<div class="admin-commission-value" id="adminTotalTopped">—</div>
-</div>
-<div class="admin-commission-box">
-<div class="admin-commission-label" data-i18n="admin_total_withdrawn">Всего выведено</div>
-<div class="admin-commission-value" id="adminTotalWithdrawn">—</div>
-</div>
-</div>
-
-<div class="profile-section-title" style="font-size:12px; margin-top:16px;" data-i18n="admin_top10_toppers">Топ-10 по пополнениям</div>
-<div id="adminTopTopupersList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
-</div>
-
-<div class="profile-section admin-group" id="adminCommissionSection" data-group="finance" style="margin-top:10px; display:none; background-image:linear-gradient(180deg, rgba(10,7,16,0.7), rgba(10,7,16,0.94)), url('coins-scattered.webp'); background-size:cover; background-position:center 15%;" data-view="finance">
+<!-- Витрина 22: сводка «Заработано на комиссиях» сверху (не сворачивается), под ней пополнено / выведено;
+затем строки «Депозиты гарантов» и «Отчёт в канал», внизу — Топ-10. ID прежние. -->
+<div class="profile-section admin-group adm-money-hero" id="adminCommissionSection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
 <div class="profile-section-title" data-i18n="admin_section_commission">Заработано на комиссиях</div>
-<div class="money-btn-row">
+<div class="adm-money-total" id="adminCommissionTotal">—</div>
+<div class="money-btn-row adm-money-split">
 <div class="admin-commission-box">
 <div class="admin-commission-label" data-i18n="admin_commission_sale">С продаж</div>
 <div class="admin-commission-value" id="adminCommissionSale">—</div>
@@ -1515,10 +1497,25 @@
 <div class="admin-commission-value" id="adminCommissionWithdraw">—</div>
 </div>
 </div>
+<div class="adm-money-flow">
+<div class="admin-commission-box">
+<div class="admin-commission-label" data-i18n="admin_total_topped">Всего пополнено</div>
+<div class="admin-commission-value" id="adminTotalTopped">—</div>
+</div>
+<div class="admin-commission-box">
+<div class="admin-commission-label" data-i18n="admin_total_withdrawn">Всего выведено</div>
+<div class="admin-commission-value" id="adminTotalWithdrawn">—</div>
+</div>
+</div>
+</div>
+
+<div class="profile-section admin-group" id="adminDepositsSection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
+<div class="profile-section-title" data-i18n="admin_section_deposits">Депозиты гарантов</div>
+<div id="adminDepositsList"><div class="skins-empty skins-empty-md" data-i18n="loading">Загрузка...</div></div>
 </div>
 
 <div class="profile-section admin-group" id="adminReportSection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
-<div class="profile-section-title" data-i18n="admin_section_report">📊 Отчёт в канал</div>
+<div class="profile-section-title" data-i18n="admin_section_report">Отчёт в канал</div>
 <div class="shop-hint u-mb8" data-i18n="admin_report_hint">Сделки, комиссии, пополнения и выводы в Excel. Приходит каждый день в 00:05 (Ташкент) за прошлые сутки. Канал задаётся командой /reports_here в закрытом канале или группе; если канал не задан — файл придёт тебе в личку.</div>
 <div class="edit-row">
 <button type="button" id="adminReportTodayBtn" class="steam-link-btn" data-i18n="admin_btn_report_today">За сегодня</button>
@@ -1537,6 +1534,11 @@
 <button type="button" id="adminReportPeriodBtn" class="steam-link-btn u-w100" data-i18n="admin_btn_report_period">📅 Отчёт за период</button>
 </div>
 <div class="edit-status" id="adminReportStatus"></div>
+</div>
+
+<div class="profile-section admin-group" id="adminFinanceSummarySection" data-group="finance" style="margin-top:10px; display:none;" data-view="finance">
+<div class="profile-section-title" data-i18n="admin_top10_toppers">Топ-10 по пополнениям</div>
+<div id="adminTopTopupersList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
 <!-- ===== settings ===== -->
@@ -3233,8 +3235,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=145', en: 'app-i18n-en.js?v=141' };</script>
-<script src="app-i18n.js?v=266"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=146', en: 'app-i18n-en.js?v=142' };</script>
+<script src="app-i18n.js?v=267"></script>
 <script src="app-navigation.js?v=39"></script>
 <script src="app-shop.js?v=62"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3255,7 +3257,7 @@
 <script src="app-withdraw.js?v=48"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=67';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=68';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>

@@ -1402,8 +1402,8 @@ adminPromoSection: ['🎉', () => document.getElementById('adminPromoStatus2').t
 adminReferralSection: ['🤝', d => d.admin_sum_percent.replace('{p}', document.getElementById('adminReferralPercent').value || '0')],
 admin3dSection: ['🧊', d => d.admin_sum_test],
 // Финансы
-adminFinanceSummarySection: ['💰', d => textOf('adminTotalTopped') && d.admin_sum_in_out.replace('{in}', textOf('adminTotalTopped')).replace('{out}', textOf('adminTotalWithdrawn')), true],
-adminCommissionSection: ['📈', d => textOf('adminCommissionSale') && d.admin_sum_commission.replace('{sale}', textOf('adminCommissionSale')).replace('{withdraw}', textOf('adminCommissionWithdraw')), true],
+// «Заработано на комиссиях» — сводка сверху вкладки, не сворачивается (Витрина 22).
+adminFinanceSummarySection: ['🏆', d => loadedCount('adminTopTopupersList', d), true],
 adminDepositsSection: ['🛡', d => loadedCount('adminDepositsList', d)],
 adminReportSection: ['📤', d => d.admin_sum_report],
 // Витрина
@@ -2839,6 +2839,7 @@ document.getElementById('adminPromoStatus2').textContent = `${(I18N[currentLang]
 document.getElementById('adminReferralPercent').value = data.referral_bonus_percent || 0;
 document.getElementById('adminCommissionSale').textContent = formatCoins(data.commission_sale_total || 0);
 document.getElementById('adminCommissionWithdraw').textContent = formatCoins(data.commission_withdraw_total || 0);
+document.getElementById('adminCommissionTotal').textContent = formatCoins((Number(data.commission_sale_total) || 0) + (Number(data.commission_withdraw_total) || 0));
 document.getElementById('adminFeatureTogglesSection').style.display = data.is_owner ? '' : 'none';
 if (data.is_owner){ loadAdminGameTopup(); loadAdminGtPromos(); loadAdminHumo(); }
 document.getElementById('toggleTopupCard').checked = data.topup_card_enabled !== false;
@@ -2890,12 +2891,11 @@ if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).admin_empty}</div>`;
 return;
 }
-list.innerHTML = items.map((it, i) => `
-<div class="deal-card" style="padding:8px 12px;">
-<div class="deal-info">
-<div class="deal-title" style="font-size:13px;">#${i + 1} · ${escapeHtml(it.username || ('ID ' + it.user_id))}</div>
-<div class="deal-meta">${formatCoins(it.total)} · ${it.count} попол.</div>
-</div>
+const dict = I18N[currentLang] || I18N.ru;
+list.innerHTML = items.map((it, i) => `<div class="deal-card adm-top-row">
+<span class="adm-top-rank">${i + 1}</span>
+<span class="adm-top-who"><b>${escapeHtml(it.username || ('ID ' + it.user_id))}</b><small>${escapeHtml(dict.admin_top_count.replace('{n}', it.count))}</small></span>
+<b class="adm-top-sum">${formatCoins(it.total)}</b>
 </div>`).join('');
 })
 .catch(() => { list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).load_failed}</div>`; });
