@@ -2563,7 +2563,7 @@ const receipt = o.has_receipt
 const gone = o.skin_status && o.skin_status !== 'reserved' && o.skin_status !== 'available'
 ? `<div class="deal-meta">⚠️ ${escapeHtml(dict.admin_p2p_skin_gone)}</div>` : '';
 return `
-<div class="deal-card" style="flex-direction:column; align-items:stretch;">
+<div class="deal-card adm-qcard">
 <div class="deal-info">
 <div class="deal-title">#${o.id} · ${escapeHtml(dict.admin_p2p_lot.replace('{id}', o.skin_id))} ${escapeHtml(o.skin_title || '')}</div>
 <div class="deal-meta">${escapeHtml(o.buyer_username || ('ID ' + o.buyer_id))} · ${formatCoins(o.amount)} · ${escapeHtml(dict.admin_p2p_waiting.replace('{h}', hours))}</div>
@@ -2571,9 +2571,9 @@ ${o.payer_name ? `<div class="deal-meta">${escapeHtml(dict.admin_p2p_payer.repla
 ${gone}
 ${receipt}
 </div>
-<div class="deal-actions" style="margin-top:8px;">
-<button class="deal-action" data-p2p-decide="approve" data-p2p-id="${o.id}" type="button">${dict.admin_btn_approve}</button>
+<div class="deal-actions">
 <button class="deal-action secondary" data-p2p-decide="reject" data-p2p-id="${o.id}" type="button">${dict.admin_btn_reject}</button>
+<button class="deal-action" data-p2p-decide="approve" data-p2p-id="${o.id}" type="button">${dict.admin_btn_approve}</button>
 </div>
 </div>`;
 }).join('');
@@ -2652,14 +2652,14 @@ list.innerHTML = items.map(d => {
 const evidence = (d.evidence || []).map(ev => `
 <div class="deal-meta">• ${escapeHtml(ev.role === 'seller' ? dict.admin_dispute_seller : dict.admin_dispute_buyer)}: ${escapeHtml(ev.reason || '—')}${ev.trade_id ? ' · Trade ID ' + escapeHtml(ev.trade_id) : ''}${ev.has_photo ? ' · 📷 ' + escapeHtml(dict.admin_dispute_photo_in_chat) : ''}</div>`).join('');
 return `
-<div class="deal-card" style="flex-direction:column; align-items:stretch;">
+<div class="deal-card adm-qcard">
 <div class="deal-info">
 <div class="deal-title">#${d.id} · ${escapeHtml(d.title)}</div>
 <div class="deal-meta">${formatCoins(d.price)} · ${escapeHtml(d.seller_username || ('ID ' + d.seller_id))} → ${escapeHtml(d.buyer_username || ('ID ' + d.buyer_id))}</div>
-<div class="deal-meta">⚠️ ${escapeHtml(dict.admin_dispute_opened.replace('{age}', adminAgeLabel(d.disputed_at)))}${d.sent_at ? '' : ' · ' + escapeHtml(dict.admin_dispute_not_sent)}</div>
+<div class="deal-meta adm-qcard-warn">⚠️ ${escapeHtml(dict.admin_dispute_opened.replace('{age}', adminAgeLabel(d.disputed_at)))}${d.sent_at ? '' : ' · ' + escapeHtml(dict.admin_dispute_not_sent)}</div>
 ${evidence}
 </div>
-<div class="deal-actions" style="margin-top:8px; flex-wrap:wrap;">
+<div class="deal-actions">
 <button class="deal-action" data-dispute-action="refund" data-dispute-id="${d.id}" type="button">${dict.admin_dispute_btn_refund}</button>
 <button class="deal-action secondary" data-dispute-action="finalize" data-dispute-id="${d.id}" type="button">${dict.admin_dispute_btn_finalize}</button>
 <button class="deal-action secondary" data-dispute-action="dismiss_dispute" data-dispute-id="${d.id}" type="button">${dict.admin_dispute_btn_dismiss}</button>
@@ -3212,7 +3212,7 @@ adminApiFetch('/api/admin/kyc/list')
 const pending = data.pending || [];
 setAdminTaskMeta('kyc', pending, 'submitted_at', false);
 list.innerHTML = pending.length ? pending.map(k => `
-<div class="deal-card kyc-card">
+<div class="deal-card kyc-card adm-qcard">
 <div class="deal-title">#${k.id} · ${escapeHtml(k.username || '')} <span class="deal-meta">id ${k.user_id} · ${kycDateLabel(k.submitted_at)}</span></div>
 <dl class="kyc-fields">
 <dt>${dict.kyc_label_fullname}</dt><dd>${escapeHtml(k.full_name)}</dd>
@@ -3227,8 +3227,8 @@ ${k.has_photos ? `<div class="kyc-shots">
 <figure><img src="${escapeHtml(kycPhotoUrl(k.id, 'selfie'))}" data-kyc-zoom alt=""><figcaption>${dict.kyc_photo_selfie}</figcaption></figure>
 </div>` : `<div class="deal-hint">${dict.admin_kyc_no_photos}</div>`}
 <div class="deal-actions">
-<button class="deal-action" data-kyc-decide="approve" data-kyc-id="${k.id}" type="button">${dict.admin_btn_approve}</button>
 <button class="deal-action secondary" data-kyc-decide="reject" data-kyc-id="${k.id}" type="button">${dict.admin_btn_reject}</button>
+<button class="deal-action" data-kyc-decide="approve" data-kyc-id="${k.id}" type="button">${dict.admin_btn_approve}</button>
 </div>
 </div>`).join('') : `<div class="skins-empty skins-empty-sm">${dict.admin_no_requests}</div>`;
 const recent = data.recent || [];
