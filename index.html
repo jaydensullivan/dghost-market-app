@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=229">
+<link rel="stylesheet" href="app.css?v=230">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -1142,7 +1142,7 @@
 <!-- ===== overview ===== -->
 
 <div class="profile-section admin-group" id="adminTodaySection" data-group="overview" data-view="overview">
-<div class="profile-section-title" data-i18n="admin_today_title">Ждут тебя</div>
+<div class="profile-section-title admin-today-title"><span data-i18n="admin_today_title">Ждут тебя</span><span class="admin-today-total" id="adminTodayTotal" hidden></span></div>
 <div class="admin-today-list" id="adminTodayList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
@@ -3233,8 +3233,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=144', en: 'app-i18n-en.js?v=140' };</script>
-<script src="app-i18n.js?v=265"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=145', en: 'app-i18n-en.js?v=141' };</script>
+<script src="app-i18n.js?v=266"></script>
 <script src="app-navigation.js?v=39"></script>
 <script src="app-shop.js?v=62"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3255,7 +3255,7 @@
 <script src="app-withdraw.js?v=48"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=66';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=67';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>

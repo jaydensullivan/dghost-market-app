@@ -356,21 +356,66 @@ stuck: ['catalog', 'donat', 'adminGameTopupSection', '⚡', 'admin_task_donat_st
 fraud: ['people', 'clients', 'adminFraudSection', '🚩', 'admin_task_fraud'],
 };
 
+// Витрина 21: у дел с заявками — сумма и сколько ждёт самая старая (из уже загруженных
+// списков очереди: выводы, пополнения, оплаты, споры, продавцы). Новых запросов нет.
+const adminTaskMeta = {};
+let adminTodayRaw = null;
+
+function setAdminTaskMeta(key, items, timeField, withSum){
+let oldest = null;
+items.forEach(i => {
+const t = i[timeField];
+if (t && !isNaN(new Date(t)) && (!oldest || new Date(t) < new Date(oldest))) oldest = t;
+});
+adminTaskMeta[key] = {
+n: items.length,
+sum: withSum ? items.reduce((a, i) => a + (Number(i.amount) || 0), 0) : null,
+oldest,
+};
+if (adminTodayRaw) renderAdminToday(adminTodayRaw);
+}
+
+function adminDurLabel(iso){
+const dict = I18N[currentLang] || I18N.ru;
+const min = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+if (min < 60) return dict.admin_dur_min.replace('{n}', min);
+const h = Math.floor(min / 60);
+return h < 48 ? dict.admin_dur_hours.replace('{n}', h) : dict.admin_dur_days.replace('{n}', Math.floor(h / 24));
+}
+
+function adminTaskMetaHtml(k, count){
+const m = adminTaskMeta[k];
+if (!m || !m.n) return '';
+const dict = I18N[currentLang] || I18N.ru;
+const parts = [];
+if (m.sum) parts.push(`<span>${escapeHtml(formatCoins(m.sum))}</span>`);
+if (m.oldest){
+const old = adminReqWaitOld(m.oldest);
+const txt = (count > 1 ? dict.admin_task_oldest : dict.admin_task_waiting).replace('{t}', adminDurLabel(m.oldest));
+parts.push(`<span class="${old ? 'old' : ''}">${escapeHtml(txt)}</span>`);
+}
+return parts.length ? `<span class="admin-task-meta">${parts.join('')}</span>` : '';
+}
+
 function renderAdminToday(data){
 const box = document.getElementById('adminTodayList');
 if (!box) return;
+adminTodayRaw = data;
 const dict = I18N[currentLang] || I18N.ru;
 const flat = {};
 Object.values(data || {}).forEach(group => Object.entries(group || {}).forEach(([k, v]) => { flat[k] = Number(v) || 0; }));
 const rows = Object.entries(ADMIN_TASKS).filter(([k]) => flat[k] > 0 && (currentAdminWorld === 'all' || (TASK_WORLD[k] || 'common') === currentAdminWorld));
 const gw = document.getElementById('adminGiftsWait');
 if (gw){ gw.hidden = !flat.gift_transfer; gw.textContent = (dict.admin_task_gift_transfer || '') + ': ' + (flat.gift_transfer || 0); }
+const totalEl = document.getElementById('adminTodayTotal');
+const total = rows.reduce((a, [k]) => a + flat[k], 0);
+if (totalEl){ totalEl.hidden = !total; totalEl.textContent = total > 99 ? '99+' : String(total); }
 if (!rows.length){
 box.innerHTML = `<div class="admin-today-empty">✅ ${escapeHtml(dict.admin_today_empty)}</div>`;
 return;
 }
 box.innerHTML = rows.map(([k, [tab, group, section, icon, label]]) => `<button type="button" class="admin-task" data-task-tab="${tab}" data-task-group="${group}" data-task-section="${section}" data-task-world="${TASK_WORLD[k] || ''}">
-<span class="admin-task-ico">${icon}</span><span class="admin-task-name">${escapeHtml(dict[label] || k)}</span><span class="admin-task-count">${flat[k] > 99 ? '99+' : flat[k]}</span></button>`).join('');
+<span class="admin-task-ico">${icon}</span><span class="admin-task-txt"><span class="admin-task-name">${escapeHtml(dict[label] || k)}</span>${adminTaskMetaHtml(k, flat[k])}</span><span class="admin-task-count">${flat[k] > 99 ? '99+' : flat[k]}</span><span class="admin-task-chev" aria-hidden="true"></span></button>`).join('');
 }
 
 document.getElementById('adminTodayList').addEventListener('click', (e) => {
@@ -2421,6 +2466,7 @@ const list = document.getElementById('adminTopupsList');
 adminApiFetch('/api/admin/topups')
 .then(data => {
 const items = data.items || [];
+setAdminTaskMeta('topups', items, 'created_at', true);
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).admin_no_requests}</div>`;
 return;
@@ -2504,6 +2550,7 @@ const dict = I18N[currentLang] || I18N.ru;
 adminApiFetch('/api/admin/p2p_orders')
 .then(data => {
 const items = data.items || [];
+setAdminTaskMeta('p2p', items, 'created_at', true);
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.admin_no_requests}</div>`;
 return;
@@ -2596,6 +2643,7 @@ adminApiFetch('/api/admin/deals/disputes')
 .then(data => {
 const items = data.items || [];
 adminDisputesData = items;
+setAdminTaskMeta('disputes', items, 'disputed_at', false);
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.admin_no_disputes}</div>`;
 return;
@@ -2744,6 +2792,7 @@ const list = document.getElementById('adminWithdrawalsList');
 adminApiFetch('/api/admin/withdrawals')
 .then(data => {
 const items = data.items || [];
+setAdminTaskMeta('withdrawals', items, 'created_at', true);
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] || I18N.ru).admin_no_requests}</div>`;
 return;
@@ -3161,6 +3210,7 @@ const recentBox = document.getElementById('adminKycRecent');
 adminApiFetch('/api/admin/kyc/list')
 .then(data => {
 const pending = data.pending || [];
+setAdminTaskMeta('kyc', pending, 'submitted_at', false);
 list.innerHTML = pending.length ? pending.map(k => `
 <div class="deal-card kyc-card">
 <div class="deal-title">#${k.id} · ${escapeHtml(k.username || '')} <span class="deal-meta">id ${k.user_id} · ${kycDateLabel(k.submitted_at)}</span></div>
