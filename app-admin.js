@@ -65,7 +65,7 @@ const SECTION_WORLD = {
 adminTodaySection: 'any', adminOverviewSection: 'any', adminQueueFilterSection: 'cs2',
 adminP2pSection: 'cs2', adminDisputesSection: 'cs2', adminKycSection: 'cs2', adminDepositsSection: 'cs2',
 adminDealsSection: 'cs2', adminHoldsSection: 'cs2', adminAuctionSection: 'cs2', adminActiveAuctionsSection: 'cs2',
-adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminCommissionSection: 'cs2',
+adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminClientsHead: 'cs2', adminCommissionSection: 'cs2',
 adminPromoSection: 'cs2', admin3dSection: 'cs2', adminReelsSection: 'cs2',
 adminGiveawaySection: 'cs2 topup gifts',
 adminGameTopupSection: 'topup', adminGtPromoSection: 'topup',
@@ -111,6 +111,7 @@ let currentAdminChip = 'overview';
 let currentAdminTab = 'today';
 
 function applyAdminChipFilter(group){
+if (group !== 'clients' || currentAdminChip !== 'clients') closeAdminClient();
 currentAdminChip = group;
 document.querySelectorAll('.admin-group').forEach(el => {
 const matchesView = (el.dataset.view || el.dataset.group) === group;
@@ -328,6 +329,7 @@ document.getElementById('adminChips').hidden = visible < 2 || (tab === 'queue' &
 function selectAdminTab(tab, group){
 if (!tabAllowed(tab)) return;
 currentAdminTab = tab;
+if (document.getElementById('screenAdmin')) document.getElementById('screenAdmin').dataset.tab = tab;
 document.querySelectorAll('#adminNav [data-admin-tab]').forEach(b => b.classList.toggle('active', b.dataset.adminTab === tab));
 showTabChips(tab);
 const first = chipsOfTab(tab).find(c => chipAllowed(c.dataset.adminGroup));
@@ -432,6 +434,8 @@ if (kind) queueFilter = kind[0];
 selectAdminTab(task.dataset.taskTab, task.dataset.taskGroup);
 setTimeout(() => {
 const sec = document.getElementById(task.dataset.taskSection);
+const secHead = sec && sec.classList.contains('collapsed') && sec.querySelector(':scope > .adm-sec-head');
+if (secHead) secHead.click();
 if (sec && sec.style.display !== 'none') sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }, 60);
 });
@@ -443,9 +447,7 @@ const q = document.getElementById('adminSearchInput').value.trim().replace(/^@/,
 if (!q || !tabAllowed('people')) return;
 selectAdminTab('people', 'clients');
 if (/^\d{3,}$/.test(q)){
-document.getElementById('adminClientHistoryId').value = q;
-document.getElementById('adminClientHistoryBtn').click();
-setTimeout(() => document.getElementById('adminClientsSection').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+openAdminClient(q);
 } else {
 const input = document.getElementById('adminSellersSearch');
 input.value = q;
@@ -634,6 +636,7 @@ const firstTab = [...document.querySelectorAll('#adminNav [data-admin-tab]')].fi
 tab = firstTab ? firstTab.dataset.adminTab : 'today';
 }
 currentAdminTab = tab;
+if (document.getElementById('screenAdmin')) document.getElementById('screenAdmin').dataset.tab = tab;
 document.querySelectorAll('#adminNav [data-admin-tab]').forEach(b => b.classList.toggle('active', b.dataset.adminTab === tab));
 showTabChips(tab);
 const startGroup = chipAllowed(currentAdminChip) && tabOfGroup(currentAdminChip) === tab ? currentAdminChip
@@ -1412,11 +1415,10 @@ adminActiveAuctionsSection: ['⏱', d => loadedCount('adminActiveAuctionsList', 
 adminGiveawaySection: ['🎁', () => ''],
 adminSetsSection: ['🧩', () => ''],
 // Клиенты и команда
-adminSellersSection: ['💼', () => textOf('adminSellersTotals'), true],
+// «Продавцы и балансы» и «Команда» — плоские списки, не сворачиваются (Витрина 25).
 adminClientsSection: ['🔎', d => d.admin_sum_client_history],
 adminBalanceSection: ['➕', d => d.admin_sum_balance],
-adminFraudSection: ['🚩', d => loadedCount('adminFraudList', d, 'admin_sum_clean'), true],
-adminPeopleSection: ['👥', d => loadedCount('adminPeopleList', d), true],
+adminFraudSection: ['🚩', d => loadedCount('adminFraudList', d, 'admin_sum_clean')],
 };
 
 function updateSettingsSummaries(){
@@ -2371,6 +2373,12 @@ document.getElementById('adminBalanceAmount').value = '';
 document.getElementById('adminBalanceReason').value = '';
 loadAdminHolds();
 loadAdminSellers();
+// Из карточки клиента — закрываем лист и обновляем карточку.
+if (document.getElementById('adminBalanceSection').classList.contains('adm-sheet')){
+showToast((I18N[currentLang] || I18N.ru).status_done_ok, { type: 'success', duration: 2500 });
+closeAdminBalanceSheet();
+openAdminClient(userId);
+}
 })
 .catch(err => { status.textContent = friendlyErrorMessage(err); });
 }
@@ -2379,6 +2387,15 @@ document.getElementById('adminBalanceAddBtn').addEventListener('click', () => ad
 document.getElementById('adminBalanceRemoveBtn').addEventListener('click', () => adminAdjustBalance('remove'));
 
 // ---------------- Продавцы и балансы ----------------
+// Витрина 25: строка — первая буква, имя, @ник и отметки, справа баланс и холд;
+// нажатие — карточка клиента (openAdminClient). Данные строки — для отметок в карточке.
+
+const adminSellersById = new Map();
+
+function adminInitial(name){
+const ch = String(name || '').replace(/^[@\s]+/, '').trim().charAt(0);
+return ch ? escapeHtml(ch.toUpperCase()) : '#';
+}
 
 function loadAdminSellers(){
 const list = document.getElementById('adminSellersList');
@@ -2388,37 +2405,29 @@ const q = document.getElementById('adminSellersSearch').value.trim();
 adminApiFetch('/api/admin/finance/sellers' + (q ? '?q=' + encodeURIComponent(q) : ''))
 .then(data => {
 const items = data.items || [];
-totals.textContent = dict.admin_sellers_totals
+const nw = v => '<span>' + escapeHtml(v) + '</span>';
+totals.innerHTML = dict.admin_sellers_totals.split(' · ').map(part => nw(part
 .replace('{n}', items.length)
 .replace('{sum}', formatCoins(data.total_balance || 0))
-.replace('{held}', formatCoins(data.total_held || 0));
+.replace('{held}', formatCoins(data.total_held || 0)))).join('');
+items.forEach(s => adminSellersById.set(String(s.user_id), s));
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.admin_empty}</div>`;
 return;
 }
 list.innerHTML = items.map(s => {
 const name = s.kyc_name || s.username || ('ID ' + s.user_id);
-const badges = [
-s.verified ? '✅ ' + dict.admin_sellers_verified : '',
-s.blocked ? '🚫 ' + dict.admin_sellers_blocked : '',
-s.open_flags ? '⚠️ ' + dict.admin_sellers_flags.replace('{n}', s.open_flags) : '',
+const meta = [
+s.username && s.username !== name ? escapeHtml(s.username) : 'ID ' + escapeHtml(String(s.user_id)),
+s.verified ? `<span class="adm-ok">${escapeHtml(dict.admin_sellers_verified)}</span>` : '',
+s.open_flags ? `<span class="adm-warn">${escapeHtml(dict.admin_sellers_flags.replace('{n}', s.open_flags))}</span>` : '',
+s.blocked ? `<span class="adm-bad">${escapeHtml(dict.admin_sellers_blocked)}</span>` : '',
+s.trades ? escapeHtml(dict.admin_client_trades.replace('{n}', s.trades)) : '',
 ].filter(Boolean).join(' · ');
-const t = s.last_tx;
-const last = t ? `<div class="deal-meta">${escapeHtml(dict.admin_sellers_last)}: ${t.amount >= 0 ? '+' : ''}${formatCoins(t.amount)} · ${escapeHtml(t.type)}${t.note ? ' · ' + escapeHtml(t.note) : ''} · ${escapeHtml(new Date(t.created_at).toLocaleString())}</div>` : '';
-return `
-<div class="deal-card" style="flex-direction:column; align-items:stretch;">
-<div class="deal-info">
-<div class="deal-title">${escapeHtml(name)}</div>
-<div class="deal-meta">${[s.username ? escapeHtml(s.username) : '', badges].filter(Boolean).join(' · ')}</div>
-<button type="button" class="seller-id-copy" data-copy-id="${s.user_id}">ID ${s.user_id} <svg class="gi" width="14" height="14" aria-hidden="true"><use href="#gi-copy"/></svg></button>
-<div class="deal-meta"><b>${formatCoins(s.balance)}</b> · ${escapeHtml(dict.admin_sellers_held)} ${formatCoins(s.held)} · ${escapeHtml(dict.admin_sellers_available)} ${formatCoins(s.available)}</div>
-<div class="deal-meta">${escapeHtml(dict.admin_sellers_stats.replace('{trades}', s.trades).replace('{lots}', s.active_lots))}</div>
-${last}
-</div>
-<div class="deal-actions" style="margin-top:8px;">
-<button class="deal-action secondary" data-seller-history="${s.user_id}" type="button">${dict.admin_sellers_history}</button>
-<button class="deal-action secondary" data-seller-adjust="${s.user_id}" type="button">${dict.admin_sellers_adjust}</button>
-</div>
+return `<div class="deal-card adm-person" role="button" tabindex="0" data-seller-history="${s.user_id}">
+<span class="adm-av" aria-hidden="true">${adminInitial(name)}</span>
+<span class="adm-person-txt"><b>${escapeHtml(name)}</b><small>${meta}</small></span>
+<span class="adm-person-sum"><b>${formatCoins(s.balance)}</b><small>${escapeHtml(dict.admin_sellers_held)} ${formatCoins(s.held)}</small></span>
 </div>`;
 }).join('');
 })
@@ -2430,34 +2439,112 @@ document.getElementById('adminSellersSearch').addEventListener('input', () => {
 clearTimeout(adminSellersSearchTimer);
 adminSellersSearchTimer = setTimeout(loadAdminSellers, 400);
 });
+// ID цифрами + Enter — сразу карточка клиента.
+document.getElementById('adminSellersSearch').addEventListener('keydown', (e) => {
+if (e.key !== 'Enter') return;
+const q = e.target.value.trim();
+if (/^\d{3,}$/.test(q)){ e.preventDefault(); openAdminClient(q); e.target.blur(); }
+});
 
-document.getElementById('adminSellersList').addEventListener('click', (e) => {
+function adminCopyId(id){
 const dict = I18N[currentLang] || I18N.ru;
-const copyBtn = e.target.closest('[data-copy-id]');
-if (copyBtn){
-const id = copyBtn.dataset.copyId;
 const done = () => showToast(dict.admin_sellers_id_copied.replace('{id}', id), { type: 'success', duration: 2500 });
 if (navigator.clipboard && navigator.clipboard.writeText){
 navigator.clipboard.writeText(id).then(done).catch(() => showAlert(id));
 } else {
 showAlert(id);
 }
-return;
 }
+
+document.getElementById('adminSellersList').addEventListener('click', (e) => {
+const copyBtn = e.target.closest('[data-copy-id]');
+if (copyBtn){ adminCopyId(copyBtn.dataset.copyId); return; }
 const historyBtn = e.target.closest('[data-seller-history]');
-if (historyBtn){
-document.getElementById('adminClientHistoryId').value = historyBtn.dataset.sellerHistory;
-document.getElementById('adminClientHistoryBtn').click();
-document.getElementById('adminClientsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-return;
-}
+if (historyBtn){ openAdminClient(historyBtn.dataset.sellerHistory); return; }
 const adjustBtn = e.target.closest('[data-seller-adjust]');
-if (adjustBtn){
-document.getElementById('adminBalanceUserId').value = adjustBtn.dataset.sellerAdjust;
-document.getElementById('adminBalanceSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
-document.getElementById('adminBalanceAmount').focus();
+if (adjustBtn) openAdminBalanceSheet(adjustBtn.dataset.sellerAdjust);
+});
+document.getElementById('adminSellersList').addEventListener('keydown', (e) => {
+if (e.key !== 'Enter' && e.key !== ' ') return;
+const row = e.target.closest('[data-seller-history]');
+if (!row || row !== e.target) return;
+e.preventDefault();
+openAdminClient(row.dataset.sellerHistory);
+});
+
+// ---------------- Карточка клиента (Витрина 25) ----------------
+// Прежняя «История клиента» на весь экран вкладки: открывается нажатием на человека,
+// поиском ID или формой «История клиента»; «Все клиенты» — обратно к списку.
+
+function openAdminClient(id){
+document.getElementById('adminClientHistoryId').value = id;
+document.getElementById('adminClientHistoryBtn').click();
+}
+
+function closeAdminClient(){
+const screen = document.getElementById('screenAdmin');
+if (!screen || !screen.classList.contains('adm-client-open')) return;
+screen.classList.remove('adm-client-open');
+closeAdminBalanceSheet();
+document.getElementById('adminClientHistoryResult').innerHTML = '';
+}
+
+document.getElementById('adminClientBack').addEventListener('click', () => {
+closeAdminClient();
+window.scrollTo({ top: 0 });
+});
+
+document.getElementById('adminClientHistoryResult').addEventListener('click', (e) => {
+const copyBtn = e.target.closest('[data-copy-id]');
+if (copyBtn){ adminCopyId(copyBtn.dataset.copyId); return; }
+const adjustBtn = e.target.closest('[data-seller-adjust]');
+if (adjustBtn){ openAdminBalanceSheet(adjustBtn.dataset.sellerAdjust); return; }
+const blockBtn = e.target.closest('[data-client-block]');
+if (blockBtn){
+const dict = I18N[currentLang] || I18N.ru;
+const uid = Number(blockBtn.dataset.clientBlock);
+showConfirm(dict.admin_confirm_block_user, () => {
+blockBtn.disabled = true;
+adminApiFetch('/api/admin/people/block_user', { method: 'POST', body: { user_id: uid } })
+.then(() => { showToast(dict.status_done_ok, { type: 'success', duration: 2500 }); loadAdminPeople(); loadAdminSellers(); openAdminClient(uid); })
+.catch(err => { blockBtn.disabled = false; showErrorToast(err); });
+});
 }
 });
+
+// ---------------- Начислить / списать — листом из карточки ----------------
+// Та же форма #adminBalanceSection: в карточке открывается поверх с подставленным ID.
+
+function openAdminBalanceSheet(id){
+const sec = document.getElementById('adminBalanceSection');
+if (!sec || !sectionAllowed(sec)) return;
+const dict = I18N[currentLang] || I18N.ru;
+const s = adminSellersById.get(String(id));
+const name = s ? (s.kyc_name || s.username) : '';
+document.getElementById('adminBalanceUserId').value = id;
+document.getElementById('adminBalanceStatus').textContent = '';
+document.getElementById('adminBalanceWho').textContent = (name ? name + ' · ' : '') + 'ID ' + id + ' · ' + dict.admin_balance_sheet_who;
+sec.classList.add('adm-sheet');
+sec.setAttribute('role', 'dialog');
+sec.setAttribute('aria-modal', 'true');
+document.getElementById('adminBalanceDim').hidden = false;
+document.getElementById('screenAdmin').classList.add('adm-sheet-open');
+setTimeout(() => document.getElementById('adminBalanceAmount').focus(), 50);
+}
+
+function closeAdminBalanceSheet(){
+const sec = document.getElementById('adminBalanceSection');
+if (!sec || !sec.classList.contains('adm-sheet')) return;
+sec.classList.remove('adm-sheet');
+sec.removeAttribute('role');
+sec.removeAttribute('aria-modal');
+document.getElementById('adminBalanceDim').hidden = true;
+document.getElementById('screenAdmin').classList.remove('adm-sheet-open');
+}
+
+document.getElementById('adminBalanceClose').addEventListener('click', closeAdminBalanceSheet);
+document.getElementById('adminBalanceDim').addEventListener('click', closeAdminBalanceSheet);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAdminBalanceSheet(); });
 
 // ---------------- Заявки на пополнение ----------------
 
@@ -2730,6 +2817,7 @@ const dict = I18N[currentLang] || I18N.ru;
 adminApiFetch('/api/admin/fraud_flags')
 .then(data => {
 const items = (data.items || []).filter(f => !f.resolved_at);
+document.getElementById('adminFraudSection').classList.toggle('adm-has-flags', items.length > 0);
 if (!items.length){
 list.innerHTML = `<div class="skins-empty skins-empty-sm">${dict.admin_no_fraud}</div>`;
 return;
@@ -2903,62 +2991,85 @@ list.innerHTML = items.map((it, i) => `<div class="deal-card adm-top-row">
 
 document.getElementById('adminClientHistoryBtn').addEventListener('click', () => {
 const result = document.getElementById('adminClientHistoryResult');
+const dict = I18N[currentLang] || I18N.ru;
 const id = Number(document.getElementById('adminClientHistoryId').value);
-if (!id){ result.innerHTML = '<div class="shop-hint">Укажи user_id.</div>'; return; }
-result.innerHTML = '<div class="skins-empty skins-empty-sm">Загрузка...</div>';
+if (!id){ result.innerHTML = `<div class="shop-hint">${escapeHtml(dict.admin_need_user_id)}</div>`; return; }
+// Витрина 25: история — карточкой клиента на всю вкладку.
+const screen = document.getElementById('screenAdmin');
+const wasOpen = screen.classList.contains('adm-client-open');
+screen.classList.add('adm-client-open');
+if (!wasOpen) window.scrollTo({ top: 0 });
+result.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml(dict.loading)}</div>`;
 adminApiFetch('/api/admin/finance/client_history?user_id=' + id)
 .then(data => {
+if (Number(document.getElementById('adminClientHistoryId').value) !== id) return;
 const items = data.items || [];
 const s = data.summary || {};
-const when = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-const line = (label, value) => value ? `<div class="deal-meta">${label}: <b>${value}</b></div>` : '';
-const header = `<div class="deal-card" style="padding:10px 12px; margin-bottom:10px;"><div class="deal-info">
-<div class="deal-title">${escapeHtml(data.username || ('ID ' + data.user_id))} · ID ${data.user_id}</div>
-${line('Баланс', formatCoins(data.balance) + (data.held ? ' (в холде ' + formatCoins(data.held) + ')' : ''))}
-${line('Регистрация', when(s.registered_at))}
-${line('Пригласил', s.referrer ? escapeHtml((s.referrer.username || '') + ' · ID ' + s.referrer.user_id) : '')}
-${line('ФИО из проверки', s.kyc_name ? escapeHtml(s.kyc_name) : '')}
-${line('Пополнения', s.topups && s.topups.count ? s.topups.count + ' на ' + formatCoins(s.topups.sum) + (s.topups_pending ? ' · ждут: ' + s.topups_pending : '') : (s.topups_pending ? 'ждут: ' + s.topups_pending : ''))}
-${line('Донат', s.donat && s.donat.count ? s.donat.count + ' заказ(а) на ' + formatCoins(s.donat.sum) : '')}
-${line('Скины', (s.skins_bought || s.skins_sold || s.skins_listed) ? 'куплено ' + (s.skins_bought || 0) + ' · продано ' + (s.skins_sold || 0) + ' · на витрине ' + (s.skins_listed || 0) : '')}
-${line('Выводы', s.withdrawn && s.withdrawn.count ? s.withdrawn.count + ' на ' + formatCoins(s.withdrawn.sum) : '')}
-</div></div>`;
+const seller = adminSellersById.get(String(data.user_id)) || {};
+const locale = { ru: 'ru-RU', uz: 'uz-UZ', en: 'en-GB' }[currentLang] || 'ru-RU';
+const when = v => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const fill = (key, vars) => Object.entries(vars).reduce((t, [k, v]) => t.split('{' + k + '}').join(v), dict[key] || '');
+const fact = (label, value) => value ? `<div class="adm-fact"><span>${escapeHtml(label)}</span><b>${value}</b></div>` : '';
+const name = s.kyc_name || seller.kyc_name || data.username || ('ID ' + data.user_id);
+const handle = data.username && data.username !== name ? escapeHtml(data.username) + ' · ' : '';
+const chips = [
+seller.verified ? `<span class="adm-chip ok">${escapeHtml(dict.admin_sellers_verified)}</span>` : '',
+seller.open_flags ? `<span class="adm-chip warn">${escapeHtml(dict.admin_sellers_flags.replace('{n}', seller.open_flags))}</span>` : '',
+seller.blocked ? `<span class="adm-chip bad">${escapeHtml(dict.admin_sellers_blocked)}</span>` : '',
+seller.trades != null ? `<span class="adm-chip">${escapeHtml(dict.admin_sellers_stats.replace('{trades}', seller.trades).replace('{lots}', seller.active_lots || 0))}</span>` : '',
+].filter(Boolean).join('');
+const balanceSec = document.getElementById('adminBalanceSection');
+const canAdjust = balanceSec && sectionAllowed(balanceSec);
+const canBlock = isAdmin && hasChipPermission('people') && !seller.blocked;
+const topups = s.topups && s.topups.count ? fill('admin_client_n_on_sum', { n: s.topups.count, sum: formatCoins(s.topups.sum) }) : '';
+const pending = s.topups_pending ? fill('admin_client_pending', { n: s.topups_pending }) : '';
+const header = `<div class="adm-client">
+<div class="adm-client-hd"><span class="adm-av adm-av-lg" aria-hidden="true">${adminInitial(name)}</span><div class="adm-client-name"><b>${escapeHtml(name)}</b>
+<small>${handle}<button type="button" class="seller-id-copy" data-copy-id="${data.user_id}" aria-label="${escapeHtml(dict.admin_client_copy_id)}">ID ${data.user_id} <svg class="gi" width="14" height="14" aria-hidden="true"><use href="#gi-copy"/></svg></button></small></div></div>
+${chips ? `<div class="adm-chips">${chips}</div>` : ''}
+<div class="adm-client-bal"><small>${escapeHtml(dict.admin_client_balance)}</small><div class="adm-client-sum">${formatCoins(data.balance)}</div>
+<div class="adm-client-split"><span>${escapeHtml(dict.admin_sellers_held)} <b>${formatCoins(data.held || 0)}</b></span>${seller.available != null ? `<span>${escapeHtml(dict.admin_sellers_available)} <b>${formatCoins(seller.available)}</b></span>` : ''}</div></div>
+${canAdjust || canBlock ? `<div class="adm-client-acts">${canAdjust ? `<button type="button" class="steam-link-btn" data-seller-adjust="${data.user_id}">${escapeHtml(dict.admin_sellers_adjust)}</button>` : ''}${canBlock ? `<button type="button" class="steam-link-btn secondary adm-btn-danger" data-client-block="${data.user_id}">${escapeHtml(dict.admin_btn_block)}</button>` : ''}</div>` : ''}
+<div class="adm-facts">
+${fact(dict.admin_client_registered, escapeHtml(when(s.registered_at)))}
+${fact(dict.admin_client_referrer, s.referrer ? escapeHtml(((s.referrer.username || '') + ' · ID ' + s.referrer.user_id).replace(/^ · /, '')) : '')}
+${fact(dict.admin_client_kyc, s.kyc_name ? escapeHtml(s.kyc_name) : '')}
+${fact(dict.admin_client_topups, [topups, pending].filter(Boolean).join(' · '))}
+${fact(dict.admin_client_donat, s.donat && s.donat.count ? fill('admin_client_orders_on_sum', { n: s.donat.count, sum: formatCoins(s.donat.sum) }) : '')}
+${fact(dict.admin_client_skins, (s.skins_bought || s.skins_sold || s.skins_listed) ? fill('admin_client_skins_val', { b: s.skins_bought || 0, s: s.skins_sold || 0, l: s.skins_listed || 0 }) : '')}
+${fact(dict.admin_client_withdrawn, s.withdrawn && s.withdrawn.count ? fill('admin_client_n_on_sum', { n: s.withdrawn.count, sum: formatCoins(s.withdrawn.sum) }) : '')}
+</div>
+<div class="profile-section-title adm-client-moves">${escapeHtml(dict.admin_client_moves)}</div>`;
 if (!items.length){
-result.innerHTML = header + `<div class="skins-empty skins-empty-sm">Транзакций нет</div>`;
+result.innerHTML = header + `<div class="skins-empty skins-empty-sm">${escapeHtml(dict.admin_client_no_tx)}</div></div>`;
 return;
 }
-const TX = {
-topup_manual: '💳 Пополнение картой', topup: '💳 Пополнение', stars_topup: '⭐ Пополнение Stars',
-game_topup: '🎮 Донат', game_topup_refund: '↩️ Возврат за донат', purchase: '🛒 Покупка скина', sale: '💰 Продажа скина',
-commission: '🏷 Комиссия', hold: '🔒 Заморозка', release: '🔓 Разморозка', refund_sale: '↩️ Возврат за скин',
-refund_delivery: '↩️ Возврат (не доставлен)', refund_to_balance: '↩️ Возврат на баланс', withdrawal_paid: '🏦 Вывод на карту',
-payout: '🏦 Выплата', admin_balance_adjust: '🛠 Корректировка админом', admin_adjust: '🛠 Корректировка админом',
-referral_claim: '🎁 Реферальный кошелёк', referral_bonus: '🎁 Реферальный бонус', promo: '🏷 Промокод',
-};
-const ST = { approved: '✅ подтверждено', rejected: '❌ отклонено', pending: '⏳ ждёт', completed: '✅ выполнен', refunded: '↩️ возврат', processing: '⏳ в работе', submitting: '⏳ отправляется', awaiting_payment: '⏳ ждёт оплату', pending_review: '⏳ на проверке', released: '✅ завершена', sold: '⏳ ждёт передачи', cancelled: '❌ отменена', available: 'на витрине', deleted: 'удалён' };
+const txLabel = type => dict['admin_tx_' + type] || type;
+const stLabel = st => dict['admin_txst_' + st] || st || '';
 const detail = d => {
 if (!d) return '';
 if (d.kind === 'topup'){
-const by = d.by === 'humo' ? 'автоматически (HUMO' + (d.bank_at ? ', перевод ' + when(d.bank_at) : '') + ')' : (d.by ? escapeHtml(d.by) : '');
-return `<div class="deal-meta">Заявка #${d.id} · ${ST[d.status] || escapeHtml(d.status)}${by ? ' · ' + by : ''}${d.requested_at ? ' · подана ' + when(d.requested_at) : ''}</div>`;
+const by = d.by === 'humo' ? fill('admin_txd_humo', { t: d.bank_at ? ' · ' + when(d.bank_at) : '' }) : (d.by || '');
+return [fill('admin_txd_request', { id: d.id }), stLabel(d.status), by, d.requested_at ? fill('admin_txd_requested', { t: when(d.requested_at) }) : ''].filter(Boolean).map(escapeHtml).join(' · ');
 }
 if (d.kind === 'game_topup'){
-return `<div class="deal-meta">Заказ #${d.id} · ${ST[d.status] || escapeHtml(d.status)}${d.to ? ' · → ' + escapeHtml(d.to) : ''}${d.promo ? ' · промокод ' + escapeHtml(d.promo) : ''}${d.error ? ' · причина: ' + escapeHtml(d.error) : ''}</div>`;
+return [fill('admin_txd_order', { id: d.id }), stLabel(d.status), d.to ? '→ ' + d.to : '', d.promo ? fill('admin_txd_promo', { p: d.promo }) : '', d.error ? fill('admin_txd_reason', { r: d.error }) : ''].filter(Boolean).map(escapeHtml).join(' · ');
 }
 if (d.kind === 'skin'){
-return `<div class="deal-meta">Лот #${d.id}${d.title ? ' · ' + escapeHtml(d.title) : ''} · ${ST[d.status] || escapeHtml(d.status || '')}</div>`;
+return [dict.admin_p2p_lot.replace('{id}', d.id), d.title || '', stLabel(d.status)].filter(Boolean).map(escapeHtml).join(' · ');
 }
 return '';
 };
-const rows = items.map(t => `
-<div class="deal-card" style="padding:8px 12px;">
-<div class="deal-info">
-<div class="deal-title" style="font-size:12px; display:flex; justify-content:space-between; gap:8px;"><span>${escapeHtml(TX[t.type] || t.type)}</span><span style="color:${t.amount >= 0 ? '#4ade80' : '#f87171'}; white-space:nowrap;">${t.amount >= 0 ? '+' : ''}${formatCoins(t.amount)}</span></div>
-<div class="deal-meta">${when(t.created_at)}${t.note ? ' · ' + escapeHtml(t.note) : ''}</div>
-${detail(t.detail)}
-</div>
-</div>`).join('');
-result.innerHTML = header + rows;
+const rows = items.map(t => {
+const plus = t.amount >= 0;
+const det = detail(t.detail);
+return `<div class="adm-tx">
+<span class="adm-tx-ico ${plus ? 'in' : 'out'}" aria-hidden="true">${plus ? '+' : '−'}</span>
+<span class="adm-tx-txt"><b>${escapeHtml(txLabel(t.type))}</b><small>${[escapeHtml(when(t.created_at)), t.note ? escapeHtml(t.note) : ''].filter(Boolean).join(' · ')}</small>${det ? `<small>${det}</small>` : ''}</span>
+<span class="adm-tx-sum ${plus ? 'in' : ''}">${plus ? '+' : '−'}${formatCoins(Math.abs(t.amount))}</span>
+</div>`;
+}).join('');
+result.innerHTML = header + `<div class="adm-tx-list">${rows}</div></div>`;
 })
 .catch(err => { result.innerHTML = `<div class="shop-hint">${friendlyErrorMessage(err)}</div>`; });
 });
@@ -3002,42 +3113,45 @@ function loadAdminPeople(){
 const list = document.getElementById('adminPeopleList');
 adminApiFetch('/api/admin/people')
 .then(data => {
+// Витрина 25: одна строка на человека — ID, роль меткой справа, «Снять»;
+// у админа миры — под строкой, права по разделам — по стрелке. Галочки и data-атрибуты прежние.
+const dict = I18N[currentLang] || I18N.ru;
 const rows = [];
-rows.push(`<div class="deal-meta" style="margin-bottom:8px;">${(I18N[currentLang] || I18N.ru).admin_owner_label} ${data.owner_id}</div>`);
+rows.push(`<div class="adm-team-owner">${escapeHtml(dict.admin_owner_label)} <b>ID ${escapeHtml(String(data.owner_id))}</b></div>`);
 const chipLabels = data.chip_labels || {};
 const permsMap = data.permissions || {};
 const worldLabels = data.world_labels || {};
 const worldsMap = data.worlds || {};
-const dict = I18N[currentLang] || I18N.ru;
-(data.admins || []).forEach(id => {
+const row = (id, role, roleCls, letter, btn) => `<div class="adm-tm-row"><span class="adm-av" aria-hidden="true">${letter}</span><span class="adm-person-txt"><b>ID ${escapeHtml(String(id))}</b><span><span class="adm-role ${roleCls}">${escapeHtml(role)}</span></span></span>${btn || ''}</div>`;
+const unassign = (attr, id) => data.is_owner ? `<button class="deal-action secondary adm-tm-btn" ${attr}="${id}" type="button">${escapeHtml(dict.admin_btn_unassign)}</button>` : '';
+const admins = (data.admins || []).map(id => {
 const perms = permsMap[String(id)] || [];
-let chipsHtml = '';
+let extra = '';
 if (data.is_owner){
-chipsHtml = `<div class="admin-perm-chips" style="margin-top:8px;">` +
-Object.keys(chipLabels).map(chip => {
-const checked = perms.includes(chip) ? 'checked' : '';
-return `<label class="admin-perm-chip"><input type="checkbox" data-perm-user="${id}" data-perm-chip="${chip}" ${checked}> ${escapeHtml(chipLabels[chip])}</label>`;
-}).join('') +
-`</div>`;
 // Миры: какие из CS2 / Подарков / Пополнений / общего видит админ (null — все).
 const worlds = worldsMap[String(id)];
 const icons = { cs2: '🎯', gifts: '🎁', topup: '⚡', common: '🌐' };
-chipsHtml += `<div class="adm-world-chips"><span>${escapeHtml(dict.admin_worlds_label)}</span>` + Object.keys(worldLabels).map(w => {
+extra += `<div class="adm-world-chips"><span>${escapeHtml(dict.admin_worlds_label)}</span>` + Object.keys(worldLabels).map(w => {
 const on = !Array.isArray(worlds) || worlds.includes(w);
 return `<button type="button" class="adm-wchip adm-wchip-${w}${on ? ' on' : ''}" data-world-user="${id}" data-world-key="${w}">${icons[w] || ''} ${escapeHtml(worldLabels[w])}</button>`;
 }).join('') + `</div>`;
+const total = Object.keys(chipLabels).length;
+const on = Object.keys(chipLabels).filter(c => perms.includes(c)).length;
+extra += `<details class="adm-tm-perms"><summary>${escapeHtml(dict.admin_perms_summary.replace('{n}', on).replace('{m}', total))}</summary><div class="admin-perm-chips">` +
+Object.keys(chipLabels).map(chip => {
+const checked = perms.includes(chip) ? 'checked' : '';
+return `<label class="admin-perm-chip"><input type="checkbox" data-perm-user="${id}" data-perm-chip="${chip}" ${checked}> ${escapeHtml(chipLabels[chip])}</label>`;
+}).join('') + `</div></details>`;
 }
-rows.push(`<div class="deal-card" style="padding:8px 12px; flex-direction:column; align-items:stretch;"><div style="display:flex; justify-content:space-between; align-items:center;"><div class="deal-info"><div class="deal-title" style="font-size:13px;">Админ · ${id}</div></div>${data.is_owner ? `<div class="deal-actions"><button class="deal-action secondary" data-remove-admin="${id}" type="button">Снять</button></div>` : ''}</div>${chipsHtml}</div>`);
+return `<div class="adm-tm">${row(id, dict.admin_role_admin, 'admin', 'A', unassign('data-remove-admin', id))}${extra}</div>`;
 });
-(data.auctioneers || []).forEach(id => {
-rows.push(`<div class="deal-card" style="padding:8px 12px;"><div class="deal-info"><div class="deal-title" style="font-size:13px;">${(I18N[currentLang] || I18N.ru).admin_organizer_label} ${id}</div></div>${data.is_owner ? `<div class="deal-actions"><button class="deal-action secondary" data-remove-auctioneer="${id}" type="button">Снять</button></div>` : ''}</div>`);
-});
-(data.support_admins || []).forEach(id => {
-rows.push(`<div class="deal-card" style="padding:8px 12px;"><div class="deal-info"><div class="deal-title" style="font-size:13px;">${(I18N[currentLang] || I18N.ru).admin_pult_label} ${id}</div></div>${data.is_owner ? `<div class="deal-actions"><button class="deal-action secondary" data-remove-support-admin="${id}" type="button">Снять</button></div>` : ''}</div>`);
-});
-(data.blocked_users || []).forEach(id => {
-rows.push(`<div class="deal-card" style="padding:8px 12px;"><div class="deal-info"><div class="deal-title" style="font-size:13px; color:#e0555a;">🚫 Заблокирован · ${id}</div></div><div class="deal-actions"><button class="deal-action secondary" data-unblock-user="${id}" type="button">Разблокировать</button></div></div>`);
-});
+const others = [
+...(data.support_admins || []).map(id => row(id, dict.admin_role_support, 'support', escapeHtml(dict.admin_role_support.charAt(0)), unassign('data-remove-support-admin', id))),
+...(data.auctioneers || []).map(id => row(id, dict.admin_role_org, 'org', escapeHtml(dict.admin_role_org.charAt(0)), unassign('data-remove-auctioneer', id))),
+...(data.blocked_users || []).map(id => row(id, dict.admin_role_blocked, 'blocked', '⦸', `<button class="deal-action secondary adm-tm-btn" data-unblock-user="${id}" type="button">${escapeHtml(dict.admin_btn_unblock)}</button>`)),
+];
+rows.push(...admins);
+if (others.length) rows.push(`<div class="adm-tm">${others.join('')}</div>`);
 list.innerHTML = rows.join('');
 document.getElementById('adminAddAdminBtn').style.display = data.is_owner ? '' : 'none';
 document.getElementById('adminAddSupportAdminBtn').style.display = data.is_owner ? '' : 'none';
