@@ -7981,3 +7981,22 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
   #screenAdmin .adm-req-thead:has(+ div > .skins-empty:only-child){ display:none; }
   #screenAdmin .adm-req-thead:has(+ div > .skins-empty:only-child) + div{ border-top:1px solid var(--dg-border); border-radius:var(--dg-r-lg); }
 }
+
+/* ===== Витрина 24: админка — споры, оплаты картой и заявки продавцов в очереди =====
+   Тот же вид, что у выводов и пополнений (Витрина 20): карточка без рамки блока вокруг,
+   кнопки в ряд, а не столбиком на всю ширину. «Отклонить» — слева, «Принять» — справа;
+   главная (с заливкой) — только у подтверждения оплаты картой, как у пополнений.
+   У спора и проверки продавца кнопки равные: решение не подсказываем. */
+#screenAdmin #adminDisputesSection, #screenAdmin #adminP2pSection, #screenAdmin #adminKycSection{ padding:0; border:0; background:none; box-shadow:none; }
+#screenAdmin .deal-card.adm-qcard{ display:flex; flex-direction:column; align-items:stretch; gap:8px; margin-bottom:10px; padding:14px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); }
+#screenAdmin .adm-qcard .deal-info{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+#screenAdmin .adm-qcard .deal-title{ font-size:15px; font-weight:700; line-height:1.3; color:var(--dg-text); }
+#screenAdmin .adm-qcard .deal-meta{ font-size:13px; line-height:1.4; color:var(--dg-text-2); }
+#screenAdmin .adm-qcard .adm-qcard-warn{ color:var(--dg-warning); font-weight:600; }
+#screenAdmin .adm-qcard .deal-actions{ display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; margin:4px 0 0; width:auto; }
+#screenAdmin .adm-qcard .deal-actions > .deal-action{ flex:1 1 auto; min-height:44px; }
+#screenAdmin .adm-qcard .deal-actions > .deal-action[data-p2p-decide="approve"]{ background:var(--cta-gradient, rgb(var(--dg-primary-rgb))); color:var(--dg-text-on-accent, #fff); border-color:transparent; font-weight:700; }
+@media (min-width:600px){
+  #screenAdmin .adm-qcard .deal-actions{ justify-content:flex-end; }
+  #screenAdmin .adm-qcard .deal-actions > .deal-action{ flex:0 0 auto; min-width:132px; min-height:40px; }
+}
