@@ -394,7 +394,7 @@ const old = adminReqWaitOld(m.oldest);
 const txt = (count > 1 ? dict.admin_task_oldest : dict.admin_task_waiting).replace('{t}', adminDurLabel(m.oldest));
 parts.push(`<span class="${old ? 'old' : ''}">${escapeHtml(txt)}</span>`);
 }
-return parts.length ? `<span class="admin-task-meta">${parts.join('<i aria-hidden="true">·</i>')}</span>` : '';
+return parts.length ? `<span class="admin-task-meta">${parts.join('')}</span>` : '';
 }
 
 function renderAdminToday(data){
