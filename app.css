@@ -7812,3 +7812,63 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 #inventoryOverlay .inv-item-skin{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 @media (prefers-reduced-motion: reduce){ #screenProfile .pf-hero-btn:active{ transform:none; } }
 #inventoryOverlay .inv-badge-wait{ white-space:nowrap; font-size:10px; padding:2px 5px; letter-spacing:0; }
+
+/* ===== Витрина 20: админка — шапка в одну строку и очередь (эскиз admin-eskiz) =====
+   Только вид и раскладка: ID, data-атрибуты и обработчики прежние.
+   - миры (#adminWorlds) — список под кнопкой в шапке, поиск — по значку;
+   - очередь — один ряд вкладок: виды заявок, «Сделки», «Поддержка»;
+   - карточка заявки: крупная сумма, кто, сколько ждёт, реквизиты с «Скопировать»;
+     «Отклонить» — узкая, «Принять» — главная. */
+#screenAdmin .admin-topbar{ gap:8px; padding-top:calc(8px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); padding-bottom:8px; min-height:52px; box-sizing:border-box; }
+#screenAdmin .admin-topbar-title{ flex:1 1 auto; min-width:0; font-size:17px; }
+.adm-world-pick{ position:relative; flex:none; }
+.adm-world-pick[hidden]{ display:none; }
+.adm-world-btn{ display:inline-flex; align-items:center; gap:6px; height:36px; max-width:150px; padding:0 10px; border-radius:var(--dg-r-md); border:1px solid var(--dg-border-strong); background:var(--dg-surface); color:var(--dg-text); font-family:var(--dg-font); font-size:13.5px; font-weight:600; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.adm-world-btn i{ font-style:normal; font-size:15px; line-height:1; }
+.adm-world-btn span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-world-chev{ flex:none; width:6px; height:6px; margin:0 2px 3px 2px; border-right:1.6px solid var(--dg-text-3); border-bottom:1.6px solid var(--dg-text-3); transform:rotate(45deg); transition:transform var(--m-t2, .2s); }
+.adm-world-pick.open .adm-world-chev{ transform:rotate(-135deg); margin-bottom:-3px; }
+.adm-world-pick[data-world="cs2"] .adm-world-btn{ border-color:color-mix(in srgb, var(--dg-space-skins) 60%, transparent); }
+.adm-world-pick[data-world="gifts"] .adm-world-btn{ border-color:color-mix(in srgb, var(--dg-space-gifts) 60%, transparent); }
+.adm-world-pick[data-world="topup"] .adm-world-btn{ border-color:color-mix(in srgb, var(--dg-space-topup) 60%, transparent); }
+.adm-world-btn:focus-visible, .adm-search-btn:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:2px; }
+.adm-world-pick .adm-worlds{ position:absolute; top:calc(100% + 6px); right:0; z-index:30; display:none; flex-direction:column; gap:2px; width:190px; margin:0; padding:6px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border-strong); background:var(--dg-elevated, var(--dg-surface)); box-shadow:var(--dg-shadow-2); }
+.adm-world-pick.open .adm-worlds:not([hidden]){ display:flex; }
+.adm-world-pick .adm-worlds button{ flex:none; flex-direction:row; justify-content:flex-start; gap:10px; min-height:42px; padding:0 12px; border-radius:var(--dg-r-md); color:var(--dg-text); font-size:14px; font-weight:600; text-align:left; }
+.adm-world-pick .adm-worlds button i{ font-size:16px; }
+.adm-search-btn{ flex:none; display:grid; place-items:center; width:36px; height:36px; padding:0; border-radius:var(--dg-r-md); border:1px solid var(--dg-border-strong); background:var(--dg-surface); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#screenAdmin.adm-search-open .adm-search-btn{ border-color:rgb(var(--dg-primary-rgb) / .7); background:var(--dg-primary-tint); }
+#screenAdmin:not(.adm-search-open) .admin-search{ display:none; }
+
+/* Очередь: вкладки с подчёркиванием, ряд прокручивается вбок. */
+#screenAdmin .adm-queue-head{ margin:0; }
+#screenAdmin #adminQueueFilters{ gap:0; margin:-4px -16px 12px; padding:0 10px; border-bottom:1px solid var(--dg-border); }
+#screenAdmin #adminQueueFilters .category-chip{ display:inline-flex; align-items:center; min-height:44px; padding:0 10px; border:0; border-radius:0; background:none; color:var(--dg-text-3); font-size:14px; font-weight:600; box-shadow:inset 0 -2px 0 transparent; }
+#screenAdmin #adminQueueFilters .category-chip.active{ color:var(--dg-text); box-shadow:inset 0 -2px 0 rgb(var(--dg-primary-rgb)); }
+#screenAdmin #adminQueueFilters .category-chip b, #screenAdmin #adminQueueFilters .admin-chip-badge{ min-width:18px; margin-left:6px; padding:0 6px; border-radius:var(--dg-r-pill); background:var(--dg-surface-2); color:var(--dg-text-2); font-size:11.5px; font-weight:700; line-height:18px; text-align:center; }
+#screenAdmin #adminQueueFilters .category-chip.active b{ background:rgb(var(--dg-primary-rgb)); color:#fff; }
+#screenAdmin #adminQueueFilters .admin-chip-badge[hidden]{ display:none; }
+#screenAdmin #adminQueueFilters .admin-chip-badge{ background:var(--dg-danger); color:#fff; }
+
+/* Карточка заявки (выводы, пополнения): блок без своей рамки — карточки не вложены в карточку. */
+#screenAdmin #adminWithdrawalsSection, #screenAdmin #adminTopupsSection{ padding:0; border:0; background:none; box-shadow:none; }
+#screenAdmin .deal-card.adm-req{ display:flex; flex-direction:column; align-items:stretch; gap:6px; margin-bottom:10px; padding:14px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); }
+.adm-req-top{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.adm-req-sum{ font-size:22px; font-weight:800; line-height:1.15; color:var(--dg-text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.adm-req-age{ flex:none; font-size:12.5px; font-weight:600; color:var(--dg-text-3); white-space:nowrap; }
+.adm-req-age.old{ color:var(--dg-warning); }
+.adm-req-who{ font-size:13.5px; color:var(--dg-text-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-req-note{ font-size:13px; color:var(--dg-text-2); }
+.adm-req-note.warn{ color:var(--dg-warning); }
+.adm-req-pay{ display:flex; align-items:center; gap:8px; margin-top:4px; padding:6px 6px 6px 12px; border-radius:var(--dg-r-md); border:1px solid var(--dg-border); background:var(--dg-surface-2); }
+.adm-req-num{ flex:1 1 auto; min-width:0; font-family:var(--dg-font-mono, ui-monospace, monospace); font-size:15px; letter-spacing:.01em; color:var(--dg-text); overflow-wrap:anywhere; }
+.adm-req-copy{ flex:none; display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:var(--dg-r-sm); border:1px solid var(--dg-border-strong); background:transparent; color:var(--dg-text); font-family:var(--dg-font); font-size:13px; font-weight:600; cursor:pointer; }
+#screenAdmin .adm-req .deal-actions{ display:flex; flex-direction:row; flex-wrap:nowrap; gap:8px; margin:6px 0 0; width:auto; }
+#screenAdmin .adm-req .deal-actions > .deal-action{ min-height:var(--dg-control-h); }
+#screenAdmin .adm-req .deal-actions > .deal-action.secondary{ flex:0 0 auto; min-width:112px; }
+#screenAdmin .adm-req .deal-actions > .deal-action:is([data-w-approve], [data-topup-approve]){ flex:1 1 auto; background:var(--cta-gradient, rgb(var(--dg-primary-rgb))); color:var(--dg-text-on-accent, #fff); border-color:transparent; font-weight:700; }
+@media (min-width:600px){
+  #screenAdmin #adminWithdrawalsList, #screenAdmin #adminTopupsList{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; }
+  #screenAdmin #adminWithdrawalsList > .deal-card, #screenAdmin #adminTopupsList > .deal-card{ margin:0; }
+  #screenAdmin #adminWithdrawalsList > .skins-empty, #screenAdmin #adminTopupsList > .skins-empty{ grid-column:1 / -1; }
+}
