@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=233">
+<link rel="stylesheet" href="app.css?v=234">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -1435,17 +1435,29 @@
 
 <!-- ===== clients ===== -->
 
+<!-- Витрина 25: «Люди → Клиенты» — сверху поиск и итог, строка «Антифрод», ниже список;
+нажатие на человека — карточка клиента (прежняя «История клиента», app-admin.js: openAdminClient). ID прежние. -->
+<div class="profile-section admin-group adm-clients-head" id="adminClientsHead" data-group="finance" style="margin-top:10px; display:none;" data-view="clients">
+<div class="edit-field adm-clients-search">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+<input id="adminSellersSearch" type="search" autocomplete="off" data-i18n-placeholder="admin_sellers_search" data-i18n-aria-label="admin_sellers_search" placeholder="Поиск: ID, @username или имя" aria-label="Поиск: ID, @username или имя">
+</div>
+<div class="deal-meta adm-clients-totals" id="adminSellersTotals"></div>
+</div>
+
+<div class="profile-section admin-group" id="adminFraudSection" data-group="clients" style="margin-top:10px; display:none;" data-view="clients">
+<div class="profile-section-title" data-i18n="admin_section_fraud">Антифрод: подозрительное</div>
+<div id="adminFraudList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
+</div>
+
 <div class="profile-section admin-group" id="adminSellersSection" data-group="finance" style="margin-top:10px; display:none;" data-view="clients">
 <div class="profile-section-title" data-i18n="admin_sellers_title">Продавцы и балансы</div>
-<div class="shop-hint u-mb8" data-i18n="admin_sellers_hint">Все продавцы и все, у кого есть деньги на балансе. Нажми на ID, чтобы скопировать.</div>
-<div class="deal-meta u-mb8" id="adminSellersTotals"></div>
-<div class="edit-field">
-<input id="adminSellersSearch" type="search" autocomplete="off" data-i18n-placeholder="admin_sellers_search" placeholder="Поиск: ID, @username или имя">
-</div>
+<div class="shop-hint u-mb8" data-i18n="admin_sellers_hint">Все продавцы и все, у кого есть деньги на балансе. Нажми на человека — откроется карточка.</div>
 <div id="adminSellersList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
 <div class="profile-section admin-group" id="adminClientsSection" data-group="finance" style="margin-top:10px; display:none;" data-view="clients">
+<button type="button" class="adm-client-back" id="adminClientBack"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span data-i18n="admin_client_back">Все клиенты</span></button>
 <div class="profile-section-title" data-i18n="admin_client_history">История клиента</div>
 <div class="shop-hint u-mb8" data-i18n="admin_client_hint">Баланс и все движения денег пользователя по его Telegram ID.</div>
 <div class="edit-field">
@@ -1456,8 +1468,9 @@
 <div class="u-mt10" id="adminClientHistoryResult"></div>
 </div>
 
-<div class="profile-section admin-group" id="adminBalanceSection" data-group="finance" style="margin-top:10px; display:none;" data-view="clients">
+<div class="profile-section admin-group" id="adminBalanceSection" data-group="finance" style="margin-top:10px; display:none;" data-view="clients" aria-labelledby="adminBalanceSheetTitle">
 <div class="profile-section-title" data-i18n="admin_section_balance">Начислить / списать баланс</div>
+<div class="adm-sheet-head"><div><b id="adminBalanceSheetTitle" data-i18n="admin_section_balance">Начислить / списать баланс</b><small id="adminBalanceWho"></small></div><button type="button" class="adm-sheet-close" id="adminBalanceClose" data-i18n-aria-label="btn_close" aria-label="Закрыть"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 <div class="edit-field">
 <label for="adminBalanceUserId" data-i18n="admin_label_balance_user_id">ID пользователя</label>
 <input id="adminBalanceUserId" type="number" placeholder="123456789">
@@ -1476,11 +1489,7 @@
 </div>
 <div class="edit-status" id="adminBalanceStatus"></div>
 </div>
-
-<div class="profile-section admin-group" id="adminFraudSection" data-group="clients" style="margin-top:10px; display:none;" data-view="clients">
-<div class="profile-section-title" data-i18n="admin_section_fraud">Антифрод: подозрительное</div>
-<div id="adminFraudList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
-</div>
+<div class="adm-sheet-dim" id="adminBalanceDim" hidden></div>
 
 <!-- ===== finance ===== -->
 
@@ -1797,7 +1806,7 @@
 <div class="money-btn-row money-btn-row-wrap">
 <button type="button" id="adminAddAdminBtn" class="money-btn" data-i18n="admin_btn_add_admin">+ Админ</button>
 <button type="button" id="adminAddSupportAdminBtn" class="money-btn" data-i18n="admin_btn_add_support_admin">+ Поддержка</button>
-<button type="button" id="adminBlockUserBtn" class="money-btn" style="background:rgba(224,85,90,0.15); border-color:#e0555a;">🚫 <span data-i18n="admin_btn_block">Заблокировать</span></button>
+<button type="button" id="adminBlockUserBtn" class="money-btn adm-btn-danger"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg> <span data-i18n="admin_btn_block">Заблокировать</span></button>
 </div>
 <div class="edit-status" id="adminPeopleStatus"></div>
 </div>
@@ -3237,8 +3246,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=147', en: 'app-i18n-en.js?v=143' };</script>
-<script src="app-i18n.js?v=268"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=148', en: 'app-i18n-en.js?v=144' };</script>
+<script src="app-i18n.js?v=269"></script>
 <script src="app-navigation.js?v=39"></script>
 <script src="app-shop.js?v=62"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3259,7 +3268,7 @@
 <script src="app-withdraw.js?v=48"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=69';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=70';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=11"></script>

@@ -8002,3 +8002,154 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
   #screenAdmin .adm-qcard .deal-actions{ justify-content:flex-end; }
   #screenAdmin .adm-qcard .deal-actions > .deal-action{ flex:0 0 auto; min-width:132px; min-height:40px; }
 }
+
+/* ===== Витрина 25: админка — «Люди» (эскиз lyudi-sketch) =====
+   Клиенты: поиск и итог сверху, «Антифрод» строкой со счётчиком, список людей строками;
+   нажатие — карточка клиента (прежняя «История клиента») на всю вкладку, «Начислить / списать» —
+   листом поверх неё с подставленным ID. Команда: роль меткой, миры под строкой, права — по стрелке.
+   ID, data-атрибуты и запросы прежние. */
+/* Вкладки «Клиенты · Команда» — с подчёркиванием, как у очереди. */
+#screenAdmin[data-tab="people"] #adminChips{ gap:0; margin:-4px -16px 12px; padding:0 10px; border-bottom:1px solid var(--dg-border); }
+#screenAdmin[data-tab="people"] #adminChips .category-chip{ display:inline-flex; align-items:center; min-height:44px; padding:0 10px; border:0; border-radius:0; background:none; color:var(--dg-text-3); font-size:14px; font-weight:600; box-shadow:inset 0 -2px 0 transparent; }
+#screenAdmin[data-tab="people"] #adminChips .category-chip.active{ color:var(--dg-text); box-shadow:inset 0 -2px 0 rgb(var(--dg-primary-rgb)); }
+#screenAdmin[data-tab="people"] #adminChips .admin-chip-badge{ min-width:18px; margin-left:6px; padding:0 6px; border-radius:var(--dg-r-pill); background:var(--dg-danger); color:#fff; font-size:11.5px; font-weight:700; line-height:18px; text-align:center; }
+#screenAdmin[data-tab="people"] #adminChips .admin-chip-badge[hidden]{ display:none; }
+
+/* Поиск и итог — без рамки блока. */
+#screenAdmin .adm-clients-head, #screenAdmin #adminSellersSection, #screenAdmin #adminPeopleSection{ padding:0; border:0; background:none; box-shadow:none; }
+#screenAdmin .adm-clients-head{ margin-top:0 !important; }
+#screenAdmin .adm-clients-search{ position:relative; margin:0 0 8px; }
+#screenAdmin .adm-clients-search > svg{ position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--dg-text-3); pointer-events:none; }
+#screenAdmin .adm-clients-search input{ width:100%; height:46px; padding:0 14px 0 42px; border-radius:var(--dg-r-md); border:1px solid var(--dg-border-strong); background:var(--dg-surface); color:var(--dg-text); font-size:15px; box-sizing:border-box; }
+#screenAdmin .adm-clients-search input:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:1px; }
+#screenAdmin .adm-clients-totals{ display:flex; flex-wrap:wrap; column-gap:12px; row-gap:2px; margin:0 2px; font-size:12.5px; color:var(--dg-text-3); font-variant-numeric:tabular-nums; }
+#screenAdmin .adm-clients-totals > span{ white-space:nowrap; }
+
+/* «Антифрод» — строкой; есть флаги — оранжевая. */
+#screenAdmin #adminFraudSection.collapsed{ padding:12px 14px; }
+#screenAdmin #adminFraudSection.adm-has-flags{ border-color:var(--dg-dispute-line); background:var(--dg-dispute-bg); }
+#screenAdmin #adminFraudSection.adm-has-flags .adm-card-ico{ background:rgb(0 0 0 / .15); }
+#screenAdmin #adminFraudSection.adm-has-flags .adm-sec-sum{ color:var(--dg-dispute); font-weight:700; }
+
+/* Список людей: одна карточка, строки внутри. */
+#screenAdmin #adminSellersSection > .profile-section-title{ margin:4px 2px 2px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dg-text-3); }
+#screenAdmin #adminSellersSection > .shop-hint{ margin:0 2px 10px; font-size:12px; color:var(--dg-text-3); }
+#screenAdmin #adminSellersList{ border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); overflow:hidden; }
+#screenAdmin #adminSellersList > .skins-empty, #screenAdmin #adminSellersList > .shop-hint{ margin:0; border:0; }
+#screenAdmin .deal-card.adm-person{ display:flex; flex-direction:row; align-items:center; gap:12px; margin:0; min-height:62px; padding:10px 14px; border:0; border-radius:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+#screenAdmin .adm-person + .adm-person{ border-top:1px solid var(--dg-border); }
+#screenAdmin .adm-person:active{ background:var(--dg-surface-2); transform:none; }
+@media (hover:hover){ #screenAdmin .adm-person:hover{ background:var(--dg-surface-2); } }
+#screenAdmin .adm-person:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:-2px; }
+.adm-av{ flex:none; display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:var(--dg-surface-2); color:var(--dg-text-2); font-size:15px; font-weight:700; }
+.adm-person-txt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.adm-person-txt b{ font-size:15px; font-weight:600; color:var(--dg-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-person-txt small{ font-size:12.5px; color:var(--dg-text-3); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.adm-person-sum{ flex:none; display:flex; flex-direction:column; align-items:flex-end; gap:2px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.adm-person-sum b{ font-size:14.5px; font-weight:700; color:var(--dg-text); }
+.adm-person-sum small{ font-size:12px; color:var(--dg-text-3); }
+.adm-ok{ color:var(--dg-success); } .adm-warn{ color:var(--dg-dispute); } .adm-bad{ color:var(--dg-danger); }
+
+/* Карточка клиента: остальное во вкладке прячем, форма «История клиента» — тоже. */
+.adm-client-back{ display:none; }
+#screenAdmin.adm-client-open .admin-group[data-view="clients"]:not(#adminClientsSection):not(#adminBalanceSection.adm-sheet){ display:none !important; }
+#screenAdmin.adm-client-open #adminClientsSection{ padding:0; border:0; background:none; box-shadow:none; margin-top:0 !important; }
+#screenAdmin.adm-client-open #adminClientsSection > :not(.adm-client-back):not(#adminClientHistoryResult){ display:none !important; }
+#screenAdmin.adm-client-open #adminClientsSection > #adminClientHistoryResult{ display:block !important; margin-top:0; }
+#screenAdmin.adm-client-open #adminChips{ display:none; }
+#screenAdmin.adm-client-open .adm-client-back{ display:inline-flex !important; align-items:center; gap:4px; min-height:40px; margin:0 0 8px -6px; padding:0 10px 0 4px; border:0; border-radius:var(--dg-r-md); background:none; color:var(--dg-text-2); font:600 14px/1 var(--dg-font); cursor:pointer; }
+#screenAdmin .adm-client-back:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:0; }
+.adm-client-hd{ display:flex; align-items:center; gap:12px; margin:0 0 12px; }
+.adm-av-lg{ width:52px; height:52px; font-size:20px; color:var(--dg-text); background:linear-gradient(135deg, rgb(var(--dg-primary-rgb) / .38), rgb(var(--dg-magenta-rgb) / .22)); }
+.adm-client-name{ min-width:0; display:flex; flex-direction:column; gap:2px; }
+.adm-client-name b{ font-size:19px; font-weight:800; color:var(--dg-text); overflow-wrap:anywhere; }
+.adm-client-name small{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:13px; color:var(--dg-text-3); }
+#screenAdmin .adm-client-name .seller-id-copy{ margin:0; min-height:28px; padding:4px 8px; font-size:12.5px; border-color:var(--dg-border-strong); background:none; color:var(--dg-text-2); }
+.adm-chips{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.adm-chip{ padding:4px 9px; border-radius:var(--dg-r-pill); border:1px solid var(--dg-border-strong); font-size:12px; font-weight:600; color:var(--dg-text-2); }
+.adm-chip.ok{ color:var(--dg-success); border-color:var(--dg-success-line); background:var(--dg-success-bg); }
+.adm-chip.warn{ color:var(--dg-dispute); border-color:var(--dg-dispute-line); background:var(--dg-dispute-bg); }
+.adm-chip.bad{ color:var(--dg-danger); border-color:var(--dg-danger-line); background:var(--dg-danger-bg); }
+.adm-client-bal{ margin:0 0 10px; padding:14px 16px; border-radius:var(--dg-r-lg); border:1px solid rgb(var(--dg-primary-rgb) / .45); background:linear-gradient(150deg, rgb(var(--dg-primary-rgb) / .26), var(--dg-surface) 72%); }
+.adm-client-bal > small{ font-size:12px; font-weight:600; color:var(--dg-text-2); }
+.adm-client-sum{ margin:2px 0 8px; font-size:clamp(24px, 7.4vw, 30px); font-weight:800; line-height:1.15; color:var(--dg-text); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.adm-client-split{ display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12.5px; color:var(--dg-text-2); font-variant-numeric:tabular-nums; }
+.adm-client-split > span{ white-space:nowrap; }
+.adm-client-split b{ color:var(--dg-text); }
+.adm-client-acts{ display:flex; gap:8px; margin:0 0 16px; }
+#screenAdmin .adm-client-acts .steam-link-btn{ flex:1 1 auto; width:auto; min-width:0; margin:0; min-height:44px; padding:0 16px; white-space:nowrap; }
+#screenAdmin .adm-client-acts .adm-btn-danger{ flex:0 0 auto; }
+#screenAdmin .adm-btn-danger{ color:var(--dg-danger); border-color:var(--dg-danger-line); background:transparent; }
+.adm-facts{ margin:0 0 16px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); }
+.adm-facts:not(:has(.adm-fact)){ display:none; }
+.adm-fact{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:9px 14px; font-size:13px; }
+.adm-fact + .adm-fact{ border-top:1px solid var(--dg-border); }
+.adm-fact span{ flex:none; color:var(--dg-text-3); }
+.adm-fact b{ min-width:0; font-weight:600; color:var(--dg-text); text-align:right; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+#screenAdmin .adm-client-moves{ margin:0 2px 8px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dg-text-3); }
+.adm-tx-list{ border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); overflow:hidden; }
+.adm-tx{ display:flex; align-items:center; gap:12px; padding:10px 14px; }
+.adm-tx + .adm-tx{ border-top:1px solid var(--dg-border); }
+.adm-tx-ico{ flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:var(--dg-r-md); background:var(--dg-surface-2); color:var(--dg-text-2); font-size:17px; font-weight:700; }
+.adm-tx-ico.in{ background:var(--dg-success-bg); color:var(--dg-success); }
+.adm-tx-txt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.adm-tx-txt b{ font-size:13.5px; font-weight:600; color:var(--dg-text); }
+.adm-tx-txt small{ font-size:12px; color:var(--dg-text-3); overflow-wrap:anywhere; }
+.adm-tx-sum{ flex:none; font-size:14px; font-weight:700; color:var(--dg-text); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.adm-tx-sum.in{ color:var(--dg-success); }
+
+/* «Начислить / списать» листом поверх карточки. */
+.adm-sheet-head, .adm-sheet-dim{ display:none; }
+#screenAdmin #adminBalanceSection.adm-sheet{ display:block !important; position:fixed; left:0; right:0; bottom:0; z-index:41; max-height:88vh; overflow:auto; margin:0 !important; padding:10px 18px calc(20px + env(safe-area-inset-bottom, 0px)); border:0; border-top:1px solid var(--dg-border-strong); border-radius:var(--dg-r-xl) var(--dg-r-xl) 0 0; background:var(--dg-elevated, var(--dg-surface)); box-shadow:var(--dg-shadow-2); }
+#screenAdmin #adminBalanceSection.adm-sheet::before{ content:''; display:block; width:40px; height:5px; margin:0 auto 12px; border-radius:3px; background:var(--dg-border-strong); }
+#screenAdmin #adminBalanceSection.adm-sheet > .adm-sec-head{ display:none; }
+#screenAdmin #adminBalanceSection.adm-sheet > :not(.adm-sec-head){ display:block !important; }
+#screenAdmin #adminBalanceSection.adm-sheet > .edit-row{ display:flex !important; gap:8px; }
+#screenAdmin #adminBalanceSection.adm-sheet > .edit-row .steam-link-btn{ flex:1 1 0; min-height:var(--dg-control-h, 48px); margin:0; }
+#screenAdmin #adminBalanceSection.adm-sheet #adminBalanceAddBtn{ background:var(--cta-gradient, rgb(var(--dg-primary-rgb))); color:var(--dg-text-on-accent, #fff); border-color:transparent; }
+#screenAdmin #adminBalanceSection.adm-sheet > .adm-sheet-head{ display:flex !important; align-items:flex-start; gap:12px; margin:0 0 14px; }
+.adm-sheet-head > div{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.adm-sheet-head b{ font-size:19px; font-weight:800; color:var(--dg-text); }
+.adm-sheet-head small{ font-size:13px; color:var(--dg-text-3); overflow-wrap:anywhere; }
+.adm-sheet-close{ flex:none; display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:var(--dg-r-md); border:1px solid var(--dg-border-strong); background:var(--dg-surface); color:var(--dg-text); cursor:pointer; }
+.adm-sheet-close:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:2px; }
+#screenAdmin .adm-sheet-dim:not([hidden]){ display:block; position:fixed; inset:0; z-index:40; background:rgb(5 3 10 / .6); }
+#screenAdmin.adm-sheet-open .admin-nav{ visibility:hidden; }
+
+/* Команда: строки с ролью меткой; миры — под строкой, права — по стрелке. */
+#screenAdmin #adminPeopleSection > .profile-section-title{ margin:4px 2px 2px; font-size:12px; letter-spacing:.06em; text-transform:uppercase; color:var(--dg-text-3); }
+#screenAdmin #adminPeopleSection > .shop-hint{ margin:0 2px 12px; font-size:12px; color:var(--dg-text-3); }
+.adm-team-owner{ margin:0 2px 10px; font-size:13px; color:var(--dg-text-3); }
+.adm-team-owner b{ color:var(--dg-text-2); font-weight:600; }
+.adm-tm{ margin:0 0 10px; border-radius:var(--dg-r-lg); border:1px solid var(--dg-border); background:var(--dg-surface); overflow:hidden; }
+.adm-tm-row{ display:flex; align-items:center; gap:12px; min-height:60px; padding:8px 14px; }
+.adm-tm-row + .adm-tm-row{ border-top:1px solid var(--dg-border); }
+.adm-tm-row .adm-person-txt b{ font-family:var(--dg-font-mono, ui-monospace, monospace); font-size:14px; }
+.adm-role{ display:inline-block; flex:none; padding:2px 8px; border-radius:var(--dg-r-pill); font-size:12px; font-weight:700; white-space:nowrap; }
+.adm-role.admin{ background:var(--dg-progress-bg); color:var(--dg-ink, var(--dg-text)); }
+.adm-role.support{ background:var(--dg-info-bg); color:var(--dg-info); }
+.adm-role.org{ background:var(--dg-warning-bg); color:var(--dg-warning); }
+.adm-role.blocked{ background:var(--dg-danger-bg); color:var(--dg-danger); }
+#screenAdmin .deal-action.adm-tm-btn{ flex:none; width:auto; max-width:118px; min-height:36px; margin:0; padding:4px 12px; font-size:13px; line-height:1.2; white-space:normal; text-align:center; }
+#screenAdmin .adm-tm .adm-world-chips{ margin:0; padding:0 14px 10px 64px; border-top:0; }
+.adm-tm-perms{ border-top:1px solid var(--dg-border); }
+.adm-tm-perms > summary{ list-style:none; display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px 0 64px; font-size:13px; font-weight:600; color:var(--dg-text-2); cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.adm-tm-perms > summary::-webkit-details-marker{ display:none; }
+.adm-tm-perms > summary::after{ content:''; width:7px; height:7px; margin-left:auto; border-right:1.6px solid var(--dg-text-3); border-bottom:1.6px solid var(--dg-text-3); transform:rotate(45deg) translateY(-2px); transition:transform var(--m-t2, .2s); }
+.adm-tm-perms[open] > summary::after{ transform:rotate(-135deg) translateY(-2px); }
+.adm-tm-perms > summary:focus-visible{ outline:2px solid var(--dg-focus); outline-offset:-2px; }
+#screenAdmin .adm-tm-perms .admin-perm-chips{ margin:0; padding:0 14px 12px 64px; }
+#screenAdmin #adminPeopleSection .money-btn-row{ gap:8px; }
+#screenAdmin #adminPeopleSection .money-btn{ flex:1 1 auto; flex-direction:row; justify-content:center; gap:6px; min-height:44px; padding:0 14px; border-radius:var(--dg-r-md); border:1px solid var(--dg-border-strong); background:var(--dg-surface-2); color:var(--dg-text); font-size:14px; text-transform:none; letter-spacing:0; }
+#screenAdmin #adminPeopleSection .money-btn.adm-btn-danger{ border-color:var(--dg-danger-line); background:transparent; color:var(--dg-danger); }
+#screenAdmin #adminPeopleSection .money-btn.adm-btn-danger svg{ color:currentColor; }
+
+/* Компьютер: карточка клиента — две колонки, слева баланс и факты, справа движения денег. */
+@media (min-width:1024px){
+  .adm-client{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr); column-gap:24px; align-items:start; }
+  .adm-client > *{ grid-column:1; }
+  .adm-client > .adm-client-moves{ grid-column:2; grid-row:1; align-self:end; }
+  .adm-client > .adm-tx-list, .adm-client > .skins-empty{ grid-column:2; grid-row:2 / span 6; }
+  #screenAdmin #adminBalanceSection.adm-sheet{ left:50%; right:auto; bottom:auto; top:50%; width:min(480px, calc(100vw - 32px)); transform:translate(-50%, -50%); border:1px solid var(--dg-border-strong); border-radius:var(--dg-r-xl); }
+  #screenAdmin #adminBalanceSection.adm-sheet::before{ display:none; }
+}
