@@ -7996,6 +7996,8 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 #screenAdmin .adm-qcard .deal-actions{ display:flex; flex-direction:row; flex-wrap:wrap; gap:8px; margin:4px 0 0; width:auto; }
 #screenAdmin .adm-qcard .deal-actions > .deal-action{ flex:1 1 auto; min-height:44px; }
 #screenAdmin .adm-qcard .deal-actions > .deal-action[data-p2p-decide="approve"]{ background:var(--cta-gradient, rgb(var(--dg-primary-rgb))); color:var(--dg-text-on-accent, #fff); border-color:transparent; font-weight:700; }
+/* У спора три длинных решения — на телефоне всегда столбиком, одинаково на всех языках. */
+@media (max-width:599px){ #screenAdmin .adm-qcard .deal-actions > [data-dispute-action]{ flex-basis:100%; } }
 @media (min-width:600px){
   #screenAdmin .adm-qcard .deal-actions{ justify-content:flex-end; }
   #screenAdmin .adm-qcard .deal-actions > .deal-action{ flex:0 0 auto; min-width:132px; min-height:40px; }
