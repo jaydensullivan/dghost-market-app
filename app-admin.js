@@ -2552,6 +2552,8 @@ const copyBtn = e.target.closest('[data-copy-id]');
 if (copyBtn){ adminCopyId(copyBtn.dataset.copyId); return; }
 const adjustBtn = e.target.closest('[data-seller-adjust]');
 if (adjustBtn){ openAdminBalanceSheet(adjustBtn.dataset.sellerAdjust); return; }
+const styleBtn = e.target.closest('[data-post-style]');
+if (styleBtn){ togglePostStyle(styleBtn.dataset.postStyle); return; }
 const blockBtn = e.target.closest('[data-client-block]');
 if (blockBtn){
 const dict = I18N[currentLang] || I18N.ru;
@@ -2564,6 +2566,127 @@ adminApiFetch('/api/admin/people/block_user', { method: 'POST', body: { user_id:
 });
 }
 });
+
+// ---------------- Оформление постов продавца (только владелец) ----------------
+// Свои кнопки, рамка и строки маркета для постов в каналах продавца (seller_post_style.py бота).
+
+let postStyleState = null;
+
+function postStyleErr(err){
+const dict = I18N[currentLang] || I18N.ru;
+return dict['pst_err_' + (err && err.code)] || (err && err.message) || dict.err_generic;
+}
+
+function togglePostStyle(uid){
+const box = document.getElementById('admPostStyle');
+if (!box) return;
+if (!box.hidden){ box.hidden = true; return; }
+const dict = I18N[currentLang] || I18N.ru;
+box.hidden = false;
+box.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml(dict.loading)}</div>`;
+adminApiFetch('/api/admin/people/post_style?user=' + encodeURIComponent(uid))
+.then(data => {
+postStyleState = { uid: Number(uid), frame: data.frame, frameNew: null, frameRemove: false, buttons: (data.style.buttons || []).slice(), limits: data.limits };
+renderPostStyle(data);
+})
+.catch(err => { box.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml(postStyleErr(err))}</div>`; });
+}
+
+function renderPostStyle(data){
+const box = document.getElementById('admPostStyle');
+if (!box) return;
+const dict = I18N[currentLang] || I18N.ru;
+const st = postStyleState;
+const style = data.style;
+const chans = (data.seller.channels || []).map(c => c.title || (c.username ? '@' + c.username : '#' + c.id));
+const frame = st.frameNew || (st.frameRemove ? null : st.frame);
+box.innerHTML = `<div class="profile-section-title">${escapeHtml(dict.pst_title)}</div>
+<div class="shop-hint">${escapeHtml(dict.pst_hint)}</div>
+<div class="shop-hint">${escapeHtml(chans.length ? dict.pst_channels.replace('{list}', chans.join(', ')) : dict.pst_no_channels)}</div>
+<div class="edit-field"><label>${escapeHtml(dict.pst_buttons)}</label><div id="psButtons"></div>
+<button type="button" class="steam-link-btn secondary" id="psAddBtn">${escapeHtml(dict.pst_add_button)}</button></div>
+<label class="adm-ps-check"><input type="checkbox" id="psKeepMarket"${style.keep_market_button ? ' checked' : ''}> ${escapeHtml(dict.pst_keep_market)}</label>
+<label class="adm-ps-check"><input type="checkbox" id="psHideLines"${style.hide_market_lines ? ' checked' : ''}> ${escapeHtml(dict.pst_hide_lines)}</label>
+<div class="edit-field"><label for="psMarketLine">${escapeHtml(dict.pst_market_line)}</label>
+<input id="psMarketLine" type="text" maxlength="${st.limits.market_line}" value="${escapeHtml(style.market_line || '')}"></div>
+<div class="edit-field"><label for="psFrame">${escapeHtml(dict.pst_frame)}</label>
+${frame ? `<img class="adm-ps-frame" src="${frame}" alt="">` : ''}
+<input id="psFrame" type="file" accept="image/png">
+${frame ? `<button type="button" class="steam-link-btn secondary" id="psFrameRemove">${escapeHtml(dict.pst_frame_remove)}</button>` : ''}</div>
+<div class="edit-row"><button type="button" class="steam-link-btn" id="psSave">${escapeHtml(dict.pst_save)}</button>
+<button type="button" class="steam-link-btn secondary" id="psPreview">${escapeHtml(dict.pst_preview)}</button></div>
+<div class="edit-status" id="psStatus"></div>`;
+renderPostStyleButtons();
+document.getElementById('psAddBtn').addEventListener('click', () => {
+collectPostStyleButtons();
+if (st.buttons.length < st.limits.buttons) st.buttons.push({ text: '', url: '' });
+renderPostStyleButtons();
+});
+document.getElementById('psFrame').addEventListener('change', (e) => {
+const file = e.target.files && e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = () => { data.style = readPostStyleForm(); st.frameNew = reader.result; st.frameRemove = false; renderPostStyle(data); };
+reader.readAsDataURL(file);
+});
+const rm = document.getElementById('psFrameRemove');
+if (rm) rm.addEventListener('click', () => { data.style = readPostStyleForm(); st.frameNew = null; st.frameRemove = true; renderPostStyle(data); });
+document.getElementById('psSave').addEventListener('click', () => savePostStyle());
+document.getElementById('psPreview').addEventListener('click', () => {
+const status = document.getElementById('psStatus');
+adminApiFetch('/api/admin/people/post_style/preview', { method: 'POST', body: { user_id: st.uid } })
+.then(() => { status.textContent = dict.pst_preview_sent; })
+.catch(err => { status.textContent = postStyleErr(err); });
+});
+}
+
+function renderPostStyleButtons(){
+const dict = I18N[currentLang] || I18N.ru;
+const st = postStyleState;
+const wrap = document.getElementById('psButtons');
+wrap.innerHTML = st.buttons.map((b, i) => `<div class="adm-ps-btn" data-ps-row="${i}">
+<input type="text" maxlength="${st.limits.button_text}" placeholder="${escapeHtml(dict.pst_btn_text)}" value="${escapeHtml(b.text)}" data-ps-text>
+<input type="url" placeholder="${escapeHtml(dict.pst_btn_url)}" value="${escapeHtml(b.url)}" data-ps-url>
+<button type="button" class="adm-sheet-close" data-ps-del="${i}" aria-label="${escapeHtml(dict.btn_close || '×')}">×</button></div>`).join('');
+document.getElementById('psAddBtn').hidden = st.buttons.length >= st.limits.buttons;
+wrap.querySelectorAll('[data-ps-del]').forEach(btn => btn.addEventListener('click', () => {
+collectPostStyleButtons();
+st.buttons.splice(Number(btn.dataset.psDel), 1);
+renderPostStyleButtons();
+}));
+}
+
+function collectPostStyleButtons(){
+const rows = document.querySelectorAll('#psButtons [data-ps-row]');
+postStyleState.buttons = Array.from(rows).map(r => ({ text: r.querySelector('[data-ps-text]').value.trim(), url: r.querySelector('[data-ps-url]').value.trim() }));
+}
+
+function readPostStyleForm(){
+collectPostStyleButtons();
+return {
+buttons: postStyleState.buttons.slice(),
+keep_market_button: document.getElementById('psKeepMarket').checked,
+hide_market_lines: document.getElementById('psHideLines').checked,
+market_line: document.getElementById('psMarketLine').value.trim(),
+};
+}
+
+function savePostStyle(){
+const dict = I18N[currentLang] || I18N.ru;
+const st = postStyleState;
+const status = document.getElementById('psStatus');
+const body = Object.assign({ user_id: st.uid }, readPostStyleForm());
+if (st.frameNew) body.frame_base64 = st.frameNew;
+else if (st.frameRemove) body.frame_remove = true;
+status.textContent = dict.loading;
+adminApiFetch('/api/admin/people/post_style', { method: 'POST', body })
+.then(res => {
+Object.assign(st, { frame: res.frame, frameNew: null, frameRemove: false, buttons: (res.style.buttons || []).slice() });
+renderPostStyle(res);
+document.getElementById('psStatus').textContent = dict.pst_saved;
+})
+.catch(err => { status.textContent = postStyleErr(err); });
+}
 
 // ---------------- Начислить / списать — листом из карточки ----------------
 // Та же форма #adminBalanceSection: в карточке открывается поверх с подставленным ID.
@@ -3083,6 +3206,7 @@ ${chips ? `<div class="adm-chips">${chips}</div>` : ''}
 <div class="adm-client-bal"><small>${escapeHtml(dict.admin_client_balance)}</small><div class="adm-client-sum">${formatCoins(data.balance)}</div>
 <div class="adm-client-split"><span>${escapeHtml(dict.admin_sellers_held)} <b>${formatCoins(data.held || 0)}</b></span>${seller.available != null ? `<span>${escapeHtml(dict.admin_sellers_available)} <b>${formatCoins(seller.available)}</b></span>` : ''}</div></div>
 ${canAdjust || canBlock ? `<div class="adm-client-acts">${canAdjust ? `<button type="button" class="steam-link-btn" data-seller-adjust="${data.user_id}">${escapeHtml(dict.admin_sellers_adjust)}</button>` : ''}${canBlock ? `<button type="button" class="steam-link-btn secondary adm-btn-danger" data-client-block="${data.user_id}">${escapeHtml(dict.admin_btn_block)}</button>` : ''}</div>` : ''}
+${isOwner ? `<div class="adm-client-acts"><button type="button" class="steam-link-btn secondary" data-post-style="${data.user_id}">${escapeHtml(dict.pst_btn)}</button></div><div class="adm-poststyle" id="admPostStyle" hidden></div>` : ''}
 <div class="adm-facts">
 ${fact(dict.admin_client_registered, escapeHtml(when(s.registered_at)))}
 ${fact(dict.admin_client_referrer, s.referrer ? escapeHtml(((s.referrer.username || '') + ' · ID ' + s.referrer.user_id).replace(/^ · /, '')) : '')}
