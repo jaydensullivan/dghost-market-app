@@ -638,10 +638,10 @@ const recipHtml = kind ? `
 </div>
 <div id="gtRecipSaved" class="gt-recip-saved" hidden></div>` : '';
 document.getElementById('gtFields').innerHTML = recipHtml + fieldHtml
-+ (kind ? `<button type="button" class="steam-link-btn gt-recip-save" id="gtRecipSaveBtn" hidden></button>` : '')
 // Telegram: карточка получателя (имя, аватар) сама под полем; кнопка «Проверить» —
 // только если поиск недоступен (tgLookup → supported:false).
 + (kind === 'telegram' ? `<div class="gt-tg-card" id="gtTgCard" hidden aria-live="polite"></div>` : '')
++ (kind ? `<button type="button" class="steam-link-btn gt-recip-save" id="gtRecipSaveBtn" hidden></button>` : '')
 + (fields.length ? `<button type="button" class="steam-link-btn secondary gt-check-btn" id="gtCheckBtn"${kind === 'telegram' ? ' hidden' : ''}>${d.gt_check}</button><div class="shop-hint" id="gtCheckResult"></div>` : '')
 // Предупреждение — под то, что вводят: @username, логин Steam, ID игрока.
 // У карт и ключей полей нет — коды приходят в «Заказы», предупреждать не о чем.

@@ -8307,3 +8307,4 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 .gt-tg-txt small{ font-size:14px; color:var(--dg-text-3, var(--muted)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gt-tg-ok{ flex:none; color:rgb(52 199 120); }
 @media (prefers-reduced-motion: reduce){ .gt-tg-card.loading .gt-tg-av{ animation:none; } }
+.gt-tg-card.bad .gt-tg-txt b{ white-space:normal; }
