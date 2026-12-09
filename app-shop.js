@@ -580,6 +580,7 @@ totp2faStatus = data.totp || totp2faStatus;
 applySupportMe(data);
 // Admin — в меню аватара; в нижней навигации только пять вкладок.
 document.getElementById('headerMenuAdmin').style.display = (isAdmin || isAuctioneer || isSupportStaff) ? '' : 'none';
+document.getElementById('pfAdminBtn').hidden = !(isAdmin || isAuctioneer || isSupportStaff);
 if (isAdmin || isAuctioneer || isSupportStaff) ensureAdminScript().catch(() => {});
 if (typeof applyChipVisibility === 'function') applyChipVisibility();
 currentUserId = data.user_id;
@@ -676,6 +677,7 @@ isAuctioneer = !!data.is_auctioneer;
 totp2faStatus = data.totp || totp2faStatus;
 applySupportMe(data);
 document.getElementById('headerMenuAdmin').style.display = (isAdmin || isAuctioneer || isSupportStaff) ? '' : 'none';
+document.getElementById('pfAdminBtn').hidden = !(isAdmin || isAuctioneer || isSupportStaff);
 if (isAdmin || isAuctioneer || isSupportStaff) ensureAdminScript().catch(() => {});
 if (typeof applyChipVisibility === 'function') applyChipVisibility();
 currentUserId = data.user_id;

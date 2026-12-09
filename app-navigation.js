@@ -559,6 +559,7 @@ const btn = e.target.closest('[data-wants-tab]');
 if (btn) setWantsTab(btn.dataset.wantsTab);
 });
 document.getElementById('openWantsBtn').addEventListener('click', () => goToScreen('buyRequests'));
+document.getElementById('pfAdminBtn').addEventListener('click', () => switchTab('admin'));
 // Из пустого поиска в каталоге: «Ищу» с уже вписанным названием.
 document.addEventListener('click', (e) => {
 const btn = e.target.closest('[data-seek-query]');

@@ -30,7 +30,7 @@ window.scrollBy({ top: Math.min(r.bottom - bottom, r.top - 70), behavior: reduce
 
 menu.addEventListener('click', (e) => {
 const hd = e.target.closest('.pf-acc-hd');
-if (!hd || hd.id === 'openWantsBtn') return;
+if (!hd || hd.id === 'openWantsBtn' || hd.id === 'pfAdminBtn') return;
 const it = hd.closest('.pf-acc');
 if (typeof haptic === 'function') haptic('select');
 if (it.hasAttribute('data-pf-page')){ pfOpenPage(it); return; }
