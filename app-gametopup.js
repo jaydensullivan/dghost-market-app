@@ -639,7 +639,10 @@ const recipHtml = kind ? `
 <div id="gtRecipSaved" class="gt-recip-saved" hidden></div>` : '';
 document.getElementById('gtFields').innerHTML = recipHtml + fieldHtml
 + (kind ? `<button type="button" class="steam-link-btn gt-recip-save" id="gtRecipSaveBtn" hidden></button>` : '')
-+ (fields.length ? `<button type="button" class="steam-link-btn secondary gt-check-btn" id="gtCheckBtn">${d.gt_check}</button><div class="shop-hint" id="gtCheckResult"></div>` : '')
+// Telegram: карточка получателя (имя, аватар) сама под полем; кнопка «Проверить» —
+// только если поиск недоступен (tgLookup → supported:false).
++ (kind === 'telegram' ? `<div class="gt-tg-card" id="gtTgCard" hidden aria-live="polite"></div>` : '')
++ (fields.length ? `<button type="button" class="steam-link-btn secondary gt-check-btn" id="gtCheckBtn"${kind === 'telegram' ? ' hidden' : ''}>${d.gt_check}</button><div class="shop-hint" id="gtCheckResult"></div>` : '')
 // Предупреждение — под то, что вводят: @username, логин Steam, ID игрока.
 // У карт и ключей полей нет — коды приходят в «Заказы», предупреждать не о чем.
 + (fields.length ? `<div class="gt-warn">⚠️ ${escapeHtml(gtWarnText())}</div>` : '');
@@ -647,6 +650,60 @@ if (kind){
 gtRecipMode = 'self';
 loadTopupRecipients().then(() => renderTopupRecipient());
 }
+if (kind === 'telegram'){
+const input = document.querySelector('#gtFields [data-gt-field]');
+if (input) input.addEventListener('input', scheduleTgLookup);
+}
+}
+
+// ---------- карточка получателя Telegram: @username → имя и аватар ----------
+let gtTgTimer = null;
+let gtTgSeq = 0;
+
+function scheduleTgLookup(){
+clearTimeout(gtTgTimer);
+gtTgTimer = setTimeout(tgLookup, 500);
+}
+
+function tgLookup(){
+const d = gtDict();
+const box = document.getElementById('gtTgCard');
+const input = document.querySelector('#gtFields [data-gt-field]');
+if (!box || !input || !tg || !tg.initData) return;
+const name = input.value.trim().replace(/^@/, '');
+const seq = ++gtTgSeq;
+if (!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(name)){ box.hidden = true; box.innerHTML = ''; return; }
+const card = (cls, av, title, sub, mark) => {
+box.className = 'gt-tg-card ' + cls;
+box.innerHTML = `<span class="gt-tg-av">${av}</span><span class="gt-tg-txt"><b>${escapeHtml(title)}</b><small>${escapeHtml(sub)}</small></span>${mark || ''}`;
+box.hidden = false;
+};
+card('loading', '', d.gt_checking, '@' + name);
+fetch(API_BASE + '/api/game_topup/tg_lookup', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ init_data: tg.initData, username: name }),
+})
+.then(r => r.json())
+.then(data => {
+if (seq !== gtTgSeq) return;
+if (data.supported === false){
+box.hidden = true;
+const btn = document.getElementById('gtCheckBtn');
+if (btn) btn.hidden = false;
+return;
+}
+if (data.error === 'rate_limited'){ card('bad', '!', d.gt_err_rate_limited, '@' + name); return; }
+if (data.found){
+const av = data.photo ? `<img src="${data.photo}" alt="">` : escapeHtml((data.name || name).trim().charAt(0).toUpperCase());
+card('ok', av, data.name || name, '@' + (data.username || name),
+'<svg class="gt-tg-ok" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+if (typeof haptic === 'function') haptic('light');
+return;
+}
+card('bad', '?', data.not_person ? d.gt_tg_not_person : d.gt_tg_not_found, '@' + name);
+})
+.catch(() => { if (seq === gtTgSeq) box.hidden = true; });
 }
 
 function renderTopupRecipient(){
@@ -666,6 +723,7 @@ savedBox.hidden = true;
 saveBtn.hidden = true;
 wrap.hidden = false;
 if (gtRecipMode === 'other') input.value = '';
+if (kind === 'telegram') tgLookup();
 return;
 }
 if (saved){
@@ -674,6 +732,7 @@ savedBox.innerHTML = `<span>✓ ${escapeHtml(saved)}</span><button type="button"
 input.value = saved;
 wrap.hidden = true;
 saveBtn.hidden = true;
+if (kind === 'telegram') tgLookup();
 return;
 }
 // Себе, ещё не сохранено: Telegram — подставляем свой @username.
@@ -682,6 +741,7 @@ wrap.hidden = false;
 if (kind === 'telegram' && gtRecip.tg_username && !input.value) input.value = '@' + gtRecip.tg_username;
 saveBtn.hidden = false;
 saveBtn.textContent = kind === 'telegram' && gtRecip.tg_username ? d.gt_recip_confirm : d.gt_recip_save;
+if (kind === 'telegram') tgLookup();
 }
 
 function saveTopupRecipient(value){

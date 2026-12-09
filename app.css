@@ -8292,3 +8292,18 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 
 /* Вход в админку строкой профиля (на телефоне аватар с меню шапки скрыт): стрелка — у правого края, как у соседних строк. */
 #pfAdminBtn .pf-acc-ch{ margin-left:auto; }
+
+/* Карточка получателя Telegram: аватар, имя, @username, галочка (tgLookup) */
+.gt-tg-card{ display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 14px; margin:0 0 10px; border-radius:14px; border:1px solid var(--dg-border-strong, rgba(255,255,255,.12)); background:var(--surface); transition:background .2s, border-color .2s; }
+.gt-tg-card[hidden]{ display:none; }
+.gt-tg-card.ok{ background:rgb(22 120 80 / .22); border-color:rgb(52 199 120 / .35); }
+.gt-tg-card.bad{ background:rgb(220 60 60 / .14); border-color:rgb(255 90 90 / .35); }
+.gt-tg-av{ flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; overflow:hidden; background:rgba(255,255,255,.08); font-weight:800; font-size:18px; color:var(--dg-text, #fff); }
+.gt-tg-av img{ width:100%; height:100%; object-fit:cover; }
+.gt-tg-card.loading .gt-tg-av{ animation:gtTgPulse 1s ease-in-out infinite; }
+@keyframes gtTgPulse{ 50%{ opacity:.4; } }
+.gt-tg-txt{ flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.gt-tg-txt b{ font-size:16px; font-weight:700; color:var(--dg-text, #fff); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gt-tg-txt small{ font-size:14px; color:var(--dg-text-3, var(--muted)); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gt-tg-ok{ flex:none; color:rgb(52 199 120); }
+@media (prefers-reduced-motion: reduce){ .gt-tg-card.loading .gt-tg-av{ animation:none; } }
