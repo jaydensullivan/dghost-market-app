@@ -8285,3 +8285,6 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
 @media (min-width:1024px){
   #screenAdmin #adminReelsSection .adm-sticky-cta{ bottom:16px; }
 }
+
+/* Вход в админку строкой профиля (на телефоне аватар с меню шапки скрыт): стрелка — у правого края, как у соседних строк. */
+#pfAdminBtn .pf-acc-ch{ margin-left:auto; }
