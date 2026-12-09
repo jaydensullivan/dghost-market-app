@@ -100,6 +100,10 @@ overflow:hidden;
    первой оплате) — absolute ставил их в самый верх документа, за пределы
    экрана, если страница была прокручена. fixed — всегда поверх экрана. */
 #mandatoryAgreementOverlay, #mandatorySteamOverlay{ position:fixed; top:0; left:0; }
+/* Содержимое выше экрана (клавиатура открыта, маленький телефон) — листается
+   внутри окна; пока помещается — по центру (margin:auto в колонке). */
+#mandatoryAgreementOverlay, #mandatorySteamOverlay{ bottom:0; height:auto !important; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; justify-content:flex-start; }
+#mandatoryAgreementOverlay > .welcome-content, #mandatorySteamOverlay > .welcome-content{ margin:auto 0; flex-shrink:0; }
 
 .onboarding-dot{
 width:7px;

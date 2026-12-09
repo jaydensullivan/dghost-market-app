@@ -750,6 +750,11 @@ loadTradeOffers();
 }
 
 
+// Поле трейд-ссылки под клавиатурой: окно листается, подводим поле к центру.
+document.getElementById('mandatoryTradeLink')?.addEventListener('focus', (e) => {
+setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300);
+});
+
 // promo.mp4 (~0,5 МБ) нужен только на экране привязки Steam — качаем
 // его при первом показе этого экрана, а не при каждом открытии приложения.
 (function lazyMandatorySteamPromo(){
