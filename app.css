@@ -8218,3 +8218,70 @@ body.theme-light #inventoryOverlay .inv-badge-wait{ background:rgb(20 16 30 / .7
   #screenAdmin .adm-page .adm-sticky-cta{ bottom:16px; }
   .adm-tiles{ grid-template-columns:repeat(3, minmax(0, 220px)); }
 }
+
+/* ===== Витрина 27: админка — «Ещё» (эскиз eshche-sketch) =====
+   Настройки — тремя группами, группа — один блок со строками; под названием — состояние цветом.
+   «Доступность функций» — переключатели (те же input). Рилс — готовые ролики сверху, форма шагами,
+   «Создать ролик» прилипает к низу. Токены — из PR #391. */
+#screenAdmin .adm-set-grp{ margin-top:16px; }
+#screenAdmin .adm-set-grp:first-of-type{ margin-top:4px; }
+#screenAdmin .adm-set-list{ border-radius:var(--dg-r-lg, 18px); border:1px solid var(--dg-border); background:var(--dg-surface); overflow:hidden; }
+/* Карточки внутри — строки: без своей рамки и фона, разделитель снизу; последний уходит под край блока. */
+#screenAdmin .adm-set-list > .profile-section{ margin:0 0 -1px !important; border:0; border-bottom:1px solid var(--dg-border); border-radius:0; background:none; box-shadow:none; padding:12px 14px; }
+#screenAdmin .adm-set-list > .profile-section:not(.collapsed){ background:rgb(var(--dg-primary-rgb) / .06); padding-bottom:16px; }
+#screenAdmin .adm-set-list .adm-card-ico{ width:36px; height:36px; border-radius:10px; font-size:17px; background:var(--dg-surface-2, var(--red-dim)); }
+#screenAdmin .adm-set-list [data-state="warn"] .adm-sec-sum{ color:var(--dg-warning); }
+#screenAdmin .adm-set-list [data-state="ok"] .adm-sec-sum{ color:var(--dg-success); }
+
+/* Подзаголовки и переключатели «Доступности функций». */
+#screenAdmin .adm-sub{ margin:14px 0 2px; font-size:11.5px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--dg-text-3); }
+#screenAdmin .adm-sec-head + .adm-sub{ margin-top:2px; }
+#screenAdmin .adm-switches{ display:flex; flex-direction:column; gap:0; }
+#screenAdmin .admin-perm-chip.adm-switch{ display:flex; align-items:center; gap:12px; width:100%; min-height:48px; margin:0; padding:8px 0; border:0; border-radius:0; background:none; cursor:pointer; }
+#screenAdmin .adm-switch + .adm-switch{ border-top:1px solid var(--dg-border); }
+#screenAdmin .adm-sw-x{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; font-size:14px; font-weight:600; color:var(--dg-text); line-height:1.3; }
+#screenAdmin .adm-sw-x .shop-hint{ margin:0; font-size:12px; font-weight:400; }
+#screenAdmin .adm-sw-x .shop-hint:empty{ display:none; }
+#screenAdmin .adm-switch input[type="checkbox"]{ -webkit-appearance:none; appearance:none; flex:0 0 auto; position:relative; width:46px; height:28px; margin:0; border-radius:14px; border:1px solid var(--dg-border-strong); background:var(--dg-surface-2, rgba(255,255,255,.06)); cursor:pointer; transition:background .2s, border-color .2s; }
+#screenAdmin .adm-switch input[type="checkbox"]::after{ content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--dg-text-3); transition:transform .2s, background .2s; }
+#screenAdmin .adm-switch input[type="checkbox"]:checked{ background:rgb(var(--dg-primary-rgb)); border-color:transparent; }
+#screenAdmin .adm-switch input[type="checkbox"]:checked::after{ transform:translateX(18px); background:#fff; }
+#screenAdmin .adm-switch input[type="checkbox"]:disabled{ opacity:.45; cursor:not-allowed; }
+#screenAdmin .adm-switch input[type="checkbox"]:focus-visible{ outline:2px solid var(--dg-focus, rgb(var(--dg-primary-rgb))); outline-offset:2px; }
+#screenAdmin .adm-saved-now{ margin-top:10px; font-size:12px; font-weight:600; color:var(--dg-success); }
+#screenAdmin .adm-saved-now::before{ content:"✓ "; }
+
+/* HUMO: «Сохранить» и «Отключить аккаунт» — в ряд. */
+#screenAdmin .adm-btnrow{ display:flex; flex-wrap:wrap; gap:8px; }
+#screenAdmin .adm-btnrow > .steam-link-btn{ flex:1 1 140px; width:auto; min-width:0; margin:0; }
+
+/* Рилс. */
+#screenAdmin #reelsStatusLine.adm-warn-line{ padding:10px 12px; border-radius:var(--dg-r-md, 14px); border:1px solid var(--dg-warning-line); background:var(--dg-warning-bg); color:var(--dg-text-2); line-height:1.4; }
+#screenAdmin #adminReelsSection > .adm-label{ margin:14px 2px 8px; }
+#screenAdmin #reelsList{ border-radius:var(--dg-r-lg, 18px); border:1px solid var(--dg-border); background:var(--dg-surface); overflow:hidden; }
+#screenAdmin #reelsList > .skins-empty{ margin:0; padding:14px; }
+#screenAdmin #reelsList .reels-req{ margin:0 0 -1px; padding:11px 14px; border:0; border-bottom:1px solid var(--dg-border); border-radius:0; }
+#screenAdmin #reelsList:not(.adm-all) > .reels-req:nth-child(n+3){ display:none; }
+#screenAdmin .reels-req-top{ align-items:center; font-weight:600; color:var(--dg-text); }
+#screenAdmin .reels-badge{ font-weight:700; }
+#screenAdmin .reels-badge.running, #screenAdmin .reels-badge.queued{ background:var(--dg-info-bg); color:var(--dg-info); }
+#screenAdmin .adm-more-btn{ display:block; width:100%; margin:8px 0 0; padding:8px; border:0; background:none; color:var(--dg-text-2); font:inherit; font-size:13px; font-weight:600; text-align:center; cursor:pointer; }
+#screenAdmin .adm-more-btn[hidden]{ display:none; }
+#screenAdmin #adminReelsSection .adm-step{ margin:20px 0 10px; }
+#screenAdmin #adminReelsSection .edit-field{ margin-bottom:10px; }
+#screenAdmin .reels-tpl[hidden]{ display:none; }
+#screenAdmin .reels-tpl{ border-radius:var(--dg-r-md, 14px); border-color:var(--dg-border-strong); background:var(--dg-surface); }
+#screenAdmin .reels-tpl span{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+#screenAdmin .reels-seg button, #screenAdmin .reels-mus, #screenAdmin .reels-lot{ border-radius:12px; border-color:var(--dg-border-strong); background:var(--dg-surface); }
+#screenAdmin .reels-tpl.active, #screenAdmin .reels-mus.active, #screenAdmin .reels-seg button.active, #screenAdmin .reels-lot.active{ border-color:rgb(var(--dg-primary-rgb)); background:rgb(var(--dg-primary-rgb) / .16); }
+/* Музыка — компактной сеткой: название и темп в одну строку, описание — под сеткой (#reelsMusicAbout). */
+#screenAdmin .reels-music{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+#screenAdmin .reels-mus{ min-height:48px; padding:6px 8px 6px 10px; }
+#screenAdmin .reels-mus .reels-mus-txt span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:11px; }
+#screenAdmin .reels-play{ width:30px; height:30px; font-size:11px; }
+#screenAdmin #reelsMusicAbout:empty{ display:none; }
+#screenAdmin #adminReelsSection .adm-sticky-cta{ position:sticky; bottom:calc(76px + env(safe-area-inset-bottom, 0px)); z-index:5; margin-top:14px; min-height:var(--dg-control-h, 48px); border-color:transparent; background:var(--cta-gradient, rgb(var(--dg-primary-rgb))); color:var(--dg-text-on-accent, #fff); font-weight:700; box-shadow:0 -12px 18px var(--dg-bg); }
+#screenAdmin #adminReelsSection .adm-sticky-cta:disabled{ opacity:1; background:var(--dg-surface-2, var(--dg-surface)); color:var(--dg-text-3); }
+@media (min-width:1024px){
+  #screenAdmin #adminReelsSection .adm-sticky-cta{ bottom:16px; }
+}
