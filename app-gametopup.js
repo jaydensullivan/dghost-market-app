@@ -695,9 +695,10 @@ return;
 }
 if (data.error === 'rate_limited'){ card('bad', '!', d.gt_err_rate_limited, '@' + name); return; }
 if (data.found){
-const av = data.photo ? `<img src="${data.photo}" alt="">` : escapeHtml((data.name || name).trim().charAt(0).toUpperCase());
+const letter = escapeHtml((data.name || name).trim().charAt(0).toUpperCase());
+const av = data.photo ? `<img src="${data.photo}" alt="">` : `<span class="gt-tg-letter">${letter}</span>`;
 card('ok', av, data.name || name, '@' + (data.username || name),
-'<svg class="gt-tg-ok" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
+'<svg class="gt-tg-ok" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>');
 if (typeof haptic === 'function') haptic('light');
 return;
 }
