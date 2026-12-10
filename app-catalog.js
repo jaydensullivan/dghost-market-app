@@ -323,7 +323,7 @@ applyCardLayout(currentCardLayout === 'large' ? '' : 'large');
 // «Крупная» берёт фото в полном размере (cardPhotoUrl) — перерисовать.
 if (typeof lastSkins !== 'undefined' && lastSkins.length) applyFiltersAndRender();
 const d = I18N[currentLang] || I18N.ru;
-if (typeof showToast === 'function') showToast(currentCardLayout === 'large' ? d.layout_large_hint : d.layout_normal_hint);
+if (typeof showToast === 'function') showToast(currentCardLayout === 'large' ? d.layout_large_hint : d.layout_normal_hint, { key: 'layout' });
 return;
 }
 const vb = e.target.closest ? e.target.closest('[data-card-view]') : null;

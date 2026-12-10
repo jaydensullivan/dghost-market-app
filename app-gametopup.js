@@ -200,8 +200,10 @@ function gtParseOffer(name){
 let n = String(name || '').trim();
 let bonus = false;
 n = n.replace(/\s*\((first|1st)[^)]*\)/i, () => { bonus = true; return ''; }).trim();
-const m = /^(\d[\d.,]*(?:\s*[+x×]\s*\d[\d.,]*)?)\s+(.+)$/i.exec(n);
+const m = /^(\d{1,3}(?:[  ]\d{3})+(?!\d)|\d[\d.,]*)((?:\s*[+x×]\s*\d[\d.,]*)?)\s+(.+)$/i.exec(n);
 if (!m) return { big: n, unit: '', bonus: bonus, num: 0, total: 0 };
+// «20 000 Coins» — пробел внутри числа, а не перед названием.
+m.splice(1, 2, m[1] + m[2]);
 const nums = m[1].split(/[+x×]/).map(x => parseFloat(x.replace(/[,\s]/g, '')) || 0);
 // «1860 + 335» — 2195 единиц; «2 x 50» — множитель.
 const total = /[x×]/.test(m[1]) ? nums.reduce((a, b) => a * b, 1) : nums.reduce((a, b) => a + b, 0);
