@@ -3302,6 +3302,9 @@ gap:10px;
 .raffle-sub{ display:flex; flex-direction:column; gap:8px; }
 .raffle-sub-actions{ display:flex; gap:8px; }
 .raffle-sub-actions .steam-link-btn{ flex:1; margin:0; }
+.raffle-boost{ margin-top:10px; padding:10px 12px; border-radius:12px; border:1px dashed var(--red-dim); display:flex; flex-direction:column; gap:8px; }
+.raffle-boost-title{ font-size:14px; font-weight:700; color:var(--silver); }
+.raffle-boost.done{ border-style:solid; border-color:rgb(53 201 138 / 0.5); font-size:14px; font-weight:600; color:var(--dg-success); }
 .raffle-cta{
 border-color:var(--red);
 background:var(--cta-gradient);

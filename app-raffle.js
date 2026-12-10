@@ -136,7 +136,8 @@ const status = document.getElementById('rfStatus');
 if (me && me.entered){
 status.innerHTML = `<div class="raffle-in">${dict.rf_you_in}</div>`
 + `<div class="raffle-ticket">🎟️ ${dict.rf_entry_number} <b>#${me.entry_number}</b> · ${dict.rf_tickets.replace('{n}', me.tickets)}</div>`
-+ `<div class="raffle-hint">${dict.rf_more_tickets.replace('{n}', perTicket)}</div>`;
++ `<div class="raffle-hint">${dict.rf_more_tickets.replace('{n}', perTicket)}</div>`
++ raffleBoostHtml(me, dict);
 } else if (needSub && !subscribed && have >= need){
 status.innerHTML = `<div class="raffle-hint">${dict.rf_need_sub}</div>`;
 } else {
@@ -151,6 +152,49 @@ me && me.invites_rejected ? dict.rf_rejected.replace('{n}', me.invites_rejected)
 pending.style.display = pending.textContent ? '' : 'none';
 document.getElementById('rfRules').innerHTML = (toChannel ? dict.rf_rules_channel_html : (needSub ? dict.rf_rules_sub_html : '') + dict.rf_rules_html)
 .replace(/\{n\}/g, need).replace(/\{t\}/g, perTicket);
+}
+
+// Буст канала (Telegram Premium) — билеты сверху, только участнику.
+function raffleBoostHtml(me, dict){
+if (!me.boost_tickets) return '';
+if (me.boosted) return `<div class="raffle-boost done">${dict.rf_boost_done.replace('{n}', me.boost_tickets)}</div>`;
+if (!me.boost_url) return '';
+return `<div class="raffle-boost"><div class="raffle-boost-title">${dict.rf_boost_offer.replace('{n}', me.boost_tickets)}</div>`
++ `<div class="raffle-hint">${dict.rf_boost_note}</div>`
++ `<div class="raffle-sub-actions"><button type="button" class="steam-link-btn secondary" id="rfBoostBtn">${dict.rf_boost_btn}</button>`
++ `<button type="button" class="steam-link-btn secondary" id="rfBoostCheckBtn">${dict.rf_boost_check}</button></div></div>`;
+}
+
+function openRaffleBoost(){
+const url = raffleData && raffleData.me && raffleData.me.boost_url;
+if (!url) return;
+haptic('light');
+if (tg && tg.openTelegramLink && /^https:\/\/t\.me\//.test(url)) tg.openTelegramLink(url);
+else window.open(url, '_blank');
+}
+
+async function checkRaffleBoost(){
+const dict = rfDict();
+const btn = document.getElementById('rfBoostCheckBtn');
+if (!tg || !tg.initData || !btn || btn.disabled) return;
+btn.disabled = true;
+try {
+const r = await fetch(API_BASE + '/api/giveaway/check_sub', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({ init_data: tg.initData }),
+});
+const data = await r.json().catch(() => ({}));
+if (!r.ok) throw new Error(errorMessage(data.error));
+raffleData.me = data.me;
+renderRaffle();
+if (data.me.boosted) showToast(dict.rf_boost_ok);
+else showErrorToast(new Error(dict.rf_boost_not_found));
+} catch (e) {
+showErrorToast(e);
+} finally {
+btn.disabled = false;
+}
 }
 
 function renderRaffleResult(c, me){
@@ -484,6 +528,11 @@ document.getElementById('rfDmBtn').addEventListener('click', sendRaffleInviteToD
 document.getElementById('rfCopyBtn').addEventListener('click', copyRaffleLink);
 document.getElementById('rfSubBtn').addEventListener('click', openRaffleChannel);
 document.getElementById('rfSubCheckBtn').addEventListener('click', checkRaffleSub);
+// Кнопки буста перерисовываются вместе со статусом — ловим нажатия на контейнере.
+document.getElementById('rfStatus').addEventListener('click', e => {
+if (e.target.closest('#rfBoostBtn')) openRaffleBoost();
+else if (e.target.closest('#rfBoostCheckBtn')) checkRaffleBoost();
+});
 document.getElementById('rfBackBtn').addEventListener('click', () => goToScreen('welcome'));
 
 // Вернулся из чата после приглашения — обновляем прогресс.
