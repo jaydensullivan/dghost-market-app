@@ -197,6 +197,12 @@ btn.disabled = false;
 }
 }
 
+function openStarsFromRaffle(){
+const stars = typeof gtItems !== 'undefined' ? gtItems.find(x => /stars/.test(x.slug || '')) : null;
+if (stars && typeof openTopupCategory === 'function') openTopupCategory(stars.slug);
+else goToScreen('topup');
+}
+
 function renderRaffleResult(c, me){
 const dict = rfDict();
 const box = document.getElementById('rfResult');
@@ -207,10 +213,11 @@ box.innerHTML = `<div class="raffle-result-title">${dict.rf_finished}</div>`
 : `<div class="raffle-result-row">${dict.rf_no_winner}</div>`)
 + `<div class="raffle-result-row">🎁 ${dict.rf_prize}: <b>${escapeHtml(c.title)}</b></div>`
 + (won ? `<div class="raffle-hint">${c.delivered ? dict.rf_delivered : (c.prize_gift ? dict.rf_you_won_gift : (c.prize_stars ? dict.rf_you_won_stars : dict.rf_you_won))}</div>` : '')
-+ (!won ? `<div class="raffle-lost">${dict.rf_not_won}</div>`
-+ `<button type="button" class="cta raffle-cta" id="rfMarketBtn">${dict.rf_open_market}</button>` : '');
++ (!won ? `<div class="raffle-lost">${c.prize_stars ? dict.rf_not_won_stars : c.prize_gift ? dict.rf_not_won_gift : dict.rf_not_won}</div>`
++ `<button type="button" class="cta raffle-cta" id="rfMarketBtn">${c.prize_stars ? dict.rf_open_stars : c.prize_gift ? dict.rf_open_gifts : dict.rf_open_market}</button>` : '');
 const btn = document.getElementById('rfMarketBtn');
-if (btn) btn.onclick = () => openMarketFor(c.title);
+// Приз не скин — ведём туда, где такое покупают, а не в поиск скинов по «100 ⭐ Stars».
+if (btn) btn.onclick = () => c.prize_stars ? openStarsFromRaffle() : c.prize_gift ? goToScreen('gifts') : openMarketFor(c.title);
 }
 
 function renderRaffleProof(c){
@@ -286,7 +293,7 @@ const active = c.status === 'active';
 document.getElementById('rfEyebrow').textContent = active ? dict.rf_now : dict.rf_finished_eyebrow;
 document.getElementById('rfTitle').textContent = c.title;
 renderRaffleHero(c);
-document.getElementById('rfValue').textContent = c.prize_value ? formatCoins(c.prize_value) : '—';
+document.getElementById('rfValue').textContent = c.prize_value ? formatCoins(c.prize_value) : (c.prize_stars ? '⭐ ' + c.prize_stars : '—');
 document.getElementById('rfParticipants').textContent = c.participants;
 document.getElementById('rfJoin').style.display = active ? '' : 'none';
 document.getElementById('rfResult').style.display = active ? 'none' : '';

@@ -430,7 +430,7 @@ const pct = Math.round((skin.price / marketPrice - 1) * 100);
 const ownLot = currentUserId && skin.seller_id === currentUserId;
 const d = I18N[currentLang] || I18N.ru;
 if (pct <= 0 || ownLot){
-marketLine = `<span class="skin-market-price">${d.card_market} ${formatCoins(marketPrice)}</span>`;
+marketLine = `<span class="skin-market-price" title="${escapeHtml(d.card_market)}"><span class="skin-market-lbl">${d.card_market} </span>${Number(marketPrice).toLocaleString('ru-RU')}<span class="skin-market-cur"> ${d.currency_sum || 'сум'}</span></span>`;
 }
 if (pct <= -TRADER_BADGE_MIN_PCT || (ownLot && pct >= TRADER_BADGE_MIN_PCT)){
 // От −10% к рынку — «Горячее»: яркая плашка, такие лоты разбирают первыми.
@@ -443,7 +443,7 @@ traderBadge = `<div class="trader-badge ${pct < 0 ? 'below' : 'above'}${hot ? ' 
 }
 }
 const marketHtml = (marketLine || traderBadge)
-? `<div class="skin-market">${marketLine}${traderBadge}</div>`
+? `<div class="skin-market${traderBadge ? ' has-badge' : ''}">${marketLine}${traderBadge}</div>`
 : '';
 
 // Износ цветной точкой + float справа — одной строкой под названием.

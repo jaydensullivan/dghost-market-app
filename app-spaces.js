@@ -194,7 +194,7 @@ const tiles = [
 const sell = window.dgSellStars && window.dgSellStars.available();
 // Витрина 15: заголовок «Донат · Игры, Steam и Telegram» над плитками (только телефон).
 const head = tiles.length || sell ? `<div class="mk-dn-head"><h2>${escapeHtml(t('gt_title'))}</h2><p>${escapeHtml(t('mk_dn_sub'))}</p></div>` : '';
-box.innerHTML = head + (tiles.length ? `<div class="mk-dt-row">${tiles.map(([c, cls, ico, short]) => `<button type="button" class="mk-dt mk-dt-${cls}" data-mk-gt="${escapeHtml(c.slug)}" aria-label="${escapeHtml(c.name || short)}"><span class="mk-dt-ic" aria-hidden="true">${ico}</span><b>${short}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', shortCount(c.from_uzs))) : ''}</small></button>`).join('')}</div>` : '')
+box.innerHTML = head + (tiles.length ? `<div class="mk-dt-row">${tiles.map(([c, cls, ico, short]) => `<button type="button" class="mk-dt mk-dt-${cls}" data-mk-gt="${escapeHtml(c.slug)}" aria-label="${escapeHtml(c.name || short)}"><span class="mk-dt-ic" aria-hidden="true">${ico}</span><b>${short}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', formatCoins(c.from_uzs))) : ''}</small></button>`).join('')}</div>` : '')
 + (sell ? `<button type="button" class="hm-sellbtn mk-stars" data-mk-stars><span class="hm-sell-ico" aria-hidden="true">⭐</span><span><b>${escapeHtml(t('sp_sell_t'))}</b><small>${escapeHtml(t('sp_sell_s').replace('{rate}', formatCoins(window.dgSellStars.rate())))}</small></span><i aria-hidden="true">→</i></button>` : '');
 }
 document.addEventListener('dg-stars-info', renderDonatTop);
@@ -602,10 +602,10 @@ const steam = items.find(c => c.type === 'steam');
 const cards = items.filter(c => c.type === 'giftcard');
 const tiles = [
 ['skins', '', 'hm-c1', '🎯', 'hm_cat_skins', sk.count ? t('hm_cat_lots').replace('{n}', shortCount(sk.count)) : t('hm_cat_skins_s'), sk.count > 0],
-['gifts', '', 'hm-c2', '🎁', 'hm_cat_gifts', gf ? t('hm_from').replace('{price}', shortCount(gf.price)) : t('hm_cat_gifts_s')],
-['topup', stars ? 'gt:' + stars.slug : 'gttype:services', 'hm-c3', '⭐', 'hm_cat_stars', stars && stars.from_uzs ? t('hm_from').replace('{price}', shortCount(stars.from_uzs)) : t('hm_cat_fast')],
+['gifts', '', 'hm-c2', '🎁', 'hm_cat_gifts', gf ? t('hm_from').replace('{price}', formatCoins(gf.price)) : t('hm_cat_gifts_s')],
+['topup', stars ? 'gt:' + stars.slug : 'gttype:services', 'hm-c3', '⭐', 'hm_cat_stars', stars && stars.from_uzs ? t('hm_from').replace('{price}', formatCoins(stars.from_uzs)) : t('hm_cat_fast')],
 ['topup', 'gttype:games', 'hm-c4', '🕹️', 'hm_cat_games', games.length ? t('hm_cat_games_n').replace('{n}', games.length) : t('hm_cat_fast')],
-['topup', steam ? 'gt:' + steam.slug : 'gttype:services', 'hm-c6', '🖥️', 'hm_cat_steam', steam && steam.from_uzs ? t('hm_from').replace('{price}', shortCount(steam.from_uzs)) : t('hm_cat_fast')],
+['topup', steam ? 'gt:' + steam.slug : 'gttype:services', 'hm-c6', '🖥️', 'hm_cat_steam', steam && steam.from_uzs ? t('hm_from').replace('{price}', formatCoins(steam.from_uzs)) : t('hm_cat_fast')],
 ['topup', 'gttype:services', 'hm-c5', '💳', 'hm_cat_cards', cards.length ? t('hm_cat_cards_n').replace('{n}', cards.length) : t('hm_cat_services')],
 ];
 // Без пополнений (раздел выключен) — только скины и подарки, во всю ширину.
@@ -640,7 +640,7 @@ function renderHomeGifts(){
 const box = home && home.querySelector('#hmGifts');
 if (!box) return;
 home.querySelector('#hmGiftsH').hidden = !homeGifts.length;
-box.innerHTML = homeGifts.map(g => `<button type="button" class="hm-gift" data-space-go="gifts" data-act=""><img src="${escapeHtml(API_BASE + g.img)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${escapeHtml(g.emoji || '🎁')}'))"><b>${escapeHtml(shortCount(g.price_uzs))}</b><small>${escapeHtml(g.name || '')}</small></button>`).join('');
+box.innerHTML = homeGifts.map(g => `<button type="button" class="hm-gift" data-space-go="gifts" data-act=""><img src="${escapeHtml(API_BASE + g.img)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${escapeHtml(g.emoji || '🎁')}'))"><b>${escapeHtml(formatCoins(g.price_uzs))}</b><small>${escapeHtml(g.name || '')}</small></button>`).join('');
 }
 
 function renderHomeTopups(){
@@ -652,7 +652,7 @@ const services = items.filter(c => typeof gtIsService === 'function' && gtIsServ
 const popular = items.filter(c => typeof gtGenreOf === 'function' && !gtIsService(c) && gtGenreOf(c, 'popular'));
 const list = services.concat(popular).slice(0, 8);
 home.querySelector('#hmTopH').hidden = !list.length;
-box.innerHTML = list.map(c => `<button type="button" class="hm-svc" data-space-go="topup" data-act="gt:${escapeHtml(c.slug)}">${typeof gtCoverHtml === 'function' ? gtCoverHtml(c, 'hm-svc-ic') : ''}<b>${escapeHtml(c.name || '')}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', shortCount(c.from_uzs))) : '⏱ 1–5'}</small></button>`).join('');
+box.innerHTML = list.map(c => `<button type="button" class="hm-svc" data-space-go="topup" data-act="gt:${escapeHtml(c.slug)}">${typeof gtCoverHtml === 'function' ? gtCoverHtml(c, 'hm-svc-ic') : ''}<b>${escapeHtml(c.name || '')}</b><small>${c.from_uzs ? escapeHtml(t('hm_from').replace('{price}', formatCoins(c.from_uzs))) : '⏱ 1–5'}</small></button>`).join('');
 renderCats();
 }
 
