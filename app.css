@@ -2139,7 +2139,8 @@ border-bottom:1px solid var(--red-dim);
 position:fixed;
 left:12px;
 right:12px;
-bottom:calc(16px + env(safe-area-inset-bottom, 0px));
+/* Над нижним меню (~70 px), а не поверх «Маркет / Сделки / Профиль». */
+bottom:calc(84px + env(safe-area-inset-bottom, 0px));
 z-index:20000;
 display:flex;
 flex-direction:column;
@@ -5071,6 +5072,8 @@ font-variant-numeric:tabular-nums;
 .skin-market{ flex-wrap:nowrap; }
 .skin-market-price{ min-width:0; overflow:hidden; text-overflow:ellipsis; }
 .skin-market .trader-badge{ flex:none; white-space:nowrap; }
+/* С чипом «−N%» валюту у цены рынка не пишем — иначе сумма режется («Рынок 66 78…») в любом виде карточек. */
+.skin-market.has-badge .skin-market-cur{ display:none; }
 .skin-hot-badge{ position:absolute; left:5px; bottom:5px; display:flex; align-items:center; gap:3px; padding:3px 8px; border-radius:7px; font-size:11px; font-weight:800; color:#fff; background:linear-gradient(90deg, #ff6a00, #ee0979); box-shadow:0 0 10px rgba(238,9,121,0.35); }
 body.layout-compact #skinsList .skin-hot-badge{ display:none; }
 
@@ -5522,7 +5525,9 @@ body.theme-light #gtPayBox{ background:rgba(255, 255, 255, .92); }
 .gt-recip-save{ width:100%; margin:2px 0 8px; }
 .gt-recip-saved[hidden], .gt-recip-save[hidden], #gtFieldWrap[hidden]{ display:none; }
 .gt-adm-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
-.gt-adm-cell{ display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+.gt-adm-cell{ display:flex; flex-direction:column; justify-content:space-between; gap:4px; font-size:12px; color:var(--muted); }
+/* Подпись в две строки у соседа — поля в ряду всё равно на одной линии. */
+.gt-adm-cell.wide{ grid-column:1 / -1; }
 .gt-adm-cell input, .gt-adm-add input, .gt-adm-pick > input{ min-height:44px; }
 .gt-adm-row{ display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 10px; margin-bottom:6px; border-radius:12px; border:1px solid var(--red-dim); background:var(--surface); font-size:13px; }
 .gt-adm-row span{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -7082,8 +7087,7 @@ body #myLotsList .skin-card > .promo-open-btn{
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market-price{ font-size:10px; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market .trader-badge{ font-size:10px; padding:1px 4px; }
   /* Три в ряд: с чипом «−N%» слово «Рынок» не влезало и сумма резалась до «Рыно…» — оставляем сумму. */
-  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market.has-badge .skin-market-lbl,
-  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market.has-badge .skin-market-cur{ display:none; }
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market.has-badge .skin-market-lbl{ display:none; }
   /* Редкость в три ряда резалась до «Запрещ…» рядом с float; её и так видно по цвету карточки. */
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-sub-rar{ display:none; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-hot-badge{ left:4px; bottom:4px; padding:2px 5px; font-size:9.5px; }
@@ -7479,7 +7483,8 @@ body.theme-light #screenProfile .pf-hero #rain{ display:none; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-photo-wrap{ aspect-ratio:1 / 1; margin-bottom:8px; border-radius:12px; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-fav{ width:32px; height:32px; top:6px; right:6px; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-title{ font-size:15px; line-height:1.2; }
-  html:not(.dg-desk) body.layout-large #skinsList .skin-price{ font-size:17px; margin-top:6px; }
+  /* Цена и кнопка прижаты к низу: с наклейками и без кнопки «Купить» в ряду стоят на одной высоте. */
+  html:not(.dg-desk) body.layout-large #skinsList .skin-price{ font-size:17px; margin-top:auto; padding-top:6px; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-card > :not(.skin-photo-wrap){ margin-left:4px; margin-right:4px; }
   html:not(.dg-desk) body.layout-large #skinsList .skin-card .skin-action{ box-sizing:border-box; width:calc(100% - 8px); height:38px; margin-top:8px; border-radius:11px; }
 }
@@ -7603,6 +7608,8 @@ html:not(.dg-desk) #skinsList .skin-card .skin-badge.wear{ display:block; paddin
    на узкой карточке «AK-47 | Inheritance» не помещается */
 html:not(.dg-desk) body.layout-large #skinsList .skin-name{ font-size:14.5px; }
 html:not(.dg-desk) body.layout-large #skinsList .skin-sub{ font-size:12px; margin-top:4px; min-height:16px; }
+/* «Винтовка · Засекреченное» в две колонки резалось — переносим, место есть. */
+html:not(.dg-desk) body.layout-large #skinsList .skin-sub-t{ white-space:normal; }
 html:not(.dg-desk) body.layout-large #skinsList .skin-sub-float{ font-size:11px; }
 html:not(.dg-desk) body.layout-large #skinsList .skin-card .skin-badge.wear{ font-size:10.5px; padding:3px 7px; }
 /* float в значке износа — только у крупных карточек на телефоне: так подпись
@@ -8448,3 +8455,9 @@ body.stu-open{ overflow:hidden; }
 .stu-reset{ flex:none; padding:14px 16px; border-radius:14px; border:1px solid var(--dg-border-strong); background:none; color:var(--dg-text-2); font:inherit; font-size:15px; font-weight:700; cursor:pointer; }
 .stu-save{ flex:1; min-height:50px; border:0; border-radius:14px; background:var(--cta-gradient); color:#fff; font:inherit; font-size:16px; font-weight:800; box-shadow:0 6px 22px rgb(var(--dg-primary-rgb) / .35); cursor:pointer; }
 .stu-save:disabled{ opacity:.5; box-shadow:none; }
+
+/* Атрибут hidden всегда прячет: display у классов (grid/flex) перебивал его —
+   так у всех была видна «Админка» и красный «0» у «Очереди». */
+[hidden]{ display:none !important; }
+/* Неактивная основная кнопка (пустая корзина, нет денег) — видно, что нажать нельзя. */
+.save:disabled, .cta:disabled{ opacity:.45; cursor:not-allowed; filter:saturate(.6); }

@@ -1136,8 +1136,10 @@ function renderAdminGtPreview(){
 const dict = I18N[currentLang] || I18N.ru;
 const box = document.getElementById('adminGtPreview');
 const rate = gtAdminCurrentRate();
-if (!gtAdminPreview.length || !rate){ box.innerHTML = `<div class="shop-hint">${escapeHtml(dict.admin_gt_preview_empty)}</div>`; return; }
-box.innerHTML = gtAdminPreview.map(item => {
+// Пакеты без закупки (цена у поставщика не пришла) не показываем — «0 сум, −0» только путает.
+const rows = gtAdminPreview.filter(item => Number(item.usd) > 0);
+if (!rows.length || !rate){ box.innerHTML = `<div class="shop-hint">${escapeHtml(dict.admin_gt_preview_empty)}</div>`; return; }
+box.innerHTML = rows.map(item => {
 const m = gtAdminEffectiveMarkup(item);
 const cost = Math.round(item.usd * rate);
 const price = Math.ceil(item.usd * rate * (1 + m / 100) / 100) * 100;
@@ -1237,8 +1239,13 @@ const GT_ADMIN_TYPES = ['steam', 'telegram', 'topup', 'giftcard', 'gamekey'];
 
 function loadAdminGameTopup(){
 const dict = I18N[currentLang] || I18N.ru;
+// Пока настройки не пришли, «Сохранить» выключена: иначе пустая форма записала бы
+// нули поверх рабочих настроек (раздел выключен, наценка 0, продукты FazerCards сняты).
+const saveBtn = document.getElementById('adminGtSaveBtn');
+saveBtn.disabled = true;
 adminApiFetch('/api/admin/game_topup/settings')
 .then(d => {
+saveBtn.disabled = false;
 document.getElementById('adminGtEnabled').checked = !!d.enabled;
 document.getElementById('adminGtMarkup').value = d.markup;
 document.getElementById('adminGtRate').value = d.rate || '';
@@ -1280,25 +1287,35 @@ renderAdminGtPreview();
 document.getElementById('adminGtTypes').innerHTML = GT_ADMIN_TYPES.map(t =>
 `<label class="admin-perm-chip"><input type="checkbox" data-gt-admin-type="${t}" ${(d.types || []).includes(t) ? 'checked' : ''}> ${escapeHtml(dict['gt_type_' + t] || t)}</label>`).join('');
 const o = d.orders_30d || {};
-const state = !d.configured ? dict.admin_gt_no_key
-: dict.admin_gt_state
-.replace('{balance}', d.balance_usd == null ? '—' : '$' + Number(d.balance_usd).toFixed(2))
+// Сверху — оба кошелька (FazerCards основной, Arcadezy запасной) и заказы за 30 дней.
+// Без ключа Arcadezy раздел работает на FazerCards — итог показываем и тогда.
+const usd = v => v == null ? '—' : '$' + Number(v).toFixed(2);
+const anyKey = d.configured || d.fazer_configured;
+const state = !anyKey ? dict.admin_gt_no_keys
+: dict.admin_gt_wallets
+.replace('{fazer}', d.fazer_configured ? usd(d.fazer_balance_usd) : dict.admin_gt_wallet_off)
+.replace('{arcadezy}', d.configured ? usd(d.balance_usd) : dict.admin_gt_wallet_off)
++ '\n' + dict.admin_gt_orders
 .replace('{done}', o.completed || 0)
 .replace('{wait}', (o.processing || 0) + (o.submitting || 0))
 .replace('{refunded}', o.refunded || 0);
-const profit = d.configured ? '\n' + dict.admin_gt_profit
+const profit = anyKey ? '\n' + dict.admin_gt_profit
 .replace('{revenue}', formatCoins(d.revenue_30d || 0))
 .replace('{cost}', formatCoins(d.cost_uzs_30d || 0))
 .replace('{usd}', '$' + Number(d.cost_usd_30d || 0).toFixed(2))
 .replace('{profit}', ((d.profit_30d || 0) >= 0 ? '+' : '−') + formatCoins(Math.abs(d.profit_30d || 0)))
-+ '\n' + (d.webhook ? dict.admin_gt_webhook_on : dict.admin_gt_webhook_off) : '';
++ (d.configured ? '\n' + (d.webhook ? dict.admin_gt_webhook_on : dict.admin_gt_webhook_off) : '') : '';
 const stateEl = document.getElementById('adminGtState');
 stateEl.style.whiteSpace = 'pre-line';
 stateEl.textContent = state + profit;
 document.getElementById('adminGtSaveBar').classList.remove('dirty');
 updateGtSummaries();
 })
-.catch(() => {});
+.catch(err => {
+const el = document.getElementById('adminGtState');
+el.style.whiteSpace = 'pre-line';
+el.textContent = dict.admin_gt_load_failed + (err && err.message ? '\n' + err.message : '');
+});
 }
 
 document.getElementById('adminGtSaveBtn').addEventListener('click', () => {

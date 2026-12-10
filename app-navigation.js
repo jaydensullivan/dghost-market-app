@@ -168,6 +168,8 @@ stack.id = 'toastStack';
 stack.className = 'toast-stack';
 document.body.appendChild(stack);
 }
+// Тот же повод (opts.key, например переключение вида карточек) — заменяем, а не копим.
+if (opts.key) stack.querySelectorAll('.toast').forEach(t => { if (t.dataset.key === opts.key) t.remove(); });
 // Не больше двух одновременно — старые уходят первыми.
 while (stack.children.length >= 2) stack.firstChild.remove();
 
@@ -175,6 +177,7 @@ const type = opts.type || 'info';
 const icon = type === 'error' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️';
 const toast = document.createElement('div');
 toast.className = 'toast toast-' + type;
+if (opts.key) toast.dataset.key = opts.key;
 toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
 
 const iconEl = document.createElement('span');
