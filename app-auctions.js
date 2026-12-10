@@ -52,7 +52,14 @@ function renderAuctionsList(){
 const list = document.getElementById('auctionsList');
 const dict = I18N[currentLang] || I18N.ru;
 if (!auctionsData.length){
-list.innerHTML = shadyEmpty('sleep', dict.auctions_empty, '', 'md');
+// Пустой экран не тупик: ведём на лоты со скидкой.
+list.innerHTML = shadyEmpty('sleep', dict.auctions_empty, dict.auctions_empty_sub, 'md')
++ `<button type="button" class="cta raffle-cta au-empty-cta" id="auEmptyDiscounts">${dict.auctions_empty_btn}</button>`;
+document.getElementById('auEmptyDiscounts').onclick = () => {
+goToScreen('shop');
+const tab = document.querySelector('#shopTabs [data-shop-tab="discounts"]');
+if (tab) tab.click();
+};
 return;
 }
 list.innerHTML = auctionsData.map(auctionCardHtml).join('');

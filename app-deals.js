@@ -413,7 +413,11 @@ ${statusLine}
 function loadTradeOffers(){
 const dict = I18N[currentLang] || I18N.ru;
 const el = document.getElementById('tradeOffersList');
-if (!tg || !tg.initData) return;
+// Вне Telegram обменов не загрузить — прячем блок, а не крутим «Загрузка…» вечно.
+const noTg = !tg || !tg.initData;
+el.style.display = noTg ? 'none' : '';
+document.getElementById('tradeOffersTitle').style.display = noTg ? 'none' : '';
+if (noTg) return;
 fetch(API_BASE + '/api/trade_offers?init_data=' + encodeURIComponent(tg.initData))
 .then(r => r.json())
 .then(data => {

@@ -3305,6 +3305,7 @@ gap:10px;
 .raffle-boost{ margin-top:10px; padding:10px 12px; border-radius:12px; border:1px dashed var(--red-dim); display:flex; flex-direction:column; gap:8px; }
 .raffle-boost-title{ font-size:14px; font-weight:700; color:var(--silver); }
 .raffle-boost.done{ border-style:solid; border-color:rgb(53 201 138 / 0.5); font-size:14px; font-weight:600; color:var(--dg-success); }
+.au-empty-cta{ display:block; width:100%; max-width:320px; margin:4px auto 0; }
 .raffle-cta{
 border-color:var(--red);
 background:var(--cta-gradient);
@@ -7080,6 +7081,11 @@ body #myLotsList .skin-card > .promo-open-btn{
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-price.has-discount{ font-size:min(12px, 2.8vw); }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market-price{ font-size:10px; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market .trader-badge{ font-size:10px; padding:1px 4px; }
+  /* Три в ряд: с чипом «−N%» слово «Рынок» не влезало и сумма резалась до «Рыно…» — оставляем сумму. */
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market.has-badge .skin-market-lbl,
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-market.has-badge .skin-market-cur{ display:none; }
+  /* Редкость в три ряда резалась до «Запрещ…» рядом с float; её и так видно по цвету карточки. */
+  html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-sub-rar{ display:none; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-hot-badge{ left:4px; bottom:4px; padding:2px 5px; font-size:9.5px; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-badge{ font-size:8.5px; }
   html:not(.dg-desk) body:not(.layout-compact):not(.layout-large) #skinsList .skin-card .skin-action{ width:calc(100% - 16px); height:32px; font-size:13px; border-radius:9px; padding:0 4px; }
@@ -7380,6 +7386,8 @@ body.theme-light #screenProfile .pf-hero{ --text:var(--dg-text); --silver:var(--
 #screenProfile #pfMenu > .pf-acc + .pf-acc{ border-top:1px solid var(--dg-border); }
 #screenProfile #pfMenu > .pf-acc.open{ background:rgb(var(--dg-primary-rgb) / .06); }
 #screenProfile #pfMenu .pf-acc-hd{ display:flex; gap:12px; min-height:54px; padding:8px 14px; }
+/* Скрытая строка меню (Админка у не-админов): display выше перебивал hidden — её видели все. */
+#screenProfile #pfMenu .pf-acc-hd[hidden], .pf-acc-hd[hidden]{ display:none; }
 #screenProfile #pfMenu .pf-acc-hd .pf-ico{ flex:0 0 24px; width:24px; height:24px; border-radius:0; background:none; color:var(--dg-text-2); }
 #screenProfile #pfMenu .pf-acc-hd .pf-ico svg{ width:20px; height:20px; }
 #screenProfile #pfMenu .pf-acc-t{ flex:0 1 auto; font-size:15px; font-weight:600; color:var(--dg-text); }
@@ -7679,6 +7687,7 @@ html:not(.dg-desk) #gtGrid .gt-games-grid{ grid-template-columns:repeat(3, minma
 html:not(.dg-desk) #gtGrid .gt-tile{ display:flex; flex-direction:column; justify-content:flex-start; aspect-ratio:auto; border:0; border-radius:0; overflow:visible; background:none; color:var(--dg-text); }
 html:not(.dg-desk) #gtGrid .gt-tile-cover{ position:relative; inset:auto; display:block; flex:none; width:100%; height:auto; aspect-ratio:1; border-radius:16px; outline:1px solid var(--dg-border); outline-offset:-1px; }
 html:not(.dg-desk) #gtGrid img.gt-tile-cover{ background:var(--dg-surface-2); }
+html:not(.dg-desk) #gtGrid .gt-tile-cover.gt-ph{ display:flex; }
 html:not(.dg-desk) #gtGrid .gt-tile-shade{ display:none; }
 html:not(.dg-desk) #gtGrid .gt-tile-body{ position:static; gap:1px; margin-top:7px; }
 html:not(.dg-desk) #gtGrid .gt-tile-name{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:12.5px; font-weight:700; line-height:1.25; text-shadow:none; overflow-wrap:anywhere; }
