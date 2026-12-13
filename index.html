@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=245">
+<link rel="stylesheet" href="app.css?v=246">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -808,6 +808,8 @@
 </button>
 </div>
 <!-- Витрина 3: самый редкий подарок на продаже — баннером (app-gifts.js: renderGiftHero). -->
+<!-- Раздача мира «Подарки» (NFT / подарок) — с анимацией приза (app-gifts.js: renderGiftRaffle). -->
+<button type="button" class="gf-hero-ban gf-raffle-ban" id="gfRaffleBan" hidden></button>
 <button type="button" class="gf-hero-ban" id="gfHeroBan" hidden></button>
 <div class="gf-toolbar">
 <div class="gf-chips" id="gfChips"></div>
@@ -3335,8 +3337,8 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=157', en: 'app-i18n-en.js?v=153' };</script>
-<script src="app-i18n.js?v=278"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=158', en: 'app-i18n-en.js?v=154' };</script>
+<script src="app-i18n.js?v=279"></script>
 <script src="app-navigation.js?v=41"></script>
 <script src="app-shop.js?v=64"></script>
 <script src="app-legal.js?v=3"></script>
@@ -3353,22 +3355,22 @@
 <script src="app-referral.js?v=17"></script>
 <script src="app-pfmenu.js?v=5"></script>
 <script src="app-motion.js?v=5"></script>
-<script src="app-gifts.js?v=18"></script>
+<script src="app-gifts.js?v=19"></script>
 <script src="app-withdraw.js?v=48"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
-<script>window.DG_ADMIN_SRC = 'app-admin.js?v=75';</script>
+<script>window.DG_ADMIN_SRC = 'app-admin.js?v=76';</script>
 <!-- 3D-просмотрщик (210 КБ) грузится после открытия витрины — ensure3DScript в app-navigation.js. -->
 <script>window.DG_3D_SRC = 'app-3d.js?v=139';</script>
 <script src="app-auctions.js?v=12"></script>
 <script src="app-reviews.js?v=4"></script>
 <script src="app-notifications.js?v=3"></script>
 <script src="app-telegram.js?v=29"></script>
-<script src="app-raffle.js?v=18"></script>
-<script src="app-home.js?v=20"></script>
+<script src="app-raffle.js?v=19"></script>
+<script src="app-home.js?v=21"></script>
 <script src="app-desktop.js?v=3"></script>
 <script src="app-support.js?v=6"></script>
-<script src="app-spaces.js?v=26"></script>
+<script src="app-spaces.js?v=27"></script>
 <script src="app-pro.js?v=27"></script>
 <script src="app-studio.js?v=1"></script>
 <script>window.DG_R3D_SRC = 'app-render3d.js?v=5';</script>

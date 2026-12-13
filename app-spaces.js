@@ -827,7 +827,7 @@ const r = promoRaffle;
 const left = r ? promoLeft(r.ends_at) : '';
 if (r && left){
 const w = Number(r.winners_count) || 1;
-const img = r.gif_url || (r.prize_skin && r.prize_skin.photo_url) || '';
+const img = r.gif_url || (r.prize_skin && r.prize_skin.photo_url) || (r.prize_gift && r.prize_gift.image) || '';
 slides.push({ key: 'raffle' + r.id, kicker: t('sp_raffle_tag') + ' · ⏳ ' + left, title: r.title || '', em: t('hm_free'),
 text: t('sp_raffle_meta').replace('{w}', w).replace('{ww}', plural(w, t('sp_winner_1'), t('sp_winner_2'), t('sp_winner_5'))).replace('{p}', Number(r.participants) || 0),
 btn: t('sp_raffle_btn'), img, go: () => { hideHome(); goToScreen('timer'); } });

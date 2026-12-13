@@ -152,6 +152,30 @@ box.innerHTML = `<img src="${escapeHtml(top.image)}" alt="" loading="lazy">
 <span class="gf-hero-p">${escapeHtml(formatCoins(top.price_uzs))}${same > 1 ? ` <small>${escapeHtml(d.gf_hero_same.replace('{n}', same))}</small>` : ''}</span>`;
 }
 
+// Раздача из мира «Подарки» (NFT или подарок) — баннером над витриной, с анимацией NFT.
+function renderGiftRaffle(){
+const box = document.getElementById('gfRaffleBan');
+if (!box) return;
+const r = typeof raffleData !== 'undefined' && raffleData && raffleData.current;
+const on = !!(r && r.status === 'active' && r.world === 'gifts');
+box.hidden = !on;
+if (!on){ box.innerHTML = ''; box.dataset.key = ''; return; }
+const d = gfDict();
+const pg = r.prize_gift || {};
+const key = [r.id, r.title, pg.video_url, pg.image, currentLang].join('|');
+if (box.dataset.key === key) return;   // не перезапускать ролик на каждом обновлении
+box.dataset.key = key;
+box.style.setProperty('--gf-hero-bg', pg.backdrop_colors ? gfBg(pg) : 'var(--dg-surface-2)');
+const art = typeof rfNftArtHtml === 'function' && pg.type === 'nft' ? rfNftArtHtml(pg)
+: pg.image ? `<img src="${escapeHtml(pg.image)}" alt="">` : `<span class="gf-raffle-emoji">${escapeHtml(pg.emoji || '🎁')}</span>`;
+box.innerHTML = `${art}
+<span class="gf-hero-k">${escapeHtml(d.gf_raffle_kicker)}</span>
+<b class="gf-hero-t">${escapeHtml(r.title || '')}</b>
+<span class="gf-hero-s">${escapeHtml(d.gf_raffle_sub)}</span>
+<span class="gf-hero-p">${escapeHtml(d.gf_raffle_btn)}</span>`;
+}
+document.getElementById('gfRaffleBan').addEventListener('click', () => goToScreen('timer'));
+
 function loadGifts(){
 return fetch(API_BASE + '/api/gifts')
 .then(r => r.json())
@@ -161,6 +185,7 @@ gfItems = (data && data.items) || [];
 gfLoaded = true;
 document.getElementById('giftsEntry').hidden = !(data && data.enabled);
 renderGiftChips();
+renderGiftRaffle();
 renderGiftHero();
 renderGiftsGrid();
 })

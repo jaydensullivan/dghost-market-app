@@ -8461,3 +8461,10 @@ body.stu-open{ overflow:hidden; }
 [hidden]{ display:none !important; }
 /* Неактивная основная кнопка (пустая корзина, нет денег) — видно, что нажать нельзя. */
 .save:disabled, .cta:disabled{ opacity:.45; cursor:not-allowed; filter:saturate(.6); }
+/* NFT-приз раздачи: анимация подарка (MP4) на фоне подарка. */
+.raffle-hero.is-nft{ border-color:var(--dg-border); }
+.raffle-hero.is-nft video, .raffle-hero.is-nft img{ width:auto; height:100%; max-width:100%; aspect-ratio:1/1; object-fit:cover; }
+/* Баннер раздачи в мире «Подарки» — как «самый редкий», ролик справа. */
+.gf-raffle-ban > video, .gf-raffle-ban > img{ position:absolute; z-index:-2; right:-4%; top:50%; width:58%; max-width:220px; aspect-ratio:1/1; transform:translateY(-50%); object-fit:cover; -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 52%, transparent 72%); mask-image:radial-gradient(circle at 50% 50%, #000 52%, transparent 72%); }
+.gf-raffle-ban .gf-raffle-emoji{ position:absolute; z-index:-2; right:12%; top:50%; transform:translateY(-50%); font-size:72px; }
+.gf-raffle-ban .gf-hero-p{ display:inline-flex; padding:7px 14px; border-radius:999px; background:var(--cta-gradient); font-size:13px; }
