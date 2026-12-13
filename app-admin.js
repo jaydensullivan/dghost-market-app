@@ -2272,14 +2272,15 @@ const dict = I18N[currentLang] || I18N.ru;
 const stars = Math.max(0, Math.floor(Number(rfVal('adminRfStars')) || 0));
 const title = rfVal('adminRfTitle') || (adminGwPrizeSkin && adminGwPrizeSkin.title) || (stars ? stars + ' ⭐ Stars' : '');
 const gif = document.getElementById('adminGwGifPreview');
-const img = rfPrizeType === 'gift' && rfGift ? API_BASE + rfGift.img
+const img = rfPrizeType === 'nft' && rfNft && rfNft.image ? rfNft.image
+: rfPrizeType === 'gift' && rfGift ? API_BASE + rfGift.img
 : (rfPrizeType === 'skin' ? (gif && gif.style.display !== 'none' && gif.src ? gif.src : (adminGwPrizeSkin && adminGwPrizeSkin.photo_url) || '') : '');
 const winners = Number(rfVal('adminRfWinners')) || 1, invites = Number(rfVal('adminRfInvites')) || 1;
 const hours = rfHours(), value = Number(rfVal('adminRfValue')) || 0;
 const pad = n => String(n).padStart(2, '0');
 const cells = [[Math.floor(hours / 24), dict.admin_rf_cd_days], [hours % 24, dict.admin_rf_cd_hours], [0, dict.admin_rf_cd_min]];
 document.getElementById('adminRfPreview').innerHTML = `
-<div class="rf-pv-top">${img ? `<img class="rf-pv-img" src="${escapeHtml(img)}" alt="">` : `<div class="rf-pv-star">⭐<b>${stars || ''}</b></div>`}
+<div class="rf-pv-top">${img ? `<img class="rf-pv-img${rfPrizeType === 'nft' ? ' is-nft' : ''}" src="${escapeHtml(img)}" alt="">` : (rfPrizeType === 'nft' ? '<div class="rf-pv-star">💎</div>' : `<div class="rf-pv-star">⭐<b>${stars || ''}</b></div>`)}
 <img class="rf-pv-shady" src="logo-120.webp" alt="">
 <span class="rf-pv-lab">🎁 ${escapeHtml(dict.admin_rf_pv_label)}</span>${value ? `<span class="rf-pv-val">≈ ${escapeHtml(formatCoins(value))}</span>` : ''}
 <i class="rf-cf" style="left:12%;top:22%;background:#E879F9"></i><i class="rf-cf" style="left:22%;top:72%;background:#FBBF24"></i><i class="rf-cf" style="left:82%;top:18%;background:#4ADE80"></i><i class="rf-cf" style="left:64%;top:78%;background:#38BDF8"></i></div>
