@@ -59,7 +59,8 @@ image: top ? top.photo_url : '',
 action: () => document.getElementById('shopSearchAnchor').scrollIntoView({ behavior: 'smooth', block: 'start' }),
 });
 const raffle = typeof raffleData !== 'undefined' && raffleData && raffleData.current;
-if (raffle && raffle.status === 'active'){
+// NFT-раздача и раздача подарка — в мире «NFT-подарки» (app-gifts.js: renderGiftRaffle), не здесь.
+if (raffle && raffle.status === 'active' && raffle.world !== 'gifts'){
 slides.push({
 key: 'raffle' + raffle.id,
 kicker: dict.rf_now,

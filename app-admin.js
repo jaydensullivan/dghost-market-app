@@ -2237,7 +2237,7 @@ function renderRfPrizeOptions(){
 const dict = I18N[currentLang] || I18N.ru;
 const o = rfPrizeOptions || { nfts: [], gifts: [] };
 document.getElementById('adminRfNftGrid').innerHTML = (o.nfts || []).length
-? o.nfts.map(n => `<button type="button" class="rf-pcard${rfNft && rfNft.id === n.id ? ' on' : ''}" data-rf-nft="${n.id}"><span>💎</span><b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.model || '')}</small></button>`).join('')
+? o.nfts.map(n => `<button type="button" class="rf-pcard${rfNft && rfNft.id === n.id ? ' on' : ''}" data-rf-nft="${n.id}">${n.image ? `<img src="${escapeHtml(n.image)}" alt="" loading="lazy">` : '<span>💎</span>'}<b>${escapeHtml(n.title)}</b><small>${escapeHtml(n.model || '')}</small></button>`).join('')
 : `<div class="shop-hint">${escapeHtml(dict.admin_rf_no_nft)}</div>`;
 document.getElementById('adminRfGiftGrid').innerHTML = (o.gifts || []).length
 ? o.gifts.map(g => `<button type="button" class="rf-pcard${rfGift && rfGift.id === g.id ? ' on' : ''}" data-rf-gift="${escapeHtml(g.id)}"><img src="${escapeHtml(API_BASE + g.img)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${escapeHtml(g.emoji || '🎁')}'))"><b>${escapeHtml(g.name || '')}</b><small>${g.stars} ⭐</small></button>`).join('')

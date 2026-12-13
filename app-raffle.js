@@ -81,13 +81,25 @@ setTimeout(loadRaffle, 8000);
 }
 }
 
+// Картинка NFT-приза: ролик (без звука, по кругу) или картинка; «Меньше анимаций» — только картинка.
+function rfNftArtHtml(pg){
+const calm = typeof dgMotionCalm === 'function' && dgMotionCalm();
+if (pg.video_url && !calm) return `<video src="${escapeHtml(pg.video_url)}"${pg.image ? ` poster="${escapeHtml(pg.image)}"` : ''} autoplay muted loop playsinline disablepictureinpicture></video>`;
+return pg.image ? `<img src="${escapeHtml(pg.image)}" alt="">` : '<div class="raffle-hero-empty">💎</div>';
+}
+
 function renderRaffleHero(c){
 const hero = document.getElementById('rfHero');
 const ps = c.prize_skin || {};
 const img = c.gif_url || ps.photo_url;
 // Приз из мира «Подарки» — NFT или обычный подарок: крупный значок вместо скина.
 const pg = c.prize_gift;
-hero.innerHTML = (img ? `<img src="${escapeHtml(img)}" alt="">` : `<div class="raffle-hero-empty">${escapeHtml(pg ? (pg.type === 'nft' ? '💎' : (pg.emoji || '🎁')) : '🎁')}</div>`)
+// NFT — анимация подарка (MP4, как в постах лотов) на его фоне; ролика ещё нет — картинка.
+const nftArt = !c.gif_url && pg && pg.type === 'nft' && (pg.video_url || pg.image);
+hero.classList.toggle('is-nft', !!nftArt);
+hero.style.background = nftArt && pg.backdrop_colors && typeof gfBg === 'function' ? gfBg(pg) : '';
+hero.innerHTML = (nftArt ? rfNftArtHtml(pg)
+: img ? `<img src="${escapeHtml(img)}" alt="">` : `<div class="raffle-hero-empty">${escapeHtml(pg ? (pg.type === 'nft' ? '💎' : (pg.emoji || '🎁')) : '🎁')}</div>`)
 + `<button type="button" class="raffle-3d-btn" id="rf3dBtn" style="display:none;">${rfDict().rf_open_3d}</button>`;
 const meta = [
 ps.stattrak ? 'StatTrak™' : '',
@@ -266,7 +278,7 @@ const box = document.getElementById('rfHistory');
 if (!items || !items.length){ box.style.display = 'none'; return; }
 box.innerHTML = `<div class="gw-block-title">${dict.rf_history}</div>` + items.map(h => `
 <div class="gw-winner${h.is_me ? ' me' : ''}">
-<div class="gw-winner-icon">${h.prize_skin && h.prize_skin.photo_url ? `<img src="${escapeHtml(h.prize_skin.photo_url)}" alt="">` : '🎁'}</div>
+<div class="gw-winner-icon">${h.prize_skin && h.prize_skin.photo_url ? `<img src="${escapeHtml(h.prize_skin.photo_url)}" alt="">` : h.prize_gift && h.prize_gift.image ? `<img src="${escapeHtml(h.prize_gift.image)}" alt="">` : '🎁'}</div>
 <div class="gw-winner-info">
 <div class="gw-winner-name">${escapeHtml(h.title)}</div>
 <div class="gw-winner-sub">${dict.rf_finished_short}${h.winner ? ' · 🏆 ' + escapeHtml(h.winner) : ''}${h.is_me ? ` <span class="gw-you">${dict.gw_you}</span>` : ''} · ${escapeHtml(raffleDate(h.drawn_at))}</div>
@@ -314,6 +326,7 @@ renderRaffleProof(c);
 // Розыгрыш есть в промо-баннере на главной — обновляем его.
 function renderRaffleBanner(){
 if (typeof renderPromo === 'function') renderPromo();
+if (typeof renderGiftRaffle === 'function') renderGiftRaffle();
 }
 
 function loadRaffle(){
