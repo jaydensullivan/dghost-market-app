@@ -3728,6 +3728,7 @@ document.getElementById('adminHumoConnected').hidden = !s.connected;
 document.getElementById('adminHumoEnabled').checked = !!s.enabled;
 document.getElementById('adminHumoMax').value = s.max || '';
 document.getElementById('adminHumoLast4').value = s.card_last4 || '';
+document.getElementById('adminHumoNotify').value = s.notify_title || s.notify_chat || '';
 updateSettingsSummaries();
 const list = document.getElementById('adminHumoCredits');
 list.innerHTML = '';
@@ -3770,6 +3771,7 @@ humoPost('/api/admin/humo/settings', {
 enabled: document.getElementById('adminHumoEnabled').checked,
 max: Number(document.getElementById('adminHumoMax').value) || 0,
 card_last4: document.getElementById('adminHumoLast4').value,
+notify_chat: document.getElementById('adminHumoNotify').value.trim(),
 })
 .then(s => { renderHumo(s); st.textContent = (I18N[currentLang] || I18N.ru).admin_humo_saved; })
 .catch(code => { st.textContent = humoErr(code); });
