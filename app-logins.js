@@ -28,7 +28,7 @@ card.innerHTML =
 + '</div>'
 + '<div class="lg-form" hidden>'
 + '<input type="email" class="lg-input lg-email" autocomplete="email" inputmode="email">'
-+ '<input type="text" class="lg-input lg-code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" hidden>'
++ '<input type="text" class="lg-input lg-code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" hidden data-otp data-otp-submit=".lg-send">'
 + '<div class="pf-btn-row"><button type="button" class="pf-btn lg-send"></button><button type="button" class="pf-btn lg-cancel"></button></div>'
 + '</div>'
 + '<div class="lg-tg" hidden></div>'
@@ -190,6 +190,7 @@ return;
 const code = $('.lg-code').value.replace(/\D/g, '');
 if (code.length !== 6){ setStatus(dict.lg_err_bad_code); return; }
 $('.lg-send').disabled = true;
+dgOtpState($('.lg-code'), 'verifying');
 post('/api/account/email/verify', { email: email, code: code })
 .then(data => {
 state = data;
@@ -197,7 +198,7 @@ closeEmail();
 render();
 setStatus(dict.lg_email_ok, true);
 })
-.catch(c => setStatus(errText(c)))
+.catch(c => { dgOtpState($('.lg-code'), 'error'); setStatus(errText(c)); })
 .finally(() => { $('.lg-send').disabled = false; });
 }
 

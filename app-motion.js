@@ -278,6 +278,146 @@ if (box) box.classList.remove('on');
 clearTimeout(dgSuccessTimer);
 }
 
+// ---------- код из 6 цифр: клетки поверх поля ----------
+// Поле <input data-otp> остаётся на месте и с тем же ID: оно лежит прозрачным
+// поверх клеток и принимает ввод, вставку и автоподстановку кода с телефона.
+// Код страницы читает и очищает input.value как раньше — клетки следуют за ним.
+// data-otp-submit — селектор кнопки, которую нажать на последней цифре.
+// Состояния проверки — dgOtpState(input, 'verifying' | 'error' | 'ok' | '').
+function dgOtpEnhance(input){
+if (!input || input.dataset.otpReady) return;
+input.dataset.otpReady = '1';
+const n = Number(input.getAttribute('maxlength')) || 6;
+// maxlength обрезал бы вставку «482 917» до «482 91» — длину держит обработчик ввода
+input.dataset.otpLen = n;
+input.removeAttribute('maxlength');
+const box = document.createElement('div');
+box.className = 'dg-otp';
+const cells = document.createElement('div');
+cells.className = 'dg-otp-cells';
+cells.setAttribute('aria-hidden', 'true');
+const list = [];
+for (let i = 0; i < n; i++){
+const c = document.createElement('div');
+c.className = 'dg-otp-cell';
+c.style.setProperty('--i', i);
+c.style.setProperty('--to-c', ((n - 1) / 2 - i) * 54 + 'px');
+c.appendChild(document.createElement('span'));
+cells.appendChild(c);
+list.push(c);
+if (n === 6 && i === 2){
+const mid = document.createElement('div');
+mid.className = 'dg-otp-mid';
+cells.appendChild(mid);
+}
+}
+const done = document.createElement('div');
+done.className = 'dg-otp-done';
+done.setAttribute('aria-hidden', 'true');
+done.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span></span>';
+input.parentNode.insertBefore(box, input);
+box.appendChild(cells);
+box.appendChild(input);
+box.appendChild(done);
+input.classList.add('dg-otp-input');
+input.setAttribute('autocomplete', 'one-time-code');
+input.setAttribute('inputmode', 'numeric');
+box.hidden = input.hidden;
+
+const proto = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+let armed = true;   // поле пустое и ещё не раскрывалось — раскрыть, когда появится на экране
+let shown = '';
+function render(){
+const v = proto.get.call(input);
+const focused = document.activeElement === input;
+const busy = box.classList.contains('is-verifying') || box.classList.contains('is-ok');
+list.forEach((c, i) => {
+const d = v[i] || '';
+const s = c.firstChild;
+if (s.textContent !== d){
+s.textContent = d;
+if (d && i >= shown.length){
+// Вставили код целиком — цифры появляются одна за другой.
+s.style.animationDelay = (i - shown.length) * 45 + 'ms';
+dgReplay(s, 'dg-otp-pop');
+}
+}
+c.classList.toggle('filled', !!d);
+c.classList.toggle('active', focused && !busy && i === Math.min(v.length, n - 1));
+});
+shown = v;
+}
+// Код страницы пишет input.value напрямую (очистка при открытии окна) — клетки обновляются сами.
+Object.defineProperty(input, 'value', {
+configurable: true,
+get(){ return proto.get.call(this); },
+set(v){
+proto.set.call(this, v);
+if (!v){ armed = true; dgOtpState(input, ''); }
+render();
+}
+});
+function split(){
+if (!armed || dgMotionCalm()) { armed = false; return; }
+armed = false;
+box.classList.add('is-closed');
+void box.offsetWidth;
+box.classList.remove('is-closed');
+}
+if ('IntersectionObserver' in window){
+new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) split(); }).observe(box);
+}
+// Поле прячут атрибутом hidden (вход по почте) — прятать и клетки.
+new MutationObserver(() => { box.hidden = input.hidden; }).observe(input, { attributes: true, attributeFilter: ['hidden'] });
+
+input.dgOtpRender = render;
+// Вставка «4829 17» или «G-482917» — оставить только цифры.
+input.addEventListener('input', () => {
+const clean = proto.get.call(input).replace(/\D/g, '').slice(0, n);
+if (clean !== proto.get.call(input)) proto.set.call(input, clean);
+if (box.classList.contains('is-error')) dgOtpState(input, '');
+render();
+const sel = input.dataset.otpSubmit;
+if (sel && clean.length === n){
+let scope = input.parentNode, btn = null;
+while (scope && !(btn = scope.querySelector(sel))) scope = scope.parentNode;
+if (btn && !btn.disabled) setTimeout(() => { if (proto.get.call(input).length === n) btn.click(); }, 160);
+}
+});
+// Курсор всегда в конце: правка — Backspace с конца, как у клеток.
+const toEnd = () => { const l = proto.get.call(input).length; try { input.setSelectionRange(l, l); } catch(e) {} };
+input.addEventListener('focus', () => { toEnd(); render(); });
+input.addEventListener('click', toEnd);
+input.addEventListener('keyup', toEnd);
+input.addEventListener('blur', render);
+render();
+}
+
+let dgOtpErrTimer = null;
+function dgOtpState(input, state){
+const box = input && input.closest('.dg-otp');
+if (!box) return;
+box.classList.remove('is-verifying', 'is-error', 'is-ok');
+if (state === 'ok'){
+const d = (typeof I18N !== 'undefined' && (I18N[currentLang] || I18N.ru)) || {};
+box.querySelector('.dg-otp-done span').textContent = d.otp_verified || '';
+}
+if (state) box.classList.add('is-' + state);
+// Неверный код: тряска, потом клетки очищаются для новой попытки.
+if (state === 'error'){
+clearTimeout(dgOtpErrTimer);
+dgOtpErrTimer = setTimeout(() => {
+if (!box.classList.contains('is-error')) return;
+box.classList.remove('is-error');
+input.value = '';
+input.focus();
+}, dgMotionCalm() ? 900 : 700);
+}
+if (input.dgOtpRender) input.dgOtpRender();
+}
+
+document.querySelectorAll('input[data-otp]').forEach(dgOtpEnhance);
+
 // ---------- выключатель «Меньше анимаций» в Настройках ----------
 (function dgCalmToggle(){
 const box = document.getElementById('calmToggle');

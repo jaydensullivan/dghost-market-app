@@ -17,7 +17,7 @@
 <script src="app-web.js?v=11"></script>
 <script>try{var t=localStorage.getItem('dg_theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('dg_calm')==='1')document.documentElement.classList.add('dg-calm');}catch(e){}</script>
 <link rel="stylesheet" href="app-tokens.css?v=4">
-<link rel="stylesheet" href="app.css?v=247">
+<link rel="stylesheet" href="app.css?v=248">
 <link rel="stylesheet" href="app-desktop.css?v=5" media="(min-width: 1280px)">
 </head>
 <body data-tab="shop">
@@ -547,8 +547,8 @@
 </button>
 </div>
 <div class="edit-field u-mt10">
-<label data-i18n="totp_label_code">Код из приложения</label>
-<input id="totp2faConfirmCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+<label id="totp2faConfirmLbl" data-i18n="totp_label_code">Код из приложения</label>
+<input id="totp2faConfirmCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" data-otp data-otp-submit="#totp2faConfirmBtn" aria-labelledby="totp2faConfirmLbl">
 </div>
 <button type="button" id="totp2faConfirmBtn" class="welcome-btn primary" style="width:100%; margin-top:8px;" data-i18n="totp_btn_confirm">Подтвердить</button>
 <div class="edit-status u-mt6" id="totp2faSetupStatus"></div>
@@ -1886,7 +1886,7 @@
 <div class="edit-sheet">
 <h2 id="totp2faPromptTitle" style="margin:0 0 10px;">🔐 Введи код</h2>
 <div class="edit-field">
-<input id="totp2faPromptCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+<input id="totp2faPromptCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" data-otp data-otp-submit="#totp2faPromptOkBtn" aria-labelledby="totp2faPromptTitle">
 </div>
 <button type="button" id="totp2faPromptOkBtn" class="welcome-btn primary" style="width:100%; margin-top:8px;" data-i18n="totp_btn_confirm">Подтвердить</button>
 <div class="edit-status u-mt6" id="totp2faPromptStatus"></div>
@@ -2264,8 +2264,8 @@
 <input id="wDetails" type="text" placeholder="8600 1234 5678 9012, Иванов И.И.">
 </div>
 <div class="edit-field" id="withdrawTotpField" style="display:none;">
-<label data-i18n="withdraw_totp_label">Код 2FA</label>
-<input id="wTotpCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+<label id="wTotpLbl" data-i18n="withdraw_totp_label">Код 2FA</label>
+<input id="wTotpCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" data-otp aria-labelledby="wTotpLbl">
 </div>
 <div class="edit-actions edit-actions-fit">
 <button type="button" id="withdrawCancel" data-i18n="btn_cancel">Отмена</button>
@@ -3339,26 +3339,26 @@
 </div>
 </div>
 <script src="app-core.js?v=21"></script>
-<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=159', en: 'app-i18n-en.js?v=155' };</script>
-<script src="app-i18n.js?v=280"></script>
+<script>window.DG_I18N_SRC = { uz: 'app-i18n-uz.js?v=160', en: 'app-i18n-en.js?v=156' };</script>
+<script src="app-i18n.js?v=281"></script>
 <script src="app-navigation.js?v=41"></script>
 <script src="app-shop.js?v=64"></script>
 <script src="app-legal.js?v=3"></script>
 <script src="app-deals.js?v=33"></script>
 <script src="app-catalog.js?v=48"></script>
 <script src="app-cart.js?v=14"></script>
-<script src="app-filters.js?v=81"></script>
+<script src="app-filters.js?v=82"></script>
 <script src="app-music.js?v=2"></script>
 <script src="app-steam.js?v=18"></script>
-<script src="app-logins.js?v=4"></script>
+<script src="app-logins.js?v=5"></script>
 <script src="app-topup.js?v=14"></script>
 <script src="app-gametopup.js?v=27"></script>
 <script src="app-history.js?v=13"></script>
 <script src="app-referral.js?v=17"></script>
 <script src="app-pfmenu.js?v=5"></script>
-<script src="app-motion.js?v=5"></script>
+<script src="app-motion.js?v=6"></script>
 <script src="app-gifts.js?v=19"></script>
-<script src="app-withdraw.js?v=48"></script>
+<script src="app-withdraw.js?v=49"></script>
 <script src="app-instant.js?v=1"></script>
 <!-- Админка (~80 КБ) нужна только админам и аукционистам — грузится по требованию (ensureAdminScript). -->
 <script>window.DG_ADMIN_SRC = 'app-admin.js?v=78';</script>
