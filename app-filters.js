@@ -717,6 +717,8 @@ const status = document.getElementById('totp2faSetupStatus');
 if (!code){ status.textContent = dict.totp_enter_code; return; }
 btn.disabled = true;
 status.textContent = dict.totp_checking;
+const codeInput = document.getElementById('totp2faConfirmCode');
+dgOtpState(codeInput, 'verifying');
 fetch(API_BASE + '/api/2fa/confirm', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
@@ -731,9 +733,12 @@ return r.json();
 })
 .then(() => {
 status.textContent = '';
-loadTotpStatus();
+// Клетки сходятся в «Подтверждено» — показать это, потом обновить карточку.
+dgOtpState(codeInput, 'ok');
+setTimeout(loadTotpStatus, dgMotionCalm() ? 300 : 900);
 })
 .catch(err => {
+dgOtpState(codeInput, 'error');
 status.textContent = friendlyErrorMessage(err);
 })
 .finally(() => { btn.disabled = false; });

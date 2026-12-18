@@ -8469,3 +8469,65 @@ body.stu-open{ overflow:hidden; }
 .gf-raffle-ban .gf-raffle-emoji{ position:absolute; z-index:-2; right:12%; top:50%; transform:translateY(-50%); font-size:72px; }
 .gf-raffle-ban .gf-hero-p{ display:inline-flex; padding:7px 14px; border-radius:999px; background:var(--cta-gradient); font-size:13px; }
 .rf-pv-img.is-nft{ border-radius:16px; aspect-ratio:1/1; object-fit:cover; }
+
+/* ===== Витрина 28: код из 6 цифр — клетки (эскиз otp-sketch) =====
+   Компонент — dgOtpEnhance в app-motion.js: поле <input data-otp> лежит
+   прозрачным поверх клеток и принимает ввод. Только токены --dg-*. */
+.dg-otp{ position:relative; margin:4px 0 2px; }
+.dg-otp[hidden]{ display:none; }
+.dg-otp-cells{ display:flex; align-items:center; gap:8px; width:100%; max-width:340px; margin:0 auto; }
+.dg-otp-mid{ flex:0 0 10px; height:2px; border-radius:2px; background:var(--dg-border-strong); transition:opacity .2s, flex-basis .3s, margin .3s; }
+.dg-otp-cell{ flex:1 1 0; min-width:0; max-width:50px; height:54px; border-radius:var(--dg-r-md); background:var(--dg-surface-2);
+  border:1px solid var(--dg-border-strong); display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden;
+  font:var(--dg-fw-bold) 24px/1 var(--dg-font); font-variant-numeric:tabular-nums; color:var(--dg-text);
+  transition:border-color .18s, box-shadow .18s, background-color .18s, transform .3s cubic-bezier(.2,.8,.2,1), opacity .2s, border-radius .3s; }
+.dg-otp-cell.filled{ border-color:color-mix(in srgb, var(--dg-ink) 45%, var(--dg-border-strong)); }
+.dg-otp-cell.active{ border-color:var(--dg-primary); box-shadow:0 0 0 3px rgb(var(--dg-primary-rgb) / .22), 0 0 18px -4px rgb(var(--dg-primary-bright-rgb) / .55); }
+.dg-otp-cell.active:not(.filled)::after{ content:""; width:2px; height:24px; border-radius:1px; background:var(--dg-ink); animation:dg-otp-caret 1s steps(1) infinite; }
+.dg-otp-cell span.dg-otp-pop{ display:inline-block; animation:dg-otp-pop .22s cubic-bezier(.2,.9,.3,1.4) both; }
+@keyframes dg-otp-pop{ from{ transform:translateY(8px) scale(.6); opacity:0; } to{ transform:none; opacity:1; } }
+@keyframes dg-otp-caret{ 50%{ opacity:0; } }
+
+/* поле поверх клеток: принимает ввод, само не видно. !important — правила полей
+   форм (.edit-field input:not(...), .lg-input) сильнее по специфичности; 16px — без зума iOS. */
+.dg-otp > input.dg-otp-input{ position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; min-height:0 !important;
+  margin:0 !important; padding:0 !important; border:0 !important; opacity:0 !important; font-size:16px !important;
+  color:transparent !important; caret-color:transparent !important; background:transparent !important; box-shadow:none !important; z-index:1; }
+
+/* раскрытие: клетки выходят из центра */
+.dg-otp.is-closed .dg-otp-cell{ transform:translateX(var(--to-c, 0)) scale(.7); opacity:0; transition:none; }
+.dg-otp.is-closed .dg-otp-mid{ opacity:0; transition:none; }
+.dg-otp:not(.is-closed) .dg-otp-cell{ transition-delay:calc(var(--i) * 28ms); }
+.dg-otp:not(.is-closed) .dg-otp-cell.filled, .dg-otp:not(.is-closed) .dg-otp-cell.active{ transition-delay:0s; }
+
+/* проверка: блик бежит по клеткам */
+.dg-otp.is-verifying .dg-otp-cell{ color:var(--dg-text-2); }
+.dg-otp.is-verifying .dg-otp-cell::before{ content:""; position:absolute; inset:-1px;
+  background:linear-gradient(100deg, transparent 30%, rgb(var(--dg-primary-rgb) / .35) 50%, transparent 70%);
+  transform:translateX(-120%); animation:dg-otp-sweep 1.1s ease-in-out infinite; animation-delay:calc(var(--i) * 70ms); }
+@keyframes dg-otp-sweep{ to{ transform:translateX(120%); } }
+
+/* неверный код: тряска и красный */
+.dg-otp.is-error .dg-otp-cell{ border-color:var(--dg-danger-line); background:var(--dg-danger-bg); color:var(--dg-danger); }
+.dg-otp.is-error .dg-otp-cells{ animation:dg-otp-shake .36s cubic-bezier(.36,.07,.19,.97); }
+@keyframes dg-otp-shake{ 15%,85%{ transform:translateX(-2px); } 30%,70%{ transform:translateX(5px); } 45%,55%{ transform:translateX(-7px); } }
+
+/* верно: клетки сходятся в одну плашку «Подтверждено» */
+.dg-otp.is-ok .dg-otp-cells{ gap:0; }
+.dg-otp.is-ok .dg-otp-mid{ flex-basis:0; opacity:0; }
+.dg-otp.is-ok .dg-otp-cell{ max-width:none; border-color:var(--dg-success-line); background:var(--dg-success-bg); color:transparent; border-radius:0; border-left-width:0; border-right-width:0; }
+.dg-otp.is-ok .dg-otp-cell:first-child{ border-radius:var(--dg-r-md) 0 0 var(--dg-r-md); border-left-width:1px; }
+.dg-otp.is-ok .dg-otp-cell:last-child{ border-radius:0 var(--dg-r-md) var(--dg-r-md) 0; border-right-width:1px; }
+.dg-otp-done{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:8px; color:var(--dg-success);
+  font:var(--dg-fw-bold) 16px/1 var(--dg-font); opacity:0; transform:scale(.9); pointer-events:none; z-index:2;
+  transition:opacity .2s .18s, transform .3s .18s cubic-bezier(.2,.9,.3,1.3); }
+.dg-otp-done svg{ stroke:currentColor; fill:none; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:24; stroke-dashoffset:24; transition:stroke-dashoffset .35s .3s; }
+.dg-otp.is-ok .dg-otp-done{ opacity:1; transform:none; }
+.dg-otp.is-ok .dg-otp-done svg{ stroke-dashoffset:0; }
+.dg-otp.is-ok > input.dg-otp-input{ pointer-events:none; }
+
+/* «Меньше анимаций» и системная настройка — только смена цветов */
+html.dg-calm .dg-otp *, html.dg-calm .dg-otp *::before, html.dg-calm .dg-otp *::after{ animation:none !important; transition:none !important; }
+@media (prefers-reduced-motion: reduce){
+  .dg-otp *, .dg-otp *::before, .dg-otp *::after{ animation:none !important; transition:none !important; }
+}

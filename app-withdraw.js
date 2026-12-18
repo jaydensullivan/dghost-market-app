@@ -143,6 +143,7 @@ if (!r.ok){
 const data = await r.json().catch(() => ({}));
 if (data.error === 'seller_kyc_required' && data.reason === 'withdraw_threshold') throw new Error(withdrawKycNeeded(data));
 if (data.error === 'steam_login_required' || data.error === 'phone_required') openSellerVerify();
+if (data.error === 'totp_required') dgOtpState(document.getElementById('wTotpCode'), 'error');
 throw new Error(withdrawTrustLimitMessage(data) || langMessage(WITHDRAW_ERROR_MESSAGES_RU, WITHDRAW_ERROR_MESSAGES_UZ, WITHDRAW_ERROR_MESSAGES_EN, data.error) || errorMessage(data.error));
 }
 return r.json();
