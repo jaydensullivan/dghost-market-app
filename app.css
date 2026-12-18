@@ -8531,3 +8531,20 @@ html.dg-calm .dg-otp *, html.dg-calm .dg-otp *::before, html.dg-calm .dg-otp *::
 @media (prefers-reduced-motion: reduce){
   .dg-otp *, .dg-otp *::before, .dg-otp *::after{ animation:none !important; transition:none !important; }
 }
+
+/* ===== Витрина 29: «Вставить код» из буфера (эскиз paste-sketch) =====
+   Кнопка под клетками — dgOtpPasteButton в app-motion.js; есть только там,
+   где браузер или Telegram умеют читать буфер. Только токены --dg-*. */
+button.dg-otp-paste{ display:flex; align-items:center; justify-content:center; gap:7px; width:auto; max-width:100%; min-height:36px; height:auto;
+  margin:12px auto 2px; padding:7px 15px; border-radius:999px; border:1px solid var(--dg-border-strong); background:var(--dg-surface);
+  font:var(--dg-fw-bold) 13.5px/1.25 var(--dg-font); color:var(--dg-ink); box-shadow:none; text-align:center; cursor:pointer;
+  transition:background-color .15s, transform .12s, color .15s; -webkit-tap-highlight-color:transparent; }
+button.dg-otp-paste[hidden]{ display:none; }
+button.dg-otp-paste svg{ flex:none; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+button.dg-otp-paste:active{ background:var(--dg-primary-tint); transform:scale(.96); }
+button.dg-otp-paste:focus-visible{ outline:none; box-shadow:var(--dg-focus); }
+button.dg-otp-paste.is-warn{ color:var(--dg-text-2); border-style:dashed; }
+button.dg-otp-paste:disabled{ opacity:.7; }
+.dg-otp.is-verifying + .dg-otp-paste, .dg-otp.is-ok + .dg-otp-paste{ visibility:hidden; }
+html.dg-calm button.dg-otp-paste{ transition:none; }
+@media (prefers-reduced-motion: reduce){ button.dg-otp-paste{ transition:none; } }

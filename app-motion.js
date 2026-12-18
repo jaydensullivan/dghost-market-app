@@ -358,8 +358,10 @@ render();
 }
 });
 function split(){
-if (!armed || dgMotionCalm()) { armed = false; return; }
+if (!armed) return;
 armed = false;
+dgOtpAutoPaste(input, n);
+if (dgMotionCalm()) return;
 box.classList.add('is-closed');
 void box.offsetWidth;
 box.classList.remove('is-closed');
@@ -367,8 +369,11 @@ box.classList.remove('is-closed');
 if ('IntersectionObserver' in window){
 new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) split(); }).observe(box);
 }
+// «Вставить код» из буфера — только где браузер умеет читать буфер.
+const paste = dgOtpPasteButton(input, n);
+if (paste){ paste.hidden = input.hidden; box.after(paste); }
 // Поле прячут атрибутом hidden (вход по почте) — прятать и клетки.
-new MutationObserver(() => { box.hidden = input.hidden; }).observe(input, { attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(() => { box.hidden = input.hidden; if (paste) paste.hidden = input.hidden; }).observe(input, { attributes: true, attributeFilter: ['hidden'] });
 
 input.dgOtpRender = render;
 // Вставка «4829 17» или «G-482917» — оставить только цифры.
@@ -391,6 +396,85 @@ input.addEventListener('click', toEnd);
 input.addEventListener('keyup', toEnd);
 input.addEventListener('blur', render);
 render();
+}
+
+// Код в тексте буфера: «482 917», «G-482917», «Ваш код: 482917» — группа цифр,
+// разделённых пробелом или дефисом, ровно из n цифр. Длиннее (карта, сумма) — не код.
+function dgOtpFind(text, n){
+const runs = String(text || '').match(/[0-9](?:[ \u00a0-]?[0-9])*/g) || [];
+for (const r of runs){
+const d = r.replace(/[^0-9]/g, '');
+if (d.length === n) return d;
+}
+return '';
+}
+function dgOtpDict(){
+return (typeof I18N !== 'undefined' && (I18N[currentLang] || I18N.ru)) || {};
+}
+// Буфер: сначала браузер (iOS покажет свой пузырь «Вставить»), потом Telegram.
+function dgOtpReadClipboard(){
+const viaTg = () => new Promise((resolve, reject) => {
+const t = window.Telegram && window.Telegram.WebApp;
+if (!t || !t.readTextFromClipboard || !t.isVersionAtLeast || !t.isVersionAtLeast('6.4')) return reject(new Error('no_clipboard'));
+try { t.readTextFromClipboard(txt => (txt == null ? reject(new Error('no_clipboard')) : resolve(txt))); }
+catch(e) { reject(e); }
+});
+if (navigator.clipboard && navigator.clipboard.readText) return navigator.clipboard.readText().catch(viaTg);
+return viaTg();
+}
+function dgOtpCanRead(){
+const t = window.Telegram && window.Telegram.WebApp;
+return !!((navigator.clipboard && navigator.clipboard.readText) || (t && t.readTextFromClipboard && t.isVersionAtLeast && t.isVersionAtLeast('6.4')));
+}
+// Положить код в поле так же, как вставка: клетки по очереди, автоподтверждение.
+function dgOtpFill(input, code, submit){
+input.value = code;
+if (submit) input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function dgOtpPasteButton(input, n){
+if (!dgOtpCanRead()) return null;
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = 'dg-otp-paste';
+btn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="8" y="3.5" width="8" height="4" rx="1.2"/><path d="M8 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H16"/><path d="M9 13.5l2 2 4-4"/></svg><span data-i18n="otp_paste"></span>';
+const label = btn.querySelector('span');
+label.textContent = dgOtpDict().otp_paste || '';
+let timer = null;
+const say = (key) => {
+btn.classList.add('is-warn');
+label.textContent = dgOtpDict()[key] || '';
+clearTimeout(timer);
+timer = setTimeout(() => { btn.classList.remove('is-warn'); label.textContent = dgOtpDict().otp_paste || ''; }, key === 'otp_paste_denied' ? 3500 : 2000);
+if (typeof haptic === 'function') haptic('warning');
+};
+btn.addEventListener('click', () => {
+if (btn.disabled) return;
+btn.disabled = true;
+dgOtpReadClipboard().then(text => {
+const code = dgOtpFind(text, n);
+if (!code) return say('otp_paste_none');
+btn.classList.remove('is-warn');
+label.textContent = dgOtpDict().otp_paste || '';
+dgOtpFill(input, code, true);
+}).catch(() => say('otp_paste_denied')).finally(() => { btn.disabled = false; });
+});
+return btn;
+}
+// Буфер уже разрешён (Chrome/Android) и в нём ровно код — подставить при открытии,
+// без отправки: человек видит код и жмёт «Подтвердить» или «Отменить» в плашке.
+// Разрешение сами не спрашиваем.
+function dgOtpAutoPaste(input, n){
+if (!navigator.permissions || !navigator.clipboard || !navigator.clipboard.readText) return;
+navigator.permissions.query({ name: 'clipboard-read' }).then(p => {
+if (p.state !== 'granted') return null;
+return navigator.clipboard.readText().then(text => {
+const raw = String(text || '').trim();
+if (!new RegExp('^[0-9]{' + n + '}$').test(raw) || input.value) return;
+dgOtpFill(input, raw, false);
+const d = dgOtpDict();
+if (typeof showToast === 'function') showToast(d.otp_pasted || '', { key: 'otp-paste', duration: 4000, actionLabel: d.otp_paste_undo || '', onAction(){ input.value = ''; input.focus(); } });
+});
+}).catch(() => {});
 }
 
 let dgOtpErrTimer = null;
