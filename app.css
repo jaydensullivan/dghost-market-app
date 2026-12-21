@@ -8563,7 +8563,7 @@ body.theme-light .dg-bio{ background:rgb(28 22 38 / .4); }
 @keyframes dg-bio-rise{ from{ opacity:0; transform:translateY(24px) scale(.94); } }
 .dg-bio-card{ position:relative; width:min(100%, 320px); margin-top:56px; padding:28px 20px 20px; border-radius:20px;
   background:var(--dg-elevated); border:1px solid var(--dg-border); box-shadow:var(--dg-shadow-2);
-  display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; min-height:318px; }
+  display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; min-height:318px; }
 .dg-bio-card.dg-bio-shake{ animation:dg-bio-shake .45s cubic-bezier(.36,.07,.19,.97); }
 @keyframes dg-bio-shake{ 15%,85%{ transform:translateX(-3px); } 30%,70%{ transform:translateX(7px); } 45%,55%{ transform:translateX(-9px); } }
 /* Shady над краем: нижняя часть позы спрятана за карточкой */
