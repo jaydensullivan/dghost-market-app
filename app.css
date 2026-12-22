@@ -6393,12 +6393,7 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-ov-kpi b{ display:block; font-size:19px; margin:2px 0 1px; color:var(--text); white-space:nowrap; }
 .adm-ov-kpi em{ font-style:normal; font-size:10.5px; font-weight:800; color:var(--dg-success); }
 .adm-ov-kpi em.down{ color:var(--dg-danger); }
-.adm-ov-kpi svg{ display:block; width:100%; height:22px; margin-top:4px; }
-.adm-ov-chart{ position:relative; margin-top:10px; padding:10px 11px 6px; border-radius:15px; background:var(--surface); border:1px solid var(--red-dim); cursor:crosshair; }
-.adm-ov-legend{ display:flex; gap:12px; font-size:10.5px; color:var(--muted); margin-bottom:4px; }
-.adm-ov-legend i{ display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; vertical-align:middle; }
 .adm-ov-svg{ display:block; width:100%; height:96px; }
-.adm-ov-tip{ position:absolute; left:50%; top:8px; transform:translateX(-50%); font-size:11px; white-space:nowrap; padding:4px 8px; border-radius:8px; background:var(--surface); border:1px solid rgb(var(--dg-primary-rgb) / .6); color:var(--text); }
 .adm-ov-provs{ display:flex; gap:8px; margin-top:10px; }
 .adm-ov-prov{ flex:1; min-width:0; padding:8px 10px; border-radius:13px; background:var(--surface); border:1px solid var(--red-dim); }
 .adm-ov-prov small{ display:block; font-size:10.5px; color:var(--muted); }
@@ -6463,6 +6458,39 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-pnl-cols .inc .adm-pnl-line b, .adm-pnl-cols .inc .adm-pnl-sum{ color:var(--dg-success); }
 .adm-pnl-sum{ margin-top:auto; padding-top:6px; border-top:1px solid var(--red-dim); text-align:right; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
 .adm-pnl-none{ color:var(--muted); font-size:12px; padding:4px 0; }
+.adm-pnl-note{ margin-top:8px; padding:7px 10px; border-radius:10px; font-size:11.5px; line-height:1.4; color:var(--muted); background:rgb(var(--dg-primary-rgb) / .07); }
+/* направления — аккордеон, как разделы профиля (.pf-acc): открыт один */
+.adm-pnl-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+#adminPnlBody .adm-pnl-acc > .pf-acc-hd{ display:flex; flex-direction:row; align-items:center; min-height:54px; gap:10px; }
+#adminPnlBody .adm-pnl-acc .pf-acc-t{ flex:1 1 auto; min-width:0; margin:0; line-height:1.25; align-self:center; }
+.adm-pnl-cols.one{ grid-template-columns:1fr; }
+.adm-pnl-ico{ flex:0 0 34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:17px; background:rgb(var(--dg-primary-rgb) / .14); }
+.adm-pnl-acc .adm-pnl-net{ font-size:14px; }
+.adm-pnl-body{ padding:0 12px 12px; }
+.adm-pnl-body .adm-pnl-gmv{ margin-top:0; }
+.adm-pnl-grp > summary{ list-style:none; display:flex; flex-direction:column; gap:1px; cursor:pointer; }
+.adm-pnl-grp > summary::-webkit-details-marker{ display:none; }
+.adm-pnl-grp > summary span::after{ content:" ▸"; color:var(--muted); font-size:10px; }
+.adm-pnl-grp[open] > summary span::after{ content:" ▾"; }
+.adm-pnl-items{ margin:5px 0 2px; padding-left:8px; border-left:2px solid rgb(var(--dg-primary-rgb) / .35); }
+.adm-pnl-items > div{ display:flex; flex-direction:column; padding:3px 0; font-size:11px; color:var(--text); }
+.adm-pnl-items b{ font-size:12px !important; }
+.adm-pnl-range{ display:flex; gap:8px; margin-top:8px; }
+.adm-pnl-range[hidden]{ display:none; }
+.adm-pnl-range label{ flex:1; min-width:0; padding:6px 10px; border-radius:12px; background:var(--surface); border:1px solid rgb(var(--dg-primary-rgb) / .6); }
+.adm-pnl-range small{ display:block; font-size:10.5px; color:var(--muted); }
+.adm-pnl-range input{ width:100%; border:0; background:none; color:var(--text); font:inherit; font-size:14px; font-weight:700; padding:0; color-scheme:dark; }
+/* «Обзор»: люди и сегодня */
+.adm-ov-ppl > div{ padding-bottom:10px; }
+.adm-ov-ppl > div i{ display:block; font-style:normal; font-size:10.5px; line-height:1.35; color:var(--muted); }
+.adm-ov-ppl > div.warn{ border-color:#a07a14; } .adm-ov-ppl > div.warn b{ color:var(--dg-warning); }
+.adm-ov-dot{ display:inline-block; width:7px; height:7px; margin-right:5px; border-radius:50%; background:var(--dg-success); box-shadow:0 0 0 3px rgb(34 197 94 / .2); vertical-align:1px; }
+/* «N онлайн» под логотипом в шапке */
+.brand-txt{ display:flex; flex-direction:column; justify-content:center; line-height:1.15; min-width:0; }
+.brand-online{ font-family:'Inter', sans-serif; font-size:11px; font-weight:700; letter-spacing:0; color:var(--dg-success); white-space:nowrap; }
+.brand-online[hidden]{ display:none; }
+.brand-online::before{ content:""; display:inline-block; width:6px; height:6px; margin-right:5px; border-radius:50%; background:currentColor; box-shadow:0 0 0 2px rgb(34 197 94 / .22); vertical-align:1px; }
+html.sp-home-open .brand-online{ display:none; }
 
 /* ---- Админка: новый розыгрыш в 4 шага (app-admin.js: showRfStep) ---- */
 .rf-top{ display:flex; align-items:center; justify-content:space-between; margin:4px 0 10px; }
