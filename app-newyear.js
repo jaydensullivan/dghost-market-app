@@ -76,7 +76,8 @@ var CSS = ''
 + '.dg-splash.ny{container-type:size;background:#09070F}'
 + '.ny .dg-splash-wave{display:none}'
 + '.ny-l{position:absolute;pointer-events:none;opacity:0;will-change:transform,opacity}'
-+ '.ny .dg-splash-swirl,.ny .dg-splash-logo{top:36%;z-index:5}'
++ '.ny .dg-splash-swirl{display:none}'
++ '.ny .dg-splash-logo{top:36%;z-index:5}'
 + '.ny .dg-splash-logo{width:62cqw;height:auto;margin:0 0 0 -31cqw;transform:translateY(-50%) scale(.4)}'
 + '.ny .dg-splash-logo img{height:auto}'
 + '.ny .dg-splash-shady{display:none}'
@@ -133,16 +134,14 @@ var CSS = ''
 + '.ny-sp{width:8cqw;z-index:9}'
 + '.ny-snow{position:absolute;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}'
 // очередь: логотип → Shady → подарки → текст
-+ '.ny-on .dg-splash-swirl{animation:dgsSwirl 1s 1.6s cubic-bezier(.5,0,.2,1) forwards}'
-+ '.ny-on .dg-splash-swirl circle{animation:dgsArc 1s 1.6s ease-in-out forwards}'
-+ '.ny-on .dg-splash-logo{animation:nyLogo .55s 2.3s cubic-bezier(.2,.9,.3,1.25) forwards}'
++ '.ny-on .dg-splash-logo{animation:nyLogo .6s 1.95s cubic-bezier(.2,.9,.3,1.25) forwards}'
 + '@keyframes nyLogo{to{opacity:1;transform:translateY(-50%)}}'
-+ '.ny-on .ny-lg{animation:nyShow .8s 2.5s forwards,nyPulse 2.6s 3.3s ease-in-out infinite alternate}'
++ '.ny-on .ny-lg{animation:nyShow .8s 2.1s forwards,nyPulse 2.6s 2.9s ease-in-out infinite alternate}'
 + '.ny-on .ny-gl{animation:nyDrop .8s 1.5s cubic-bezier(.2,.9,.3,1.2) forwards,nySwL 5s 2.3s ease-in-out infinite alternate}'
 + '.ny-on .ny-gr{animation:nyDrop .8s 1.62s cubic-bezier(.2,.9,.3,1.2) forwards,nySwR 5.6s 2.4s ease-in-out infinite alternate}'
 + '.ny-on .ny-sl{animation:nyDrop .7s 1.8s cubic-bezier(.2,.9,.3,1.1) forwards,nySwL 6s 2.5s ease-in-out infinite alternate}'
 + '.ny-on .ny-sr{animation:nyDrop .7s 1.9s cubic-bezier(.2,.9,.3,1.1) forwards,nySwR 6.4s 2.6s ease-in-out infinite alternate}'
-+ '.ny-on .ny-rib{animation:nyRib 1s 2.45s cubic-bezier(.4,0,.2,1) forwards,nyPulse 2.4s 3.5s ease-in-out infinite alternate}'
++ '.ny-on .ny-rib{animation:nyRib 1s 2.15s cubic-bezier(.4,0,.2,1) forwards,nyPulse 2.4s 3.2s ease-in-out infinite alternate}'
 + '.ny-on .ny-glow{animation:nyShow .6s 2.75s forwards,nyPulse 2s 3.4s ease-in-out infinite alternate}'
 + '.ny-on .ny-shady.ok{animation:nyPop .6s 2.8s cubic-bezier(.2,.9,.3,1.35) forwards,nyFloat 2.8s 3.4s ease-in-out infinite alternate}'
 + '.ny-on .ny-gp{animation:nyGp .55s 3.15s cubic-bezier(.2,.9,.3,1.4) forwards,nyBobP 2.6s 3.7s ease-in-out infinite alternate}'
@@ -268,9 +267,8 @@ function build(imgs){
     + gather([src('flake-s1'), src('flake-s2')])
     + '<div class="ny-l ny-big in">' + flakeSvg() + '<img src="' + src('flake') + '" alt=""></div>'
     + bursts('in', [src('flake-s1'), src('flake-s2')]);
-  // спираль и логотип из обычной заставки — внутрь сцены, поверх фона
-  var swirl = el.querySelector('.dg-splash-swirl'), logo = el.querySelector('.dg-splash-logo');
-  if (swirl) scene.insertBefore(swirl, scene.querySelector('.ny-rib').nextSibling);
+  // логотип из обычной заставки — внутрь сцены, поверх фона (спирали нет: её роль у снежинки)
+  var logo = el.querySelector('.dg-splash-logo');
   if (logo) scene.insertBefore(logo, scene.querySelector('.ny-glow'));
   scene.querySelector('.ny-txt').textContent = TXT[lang()];
   el.appendChild(scene);

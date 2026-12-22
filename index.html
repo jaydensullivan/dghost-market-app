@@ -84,7 +84,7 @@ ready: function(){ if (ny.cancelled) return; clearTimeout(ny.guard); clearTimeou
 fallback: function(){ if (ny.cancelled) return; ny.cancelled = true; clearTimeout(ny.guard); window.dgSplashNY = ny = null; el.classList.add('go'); t0 = Date.now(); tryHide(); } };
 ny.guard = setTimeout(ny.fallback, 1800);
 var sc = document.createElement('script');
-sc.src = 'app-newyear.js?v=1'; sc.async = true; sc.onerror = function(){ if (ny) ny.fallback(); };
+sc.src = 'app-newyear.js?v=2'; sc.async = true; sc.onerror = function(){ if (ny) ny.fallback(); };
 document.head.appendChild(sc);
 } else el.classList.add(calm ? 'calm' : 'go');
 var slow = setTimeout(function(){
