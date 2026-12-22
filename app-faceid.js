@@ -8,8 +8,9 @@
 // (/api/2fa/biometric/login). Нет биометрии, Telegram на компьютере,
 // ошибка — как раньше, код из приложения.
 //
-// Карточка: Shady над краем, рамка скана → кольцо проверки → галочка,
-// переход волной в админку. «Меньше анимаций» — без движения.
+// Вход: сразу системное окно Face ID / отпечатка, своей карточки за ним нет.
+// Карточка с Shady — только после: галочка и волна в админку или «Ещё раз» /
+// «Ввести код»; и при включении. «Меньше анимаций» — без движения.
 // ============================================================
 
 const dgBio = { ready: null, el: null, wave: null };
@@ -102,9 +103,7 @@ el.innerHTML = '<div class="dg-bio-card">'
 + '<div class="dg-bio-shady" aria-hidden="true"><img alt="" width="96" height="96" decoding="async"></div>'
 + '<div class="dg-bio-vis" aria-hidden="true">'
 + '<svg class="dg-bio-frame" viewBox="0 0 120 120"><path d="M10 36V22a12 12 0 0112-12h14M84 10h14a12 12 0 0112 12v14M110 84v14a12 12 0 01-12 12H84M36 110H22a12 12 0 01-12-12V84"/></svg>'
-+ '<div class="dg-bio-fill"><i></i></div>'
 + '<svg class="dg-bio-glyph" viewBox="0 0 120 120"></svg>'
-+ '<i class="dg-bio-scan"></i>'
 + '<svg class="dg-bio-ring" viewBox="0 0 120 120"><circle class="dg-bio-ring-bg" cx="60" cy="60" r="50"/><circle class="dg-bio-ring-arc" cx="60" cy="60" r="50"/><path class="dg-bio-chk" d="M40 61l13 13 27-28"/></svg>'
 + '</div>'
 + '<h3 class="dg-bio-title" id="dgBioTitle"></h3>'
@@ -116,7 +115,7 @@ dgBio.el = el;
 return el;
 }
 
-const DG_BIO_SHADY = { wait: 'peek', offer: 'shh', check: 'shh', ok: 'cool', fail: 'facepalm' };
+const DG_BIO_SHADY = { offer: 'shh', check: 'shh', ok: 'cool', fail: 'facepalm' };
 
 function dgBioPhase(phase, opts){
 const el = dgBioCard();
@@ -199,36 +198,40 @@ body: JSON.stringify({ init_data: tg.initData, code: code })
 });
 }
 
-// Карточка Face ID. Результат: пропуск, 'code' (войти кодом) или null (закрыли).
+// Вход по Face ID. Результат: пропуск, 'code' (войти кодом) или null (закрыли).
+// Свою карточку на время проверки не показываем: iOS / Android рисуют своё окно
+// Face ID / отпечатка, второй скан за ним — дубль. Карточка появляется только
+// после: на полсекунды с галочкой при успехе или с «Ещё раз» / «Ввести код».
 function dgBioLogin(bm){
 const dict = dgBioDict();
 const kind = dgBioKind(bm);
-const title = kind === 'finger' ? dict.bio_title_finger : dict.bio_title_face;
 return new Promise(resolve => {
 let done = false;
 const finish = v => { if (done) return; done = true; resolve(v); };
 const toCode = () => dgBioClose().then(() => finish('code'));
 const cancel = () => dgBioClose().then(() => finish(null));
-const fail = hint => dgBioPhase('fail', {
+const show = (phase, o) => {
+const open = dgBio.el && !dgBio.el.hidden;
+dgBioPhase(phase, Object.assign({ kind: kind }, o));
+if (!open){ dgBioOpen(); dgBio.el.onclick = e => { if (e.target === dgBio.el) cancel(); }; }
+};
+const fail = hint => show('fail', {
 title: dict.bio_fail, hint: hint || dict.bio_fail_hint,
-main: dict.bio_retry, onMain: attempt, alt: dict.bio_use_code, onAlt: toCode
+main: dict.bio_retry, onMain: retry, alt: dict.bio_use_code, onAlt: toCode
 });
+function retry(){ dgBioClose().then(attempt); }
 async function attempt(){
-dgBioPhase('wait', { kind: kind, title: title, hint: dict.bio_wait, alt: dict.bio_use_code, onAlt: toCode });
+if (done) return;
 const token = await dgBioAuthenticate(bm, dict.bio_reason);
 if (done) return;
 if (token === null) return fail();
 // Ключа в телефоне нет (стёрли данные Telegram) — только код.
-if (!token){ dgBioStore(bm, ''); return toCode(); }
-dgBioPhase('check', { title: dict.bio_checking, hint: '' });
+if (!token){ dgBioStore(bm, ''); return finish('code'); }
 try {
-const [data] = await Promise.all([
-dgBioPost('/api/2fa/biometric/login', { device_id: bm.deviceId, key: token }),
-dgBioWait(700)
-]);
+const data = await dgBioPost('/api/2fa/biometric/login', { device_id: bm.deviceId, key: token });
 if (done) return;
-dgBioPhase('ok', { title: dict.bio_ok, hint: '' });
-await dgBioWait(750);
+show('ok', { title: dict.bio_ok, hint: '' });
+await dgBioWait(500);
 await dgBioWave();
 dgBio.el.hidden = true;
 finish(data.admin_2fa || '');
@@ -239,8 +242,6 @@ if (e.code === 'bad_key' || e.code === 'totp_not_enabled') dgBioStore(bm, '');
 fail(e.code === 'totp_locked' ? dict.totp_locked_msg : (e.code === 'bad_key' ? dict.bio_key_reset : dict.bio_fail_hint));
 }
 }
-dgBioOpen();
-dgBioCard().onclick = e => { if (e.target === dgBio.el) cancel(); };
 attempt();
 });
 }
