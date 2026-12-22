@@ -8549,6 +8549,9 @@ button.dg-otp-paste:disabled{ opacity:.7; }
 html.dg-calm button.dg-otp-paste{ transition:none; }
 @media (prefers-reduced-motion: reduce){ button.dg-otp-paste{ transition:none; } }
 
+/* Админка не видна, пока вход не подтверждён (app-navigation.js). */
+body.dg-admin-locked #screenAdmin{ visibility:hidden; }
+
 /* ---------- Вход в админку по Face ID / отпечатку (app-faceid.js) ----------
    Shady выглядывает из-за края карточки; рамка скана → кольцо проверки →
    галочка; переход в админку — волна цвета главной кнопки. */
