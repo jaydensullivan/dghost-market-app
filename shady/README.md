@@ -47,5 +47,9 @@ Shady в капюшоне с наушниками «D». Всё в одном м
 | shady_emoji.webm | премиум-эмодзи | 100×100, 2,8 с |
 | shady_finger_guns_sticker.webm | стикер «пальцы-пистолеты» | 512×512, 2,9 с |
 | shady_finger_guns_emoji.webm | премиум-эмодзи «пальцы-пистолеты» | 100×100, 2,9 с |
+| shady_welcome_sticker.webm | стикер «Welcome», машет | 512×512, 3 с |
+| shady_peek_sticker.webm | выглядывает из-за стены и прячется | 512×512, 3 с |
+| shady_shh_sticker.webm | «Shh…» | 512×512, 3 с |
+| shady_loading_sticker.webm | «Loading…», полоска 27 → 96 % | 512×512, 3 с |
 
 Ограничения Telegram: стикер — 512 px, до 3 с, до 256 КБ; эмодзи — 100 px, до 64 КБ.
