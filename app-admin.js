@@ -62,7 +62,7 @@ return adminPermissions.includes(chip);
 // Блок — в своём мире; common — общее (кошелёк, клиенты, команда, поддержка,
 // платёжки) — только во «Все»; any — во всех мирах (Обзор, «Ждут тебя»).
 const SECTION_WORLD = {
-adminTodaySection: 'any', adminOverviewSection: 'any', adminPnlSection: 'any', adminQueueFilterSection: 'cs2',
+adminTodaySection: 'any', adminOverviewSection: 'any', adminPnlSection: 'any', adminClassifiedsSection: 'any', adminQueueFilterSection: 'cs2',
 adminP2pSection: 'cs2', adminDisputesSection: 'cs2', adminKycSection: 'cs2', adminDepositsSection: 'cs2',
 adminDealsSection: 'cs2', adminHoldsSection: 'cs2', adminAuctionSection: 'cs2', adminActiveAuctionsSection: 'cs2',
 adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminClientsHead: 'cs2', adminCommissionSection: 'cs2',
@@ -95,7 +95,7 @@ if (!worldAllows(el)) return false;
 // «Донат» (пополнения Arcadezy) — только владелец, как и на сервере.
 if (el.dataset.view === 'donat' && !isOwner) return false;
 // «Обзор» с оборотом и прибылью — тоже только владелец.
-if ((el.id === 'adminOverviewSection' || el.id === 'adminPnlSection') && !isOwner) return false;
+if ((el.id === 'adminOverviewSection' || el.id === 'adminPnlSection' || el.id === 'adminClassifiedsSection') && !isOwner) return false;
 return (!ADMIN_ONLY_SECTIONS.has(el.id) || isAdmin) && hasChipPermission(el.dataset.group);
 }
 
@@ -3937,3 +3937,81 @@ ppShrink(file)
 .then(() => { status.textContent = ppDict().admin_pp_saved; ppLoadPacks(); })
 .catch(err => { status.textContent = err.message === 'bad_image' ? ppDict().admin_pp_bad : err.message; });
 });
+
+
+// ---------- «Переход на доску объявлений» (только владелец, docs/CLASSIFIEDS.md) ----------
+// Режим «чат рядом с оплатой», отметка «юрист ответил», дата Д (не раньше чем
+// через 30 дней), готовность по ТЗ и что закрыть до Д. Сервер: classifieds.py.
+
+const CF_STEPS = [['announce', 'admin_cf_step_announce'], ['topups_off', 'admin_cf_step_topups'], ['checkout_off', 'admin_cf_step_checkout'], ['day', 'admin_cf_step_day']];
+let adminCfData = null;
+
+function cfDate(iso){ if (!iso) return '—'; const [y, m, d] = iso.split('-'); return `${d}.${m}.${y}`; }
+
+function renderAdminClassifieds(data){
+adminCfData = data;
+const d = I18N[currentLang] || I18N.ru;
+const st = data.state, stats = data.stats || {};
+const box = document.getElementById('adminCfBody');
+const today = (typeof pnlToday === 'function') ? pnlToday() : new Date().toISOString().slice(0, 10);
+const steps = st.dates ? CF_STEPS.map(([k, label]) => {
+const on = k === 'announce' || today >= st.dates[k];   // баннер виден сразу, как назначили дату
+return `<li class="${on ? 'on' : ''}"><i></i><b>${escapeHtml(d[label])}</b><span>${cfDate(st.dates[k])}</span></li>`;
+}).join('') : '';
+const toggle = (id, checked, title, sub, disabled) => `<label class="adm-cf-tg${disabled ? ' off' : ''}"><span><b>${escapeHtml(title)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span><input type="checkbox" id="${id}"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''}><i></i></label>`;
+const dateRow = st.date
+? `<div class="adm-cf-date"><span>${escapeHtml(d.admin_cf_step_day)}: <b>${cfDate(st.date)}</b></span>${st.phase === 'on' ? '' : `<button type="button" class="adm-cf-cancel" id="adminCfCancel">${escapeHtml(d.admin_cf_cancel)}</button>`}</div>`
+: `<div class="adm-cf-date"><label><small>${escapeHtml(d.admin_cf_date.replace('{date}', cfDate(data.min_date)))}</small><input type="date" id="adminCfDate" min="${data.min_date}" value="${data.min_date}"${data.lawyer_ok ? '' : ' disabled'}></label><button type="button" class="welcome-btn primary" id="adminCfSet"${data.lawyer_ok ? '' : ' disabled'}>${escapeHtml(d.admin_cf_set)}</button></div>`;
+const ck = (data.checklist || []).map(c => `<li class="${c.done ? 'ok' : ''}"><i>${c.done ? '✓' : ''}</i>${escapeHtml(d['admin_cf_ck_' + c.key] || c.key)}</li>`).join('');
+const num = (label, value, sub) => `<div class="adm-cf-num"><small>${escapeHtml(label)}</small><b>${value}</b>${sub ? `<span>${escapeHtml(sub)}</span>` : ''}</div>`;
+box.innerHTML = `
+<div class="adm-cf-phase"><span class="adm-cf-pill ph-${st.phase}">${escapeHtml(d['admin_cf_phase_' + st.phase] || st.phase)}</span></div>
+<p class="adm-cf-note">${escapeHtml(d.admin_cf_note)}</p>
+${steps ? `<ol class="adm-cf-steps">${steps}</ol>` : ''}
+${toggle('adminCfChat', st.mode !== 'off', d.admin_cf_chat, d.admin_cf_chat_sub, !!st.date)}
+${toggle('adminCfLawyer', data.lawyer_ok, d.admin_cf_lawyer, '', !!st.date)}
+${dateRow}
+<div class="adm-cf-h">${escapeHtml(d.admin_cf_ready)}</div>
+<ul class="adm-cf-ck">${ck}</ul>
+<div class="adm-cf-h">${escapeHtml(d.admin_cf_numbers)}</div>
+<div class="adm-cf-nums">
+${num(d.admin_cf_balances, formatCoins(stats.balances_sum || 0), d.admin_cf_people.replace('{n}', stats.balances_users || 0))}
+${num(d.admin_cf_open_deals, (stats.open_orders || 0) + (stats.reserved_skins || 0))}
+${num(d.admin_cf_gifts, stats.gifts_stored || 0)}
+${num(d.admin_cf_deposits, formatCoins(stats.garant_deposits || 0))}
+${num(d.admin_cf_chats, stats.chats || 0, d.admin_cf_chats_sub.replace('{n}', stats.chats_7d || 0).replace('{d}', stats.deals_confirmed || 0))}
+</div>`;
+}
+
+function loadAdminClassifieds(){
+const box = document.getElementById('adminCfBody');
+if (!box || !isOwner) return;
+adminApiFetch('/api/admin/classifieds')
+.then(renderAdminClassifieds)
+.catch(err => { box.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml(friendlyErrorMessage(err))}</div>`; });
+}
+
+function saveAdminClassifieds(body){
+return adminApiFetch('/api/admin/classifieds', { method: 'POST', body })
+.then(data => { renderAdminClassifieds(data); showToast((I18N[currentLang] || I18N.ru).admin_cf_saved); if (typeof loadClassifiedsState === 'function') loadClassifiedsState(); })
+.catch(err => { if (err.data && err.data.state) renderAdminClassifieds(err.data); showAlert(err.message); });
+}
+
+document.getElementById('adminCfBody').addEventListener('change', (e) => {
+if (e.target.id === 'adminCfChat') saveAdminClassifieds({ mode: e.target.checked ? 'both' : 'off' });
+else if (e.target.id === 'adminCfLawyer') saveAdminClassifieds({ lawyer_ok: e.target.checked });
+});
+
+document.getElementById('adminCfBody').addEventListener('click', (e) => {
+const d = I18N[currentLang] || I18N.ru;
+if (e.target.id === 'adminCfSet'){
+const day = document.getElementById('adminCfDate').value;
+if (!day) return;
+const at = (n) => { const x = new Date(day + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() - n); return cfDate(x.toISOString().slice(0, 10)); };
+showConfirm(d.admin_cf_confirm.replace('{date}', cfDate(day)).replace('{topups}', at(14)).replace('{checkout}', at(7)), () => saveAdminClassifieds({ date: day }));
+} else if (e.target.id === 'adminCfCancel'){
+showConfirm(d.admin_cf_cancel_confirm, () => saveAdminClassifieds({ date: '' }));
+}
+});
+
+document.addEventListener('adminchip', (e) => { if (e.detail === 'settings') loadAdminClassifieds(); });

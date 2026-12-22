@@ -313,6 +313,7 @@ document.getElementById('screenAuctions').style.display = name === 'auctions' ? 
 document.getElementById('screenDeals').style.display = name === 'deals' ? 'block' : 'none';
 document.getElementById('screenBuyRequests').style.display = name === 'buyRequests' ? 'block' : 'none';
 document.getElementById('screenSupport').style.display = name === 'support' ? 'block' : 'none';
+document.getElementById('lchatScreen').style.display = name === 'lchat' ? 'block' : 'none';
 document.getElementById('screenLots').style.display = name === 'lots' ? 'block' : 'none';
 document.getElementById('screenPro').style.display = name === 'pro' ? 'block' : 'none';
 document.getElementById('screenTopup').style.display = name === 'topup' ? 'block' : 'none';
@@ -321,7 +322,7 @@ document.getElementById('screenGifts').style.display = name === 'gifts' ? 'block
 tabShopBtn.classList.toggle('active', name === 'shop' || name === 'topup' || name === 'gifts');
 // Кабинет PRO — часть профиля: в нижней навигации подсвечен «Профиль».
 tabProfileBtn.classList.toggle('active', name === 'profile' || name === 'pro');
-document.getElementById('tabDealsBtn').classList.toggle('active', name === 'deals');
+document.getElementById('tabDealsBtn').classList.toggle('active', name === 'deals' || name === 'lchat');
 document.getElementById('tabLotsBtn').classList.toggle('active', name === 'lots');
 // Нижняя навигация видна везде, кроме панели Admin — там своя кнопка «Назад».
 document.getElementById('bottomNav').style.display = name === 'admin' ? 'none' : 'flex';
@@ -349,8 +350,11 @@ loadPublicBuyRequests();
 loadProfile();
 } else if (name === 'support'){
 loadSupportThread();
+} else if (name === 'lchat'){
+loadLchatScreen();
 } else if (name === 'deals'){
 loadDeals();
+if (typeof loadClassifiedsState === 'function') loadClassifiedsState();
 loadTradeOffers();
 } else if (name === 'admin'){
 if (totp2faStatus.enabled_admin){

@@ -52,6 +52,18 @@ let pendingBuySkin = null;
 const WEAR_LABELS = { FN: 'FN', MW: 'MW', FT: 'FT', WW: 'WW', BS: 'BS' };
 
 const ERROR_MESSAGES_RU = {
+chat_off: "Чат с продавцом пока выключен.",
+own_item: "Это ваш лот.",
+too_many_chats: "Сегодня вы открыли много новых чатов — попробуйте завтра.",
+phishing: "Сообщение похоже на фишинговую ссылку и не отправлено.",
+bad_amount: "Введите цену числом.",
+classifieds_checkout_off: "Покупки через площадку закрыты: DGhost переходит на доску объявлений. Напишите продавцу.",
+classifieds_topups_off: "Пополнение баланса закрыто: DGhost переходит на доску объявлений. Вывод работает.",
+lawyer_required: "Сначала отметьте, что юрист ответил.",
+too_soon: "Дата — не раньше чем через 30 дней (п. 6 Общих условий).",
+bad_date: "Неверная дата.",
+date_set: "Сначала отмените дату перехода.",
+already_on: "Переход уже состоялся — отменить нельзя.",
 phone_required: "Подтверди номер телефона.",
 reels_not_configured: "Рилс не настроены: нужен токен GitHub в Railway (REELS_GITHUB_TOKEN).",
 reels_day_limit: "Лимит роликов на сегодня исчерпан — завтра можно снова.",
@@ -160,6 +172,18 @@ payer_name_required: 'Укажи имя и фамилию владельца к�
 };
 
 const ERROR_MESSAGES_UZ = {
+chat_off: "Sotuvchi bilan chat hozircha o'chiq.",
+own_item: "Bu sizning lotingiz.",
+too_many_chats: "Bugun ko'p yangi chat ochdingiz — ertaga urinib ko'ring.",
+phishing: "Xabar fishing havolasiga o'xshaydi va yuborilmadi.",
+bad_amount: "Narxni raqam bilan kiriting.",
+classifieds_checkout_off: "Maydoncha orqali xaridlar yopildi: DGhost e'lonlar taxtasiga o'tmoqda. Sotuvchiga yozing.",
+classifieds_topups_off: "Balansni to'ldirish yopildi: DGhost e'lonlar taxtasiga o'tmoqda. Yechib olish ishlaydi.",
+lawyer_required: "Avval yurist javob berganini belgilang.",
+too_soon: "Sana — kamida 30 kundan keyin (Umumiy shartlar 6-band).",
+bad_date: "Noto'g'ri sana.",
+date_set: "Avval o'tish sanasini bekor qiling.",
+already_on: "O'tish allaqachon bo'ldi — bekor qilib bo'lmaydi.",
 phone_required: "Telefon raqamini tasdiqlang.",
 reels_not_configured: "Rilslar sozlanmagan: Railway'da GitHub tokeni kerak (REELS_GITHUB_TOKEN).",
 reels_day_limit: "Bugungi roliklar limiti tugadi — ertaga yana mumkin.",
@@ -268,6 +292,18 @@ payer_name_required: "Karta egasining ismi va familiyasini kiriting.",
 };
 
 const ERROR_MESSAGES_EN = {
+chat_off: "Chat with sellers is off for now.",
+own_item: "This is your lot.",
+too_many_chats: "You opened many new chats today — try tomorrow.",
+phishing: "The message looks like a phishing link and was not sent.",
+bad_amount: "Enter the price as a number.",
+classifieds_checkout_off: "Purchases through the platform are closed: DGhost is becoming a listings board. Message the seller.",
+classifieds_topups_off: "Balance top-ups are closed: DGhost is becoming a listings board. Withdrawals still work.",
+lawyer_required: "First mark that the lawyer answered.",
+too_soon: "The date must be at least 30 days ahead (clause 6 of the Terms).",
+bad_date: "Invalid date.",
+date_set: "Cancel the switch date first.",
+already_on: "The switch already happened — it can't be cancelled.",
 phone_required: "Confirm your phone number.",
 reels_not_configured: "Reels aren't set up: a GitHub token is needed in Railway (REELS_GITHUB_TOKEN).",
 reels_day_limit: "Today's video limit is used up — try again tomorrow.",

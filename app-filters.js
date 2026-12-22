@@ -1665,6 +1665,8 @@ sellerStatsBox.style.display = '';
 sellerStatsBox.style.display = 'none';
 }
 
+if (typeof lchatLotButton === 'function') lchatLotButton(skin);
+
 const dict = I18N[currentLang] || I18N.ru;
 const rarityMap = currentLang === 'uz' ? RARITY_LABEL_UZ : (currentLang === 'en' ? RARITY_LABEL_EN : RARITY_LABEL_RU);
 const wearMap = currentLang === 'uz' ? WEAR_LABEL_FULL_UZ : (currentLang === 'en' ? WEAR_LABEL_FULL_EN : WEAR_LABEL_FULL);
