@@ -6463,6 +6463,7 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-pnl-cols .inc .adm-pnl-line b, .adm-pnl-cols .inc .adm-pnl-sum{ color:var(--dg-success); }
 .adm-pnl-sum{ margin-top:auto; padding-top:6px; border-top:1px solid var(--red-dim); text-align:right; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
 .adm-pnl-none{ color:var(--muted); font-size:12px; padding:4px 0; }
+.adm-pnl-note{ margin-top:8px; padding:7px 10px; border-radius:10px; font-size:11.5px; line-height:1.4; color:var(--muted); background:rgb(var(--dg-primary-rgb) / .07); }
 
 /* ---- Админка: новый розыгрыш в 4 шага (app-admin.js: showRfStep) ---- */
 .rf-top{ display:flex; align-items:center; justify-content:space-between; margin:4px 0 10px; }

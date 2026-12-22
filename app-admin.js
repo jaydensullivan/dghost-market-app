@@ -1857,7 +1857,7 @@ ${sec.key === 'common' ? '' : `<div class="adm-pnl-gmv"><small>${escapeHtml(dict
 <div class="adm-pnl-cols">
 <div class="exp"><div class="adm-pnl-h">${escapeHtml(dict.admin_pnl_expense)}</div>${pnlLines(sec.expense, '−', dict)}<div class="adm-pnl-sum">−${escapeHtml(pnlNum(sec.expense_total))}</div></div>
 <div class="inc"><div class="adm-pnl-h">${escapeHtml(dict.admin_pnl_income)}</div>${pnlLines(sec.income, '+', dict)}<div class="adm-pnl-sum">+${escapeHtml(pnlNum(sec.income_total))}</div></div>
-</div></div>`;
+</div>${(sec.notes || []).map(n => `<div class="adm-pnl-note">${escapeHtml((dict['admin_pnl_n_' + n.key] || n.key).replace('{n}', n.count).replace('{sum}', pnlFull(n.amount)))}</div>`).join('')}</div>`;
 }
 
 function renderAdminPnl(d){
