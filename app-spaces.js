@@ -540,11 +540,11 @@ if (lot){ goToScreen('shop'); setTimeout(() => openBuySheet(lot), 60); }
 }
 }
 
-// «N онлайн» под логотипом в шапке (как на старой главной): /api/home, раз в 2 минуты, пока вкладка видна.
+// «N онлайн» под логотипом в шапке: /api/home (заходили за 15 минут), раз в 2 минуты, пока вкладка видна.
 function renderBrandOnline(n){
 const el = document.getElementById('brandOnline');
 if (!el) return;
-el.hidden = !(n >= 3);
+el.hidden = !(n >= 1);   // ты сам тоже онлайн — показываем всегда, когда сервер ответил
 if (!el.hidden) el.textContent = t('hm_online').replace('{n}', shortCount(n));
 }
 function loadBrandOnline(){
