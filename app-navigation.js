@@ -299,6 +299,7 @@ id => { if (id === 'ok') onOk(); });
 
 function switchTab(name){
 currentTab = name;
+document.body.classList.remove('dg-admin-locked');
 // По вкладке CSS прячет баланс в шапке вне главной.
 document.body.dataset.tab = name;
 if (name !== 'admin' && typeof stopAdminStatsLive === 'function'){
@@ -354,12 +355,17 @@ loadTradeOffers();
 } else if (name === 'admin'){
 if (totp2faStatus.enabled_admin){
 // Face ID, если включён на этом телефоне, иначе код (app-faceid.js).
+// Пока вход не подтверждён (Face ID, галочка, волна или код), админку не видно:
+// иначе она открывалась под системным окном раньше проверки.
+const unlocked = () => document.body.classList.remove('dg-admin-locked');
+document.body.classList.add('dg-admin-locked');
 dgAdminUnlock().then(pass => {
-if (pass === null){ switchTab('shop'); return; }
+if (pass === null){ unlocked(); switchTab('shop'); return; }
 admin2faPass = pass || '';
-return ensureAdminScript().then(() => loadAdminPanel());
+return ensureAdminScript().then(() => { loadAdminPanel(); unlocked(); });
 })
 .catch(() => {
+unlocked();
 showAlert((I18N[currentLang] || I18N.ru).totp_wrong_code);
 switchTab('shop');
 });
