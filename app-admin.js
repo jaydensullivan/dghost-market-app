@@ -1682,7 +1682,8 @@ if (adminStatsLiveTimer){ clearInterval(adminStatsLiveTimer); adminStatsLiveTime
 // ---------------- «Обзор»: оборот и прибыль DGhost (только владелец) ----------------
 // GET /api/admin/overview?days= — суммы по дням и направлениям, поставщики, лента.
 let adminOvDays = 7;
-const ADMIN_OV_KINDS = { skins: '🔫', topup: '⚡', gifts: '💎', giftshop: '🎁' };
+const ADMIN_OV_KINDS = { skins: '🔫', topup: '⚡', gifts: '💎', giftshop: '🎁', pro: '👑', promo: '📣' };
+const ADMIN_OV_EXPENSES = ['reward_stars', 'activity_gifts', 'referrals', 'pay_in_fees', 'payout_fees'];
 
 function ovShort(n){
 const dict = I18N[currentLang] || I18N.ru;
@@ -1714,7 +1715,7 @@ function ovChart(series){
 const w = 300, h = 96, n = series.length;
 const max = Math.max(1, ...series.map(s => s.gmv));
 const x = i => n < 2 ? w / 2 : i / (n - 1) * w;
-const y = v => h - 4 - v / max * (h - 12);
+const y = v => Math.min(h, h - 4 - v / max * (h - 12));   // чистая прибыль в минусе — у нижнего края
 const line = key => series.map((s, i) => `${x(i).toFixed(1)},${y(s[key]).toFixed(1)}`).join(' ');
 return `<svg class="adm-ov-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
 <defs><linearGradient id="ovFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A855F7" stop-opacity=".45"/><stop offset="1" stop-color="#A855F7" stop-opacity="0"/></linearGradient></defs>
@@ -1769,22 +1770,67 @@ const low = pr.usd != null && pr.low > 0 && pr.usd < pr.low;
 return `<div class="adm-ov-prov${low ? ' low' : ''}"><small>${escapeHtml(pr.name)}</small><b>${pr.usd == null ? '—' : '$' + Number(pr.usd).toFixed(2)}</b><span>${escapeHtml(low ? dict.admin_ov_low : dict.admin_ov_ok)}</span></div>`;
 }).join('');
 const pay = d.pending_payouts || {};
+// Чистая прибыль — только на общем обзоре: расходы (звёзды-награды, рефералы,
+// комиссии) не делятся по мирам.
+const net = !d._world && t.net != null;
+const chartSeries = net ? s.map(x => Object.assign({}, x, { profit: x.net })) : s;
+const ex = d.expenses || {}, cs = d.cost_settings || {};
+const exRows = ADMIN_OV_EXPENSES.filter(k => ex[k]);
+const starWarn = cs.gift_shop_rate && cs.star_cost_uzs > cs.gift_shop_rate;
 box.innerHTML = `
 <div class="adm-ov-kpi">
 <div><small>${escapeHtml(dict.admin_ov_gmv)}</small><b>${ovShort(t.gmv)}</b>${ovDelta(t.gmv, p.gmv)}${ovSpark(s.map(x => x.gmv), '#A855F7')}</div>
-<div class="hl"><small>${escapeHtml(dict.admin_ov_profit)}</small><b>${ovShort(t.profit)}</b>${ovDelta(t.profit, p.profit)}${ovSpark(s.map(x => x.profit), '#E879F9')}</div>
+${net ? `<div class="hl${t.net < 0 ? ' neg' : ''}"><small>${escapeHtml(dict.admin_ov_net)}</small><b>${ovShort(t.net)}</b>${ovDelta(t.net, p.net)}${ovSpark(s.map(x => Math.max(0, x.net || 0)), '#E879F9')}</div>`
+: `<div class="hl"><small>${escapeHtml(dict.admin_ov_profit)}</small><b>${ovShort(t.profit)}</b>${ovDelta(t.profit, p.profit)}${ovSpark(s.map(x => x.profit), '#E879F9')}</div>`}
 <div><small>${escapeHtml(dict.admin_ov_orders)}</small><b>${t.orders || 0}</b>${ovDelta(t.orders, p.orders)}${ovSpark(s.map(x => x.orders), '#8b5cf6', true)}</div>
 ${d._world ? `<div><small>${escapeHtml(dict.admin_ov_avg)}</small><b>${t.orders ? ovShort(t.gmv / t.orders) : '—'}</b>${ovDelta(t.orders ? t.gmv / t.orders : 0, p.orders ? p.gmv / p.orders : 0)}</div>`
 : `<div><small>${escapeHtml(dict.admin_ov_users)}</small><b>${u.new || 0} / ${u.active || 0}</b>${ovDelta(u.new, pu.new)}</div>`}
 </div>
-${s.length > 1 ? `<div class="adm-ov-chart" id="adminOvChart"><div class="adm-ov-legend"><span><i style="background:#A855F7"></i>${escapeHtml(dict.admin_ov_chart_gmv)}</span><span><i style="background:#E879F9"></i>${escapeHtml(dict.admin_ov_chart_profit)}</span></div>${ovChart(s)}<div class="adm-ov-tip" id="adminOvTip" hidden></div></div>` : ''}
+${s.length > 1 ? `<div class="adm-ov-chart" id="adminOvChart"><div class="adm-ov-legend"><span><i style="background:#A855F7"></i>${escapeHtml(dict.admin_ov_chart_gmv)}</span><span><i style="background:#E879F9"></i>${escapeHtml(net ? dict.admin_ov_chart_net : dict.admin_ov_chart_profit)}</span></div>${ovChart(chartSeries)}<div class="adm-ov-tip" id="adminOvTip" hidden></div></div>` : ''}
 ${providers || pay.count ? `<div class="adm-ov-provs">${providers}<div class="adm-ov-prov"><small>${escapeHtml(dict.admin_ov_payouts)}</small><b>${ovShort(pay.sum)}</b><span>${pay.count || 0}</span></div></div>` : ''}
 ${kinds.length ? `<div class="adm-ov-sub">${escapeHtml(dict.admin_ov_by_kind)}</div><div class="adm-ov-bars">${kinds.map(([k, v]) => `<div><span>${ADMIN_OV_KINDS[k] || '•'} ${escapeHtml(dict['admin_ov_kind_' + k] || k)}</span><em><i style="width:${Math.max(3, Math.abs(v.profit) / maxProfit * 100).toFixed(0)}%"></i></em><b>${ovShort(v.profit)}</b></div>`).join('')}</div>` : ''}
+${net ? ovExpensesHtml(t, ex, exRows, dict) : ''}
+${net && starWarn ? `<div class="adm-ov-warn">${escapeHtml(dict.admin_ov_star_warn.replace('{sell}', cs.gift_shop_rate).replace('{cost}', cs.star_cost_uzs))}</div>` : ''}
+${net ? ovCalcHtml(cs, dict) : ''}
 ${!d.rate_known && (d.by_kind || {}).topup ? `<div class="shop-hint u-mt8">${escapeHtml(dict.admin_ov_no_rate)}</div>` : ''}
 <div class="adm-ov-sub">${escapeHtml(dict.admin_ov_feed)}</div>
-<div class="adm-ov-feed">${(d.feed || []).map(e => `<div><i>${ADMIN_OV_KINDS[e.kind] || '•'}</i><span class="n">${escapeHtml(e.title || dict['admin_ov_kind_' + e.kind] || '')}</span><span class="m">+${escapeHtml(ovShort(e.profit))}</span><span class="t">${escapeHtml(ovAgo(e.at))}</span></div>`).join('') || `<div class="adm-ov-empty">${escapeHtml(dict.admin_ov_empty)}</div>`}</div>`;
-box._series = s;
+<div class="adm-ov-feed">${(d.feed || []).map(e => `<div><i>${ADMIN_OV_KINDS[e.kind] || '•'}</i><span class="n">${escapeHtml(e.title || dict['admin_ov_kind_' + e.kind] || '')}</span><span class="m${e.profit < 0 ? ' neg' : ''}">${e.profit < 0 ? '' : '+'}${escapeHtml(ovShort(e.profit))}</span><span class="t">${escapeHtml(ovAgo(e.at))}</span></div>`).join('') || `<div class="adm-ov-empty">${escapeHtml(dict.admin_ov_empty)}</div>`}</div>`;
+box._series = chartSeries;
 }
+
+// «Наценка с продаж − расходы = чистая прибыль» и строки расходов.
+function ovExpensesHtml(t, ex, rows, dict){
+return `<div class="adm-ov-sub">${escapeHtml(dict.admin_ov_expenses)}</div>
+<div class="adm-ov-exp">
+<div><span>${escapeHtml(dict.admin_ov_margin)}</span><b>${ovShort(t.profit)}</b></div>
+${rows.map(k => `<div><span>${escapeHtml(dict['admin_ov_exp_' + k] || k)}</span><b class="neg">−${ovShort(ex[k])}</b></div>`).join('')}
+${rows.length ? '' : `<div class="adm-ov-empty">${escapeHtml(dict.admin_ov_no_expenses)}</div>`}
+<div class="total${t.net < 0 ? ' neg' : ''}"><span>${escapeHtml(dict.admin_ov_net)}</span><b>${ovShort(t.net)}</b></div>
+</div>`;
+}
+
+// Цена звезды и комиссии для расчёта: свои — или примерные (подписано).
+const ADMIN_OV_CALC = [['overview_star_cost_usd', 'admin_ov_star_cost', '0.001'], ['overview_pay_in_fee', 'admin_ov_pay_in', '0.1'], ['overview_payout_fee', 'admin_ov_payout', '0.1']];
+function ovCalcHtml(cs, dict){
+const custom = cs.custom || {};
+return `<details class="adm-ov-calc"${Object.values(custom).some(v => !v) ? ' open' : ''}><summary>${escapeHtml(dict.admin_ov_calc)}</summary>
+${ADMIN_OV_CALC.map(([key, label, step]) => `<label><span>${escapeHtml(dict[label])}${custom[key] ? '' : ` <i>${escapeHtml(dict.admin_ov_approx)}</i>`}</span>
+<input type="number" inputmode="decimal" min="0" step="${step}" data-ov-calc="${key}" value="${cs[key] != null ? cs[key] : ''}"></label>`).join('')}
+<div class="shop-hint">${escapeHtml(dict.admin_ov_calc_hint.replace('{n}', cs.star_cost_uzs || 0))}</div>
+<button type="button" class="steam-link-btn u-mt8" id="adminOvCalcSave">${escapeHtml(dict.admin_ov_save)}</button></details>`;
+}
+
+document.addEventListener('click', (e) => {
+const btn = e.target.closest('#adminOvCalcSave');
+if (!btn) return;
+const body = {};
+document.querySelectorAll('[data-ov-calc]').forEach(inp => { body[inp.dataset.ovCalc] = inp.value.trim(); });
+btn.disabled = true;
+adminApiFetch('/api/admin/overview/settings', { method: 'POST', body })
+.then(() => { showToast((I18N[currentLang] || I18N.ru).admin_ov_saved); loadAdminOverview(); })
+.catch(err => showAlert(friendlyErrorMessage(err)))
+.finally(() => { btn.disabled = false; });
+});
 
 function loadAdminOverview(){
 const box = document.getElementById('adminOvBody');
