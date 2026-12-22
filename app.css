@@ -8548,3 +8548,71 @@ button.dg-otp-paste:disabled{ opacity:.7; }
 .dg-otp.is-verifying + .dg-otp-paste, .dg-otp.is-ok + .dg-otp-paste{ visibility:hidden; }
 html.dg-calm button.dg-otp-paste{ transition:none; }
 @media (prefers-reduced-motion: reduce){ button.dg-otp-paste{ transition:none; } }
+
+/* ---------- Вход в админку по Face ID / отпечатку (app-faceid.js) ----------
+   Shady выглядывает из-за края карточки; рамка скана → кольцо проверки →
+   галочка; переход в админку — волна цвета главной кнопки. */
+.dg-bio{ position:fixed; inset:0; z-index:1300; display:grid; place-items:center; padding:24px 16px;
+  background:rgb(9 7 15 / .74); }
+body.theme-light .dg-bio{ background:rgb(28 22 38 / .4); }
+.dg-bio[hidden]{ display:none; }
+.dg-bio.dg-bio-in{ animation:dg-bio-fade .22s ease-out both; }
+.dg-bio.dg-bio-in .dg-bio-card{ animation:dg-bio-rise .42s cubic-bezier(.2,.9,.3,1.15) both; }
+.dg-bio.dg-bio-out{ animation:dg-bio-fade .26s ease-in reverse both; }
+@keyframes dg-bio-fade{ from{ opacity:0; } }
+@keyframes dg-bio-rise{ from{ opacity:0; transform:translateY(24px) scale(.94); } }
+.dg-bio-card{ position:relative; width:min(100%, 320px); margin-top:56px; padding:28px 20px 20px; border-radius:20px;
+  background:var(--dg-elevated); border:1px solid var(--dg-border); box-shadow:var(--dg-shadow-2);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; min-height:318px; }
+.dg-bio-card.dg-bio-shake{ animation:dg-bio-shake .45s cubic-bezier(.36,.07,.19,.97); }
+@keyframes dg-bio-shake{ 15%,85%{ transform:translateX(-3px); } 30%,70%{ transform:translateX(7px); } 45%,55%{ transform:translateX(-9px); } }
+/* Shady над краем: нижняя часть позы спрятана за карточкой */
+.dg-bio-shady{ position:absolute; left:50%; top:-64px; width:96px; height:66px; margin-left:-48px; overflow:hidden; pointer-events:none; }
+.dg-bio-shady img{ display:block; width:96px; height:96px; object-fit:contain; object-position:50% 0; }
+.dg-bio-shady.dg-bio-pop img{ animation:dg-bio-peek .45s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes dg-bio-peek{ from{ transform:translateY(60%); } }
+.dg-bio-vis{ position:relative; width:112px; height:112px; margin:4px 0 10px; }
+.dg-bio-vis > *{ position:absolute; inset:0; width:100%; height:100%; transition:opacity .28s, transform .4s cubic-bezier(.2,.9,.3,1.2); }
+.dg-bio-frame path{ fill:none; stroke:var(--dg-ink); stroke-width:4; stroke-linecap:round; transition:stroke .2s; }
+.dg-bio-glyph{ fill:none; stroke:var(--dg-text-2); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }
+.dg-bio-fill{ inset:22px !important; width:auto !important; height:auto !important; border-radius:42% 42% 46% 46%; overflow:hidden; }
+.dg-bio-fill i{ position:absolute; left:0; right:0; bottom:0; height:0; background:linear-gradient(0deg, rgb(var(--dg-primary-rgb) / .42), rgb(var(--dg-primary-rgb) / .06)); }
+.dg-bio-scan{ top:18px !important; bottom:auto !important; left:16px !important; right:16px !important; width:auto !important; height:2px !important;
+  border-radius:2px; background:var(--dg-ink); opacity:0; }
+.dg-bio[data-phase="wait"] .dg-bio-fill i{ animation:dg-bio-rise-fill 1.6s ease-in-out infinite alternate; }
+.dg-bio[data-phase="wait"] .dg-bio-scan{ animation:dg-bio-sweep 1.6s ease-in-out infinite alternate; }
+@keyframes dg-bio-rise-fill{ to{ height:100%; } }
+@keyframes dg-bio-sweep{ 0%{ opacity:1; transform:translateY(76px); } 100%{ opacity:1; transform:translateY(0); } }
+.dg-bio-ring{ opacity:0; transform:scale(.7); }
+.dg-bio-ring circle{ fill:none; stroke-width:6; stroke-linecap:round; }
+.dg-bio-ring-bg{ stroke:var(--dg-border-strong); }
+.dg-bio-ring-arc{ stroke:var(--dg-primary); stroke-dasharray:80 400; transform-origin:60px 60px; transition:stroke-dasharray .45s ease, stroke .25s; }
+.dg-bio-chk{ fill:none; stroke:var(--dg-success); stroke-width:7; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:60; stroke-dashoffset:60; transition:stroke-dashoffset .35s .25s ease-out; }
+.dg-bio[data-phase="check"] .dg-bio-ring-arc{ animation:dg-bio-spin .9s linear infinite; }
+@keyframes dg-bio-spin{ to{ transform:rotate(360deg); } }
+.dg-bio[data-phase="check"] .dg-bio-ring, .dg-bio[data-phase="ok"] .dg-bio-ring{ opacity:1; transform:none; }
+.dg-bio[data-phase="check"] :is(.dg-bio-frame, .dg-bio-glyph, .dg-bio-fill),
+.dg-bio[data-phase="ok"] :is(.dg-bio-frame, .dg-bio-glyph, .dg-bio-fill){ opacity:0; transform:scale(.82); }
+.dg-bio[data-phase="ok"] .dg-bio-ring-arc{ stroke:var(--dg-success); stroke-dasharray:330 400; }
+.dg-bio[data-phase="ok"] .dg-bio-chk{ stroke-dashoffset:0; }
+.dg-bio[data-phase="fail"] .dg-bio-frame path{ stroke:var(--dg-danger); }
+.dg-bio[data-phase="fail"] .dg-bio-glyph{ stroke:var(--dg-danger); opacity:.75; }
+.dg-bio-title{ margin:0; font-size:20px; line-height:1.25; font-weight:600; color:var(--dg-text); }
+.dg-bio[data-phase="fail"] .dg-bio-title{ color:var(--dg-danger); }
+.dg-bio-hint{ margin:0; min-height:20px; font-size:14px; line-height:1.45; color:var(--dg-text-2); max-width:34ch; }
+.dg-bio-acts{ width:100%; display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+.dg-bio-acts[hidden], .dg-bio-btn[hidden]{ display:none; }
+.dg-bio-btn{ min-height:44px; border-radius:12px; font:600 16px var(--dg-font); cursor:pointer; }
+.dg-bio-main{ height:48px; border:0; color:#fff; background:var(--dg-cta); }
+.dg-bio-alt{ height:44px; border:1px solid var(--dg-border-strong); background:var(--dg-surface-2); color:var(--dg-ink); font-weight:500; }
+.dg-bio-btn:active{ transform:scale(.98); }
+.dg-bio-btn:focus-visible{ outline:none; box-shadow:var(--dg-focus); }
+.pf-toggle[hidden]{ display:none; }
+/* Волна перехода в админку */
+.dg-bio-wave{ position:fixed; left:-10%; width:120%; height:125%; top:-125%; z-index:1400; pointer-events:none; }
+.dg-bio-wave svg{ display:block; width:100%; height:100%; }
+.dg-bio-wave.dg-bio-wave-go{ animation:dg-bio-wave .56s cubic-bezier(.6,0,.3,1) forwards; }
+.dg-bio-wave.dg-bio-wave-off{ opacity:0; transition:opacity .4s ease; }
+@keyframes dg-bio-wave{ to{ top:-8%; } }
+html.dg-calm .dg-bio *, html.dg-calm .dg-bio{ animation:none !important; transition:none !important; }
+@media (prefers-reduced-motion: reduce){ .dg-bio, .dg-bio *, .dg-bio-wave{ animation:none !important; transition:none !important; } }

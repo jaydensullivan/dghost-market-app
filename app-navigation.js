@@ -353,20 +353,15 @@ loadDeals();
 loadTradeOffers();
 } else if (name === 'admin'){
 if (totp2faStatus.enabled_admin){
-promptFor2faCode((I18N[currentLang] || I18N.ru).totp_prompt_admin_login).then(code => {
-if (!code){ switchTab('shop'); return; }
-fetch(API_BASE + '/api/2fa/verify', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ init_data: tg.initData, code: code })
+// Face ID, если включён на этом телефоне, иначе код (app-faceid.js).
+dgAdminUnlock().then(pass => {
+if (pass === null){ switchTab('shop'); return; }
+admin2faPass = pass || '';
+return ensureAdminScript().then(() => loadAdminPanel());
 })
-.then(r => { if (!r.ok) throw new Error('bad_code'); return r.json(); })
-.then(data => { admin2faPass = (data && data.admin_2fa) || ''; return ensureAdminScript(); })
-.then(() => loadAdminPanel())
 .catch(() => {
 showAlert((I18N[currentLang] || I18N.ru).totp_wrong_code);
 switchTab('shop');
-});
 });
 } else {
 ensureAdminScript().then(() => loadAdminPanel()).catch(() => showAlert(errorMessage('network')));

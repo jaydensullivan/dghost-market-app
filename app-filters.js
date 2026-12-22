@@ -672,6 +672,7 @@ document.getElementById('totp2faAdminToggleRow').style.display = isAdmin ? 'flex
 } else {
 toggles.style.display = 'none';
 }
+dgBioSyncToggle();
 }
 
 document.getElementById('setup2faBtn').addEventListener('click', () => {
