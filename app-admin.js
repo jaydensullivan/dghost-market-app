@@ -1817,7 +1817,7 @@ return `<details class="adm-ov-calc"${Object.values(custom).some(v => !v) ? ' op
 ${ADMIN_OV_CALC.map(([key, label, step]) => `<label><span>${escapeHtml(dict[label])}${custom[key] ? '' : ` <i>${escapeHtml(dict.admin_ov_approx)}</i>`}</span>
 <input type="number" inputmode="decimal" min="0" step="${step}" data-ov-calc="${key}" value="${cs[key] != null ? cs[key] : ''}"></label>`).join('')}
 <div class="shop-hint">${escapeHtml(dict.admin_ov_calc_hint.replace('{n}', cs.star_cost_uzs || 0))}</div>
-<button type="button" class="btn-secondary u-mt8" id="adminOvCalcSave">${escapeHtml(dict.admin_ov_save)}</button></details>`;
+<button type="button" class="steam-link-btn u-mt8" id="adminOvCalcSave">${escapeHtml(dict.admin_ov_save)}</button></details>`;
 }
 
 document.addEventListener('click', (e) => {
