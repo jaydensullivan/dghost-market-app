@@ -20,7 +20,13 @@ function app(opts){
     authCalls: 0,
     init(cb){ cb(); },
     requestAccess(o, cb){ cb(true); },
-    authenticate(o, cb){ this.authCalls++; opts.deny ? cb(false) : cb(true, this.stored); },
+    authenticate(o, cb){
+      this.authCalls++;
+      const card = vm.runInContext('dgBio.el', c);
+      this.cardDuringAuth = this.cardDuringAuth || !!(card && !card.hidden);
+      const deny = typeof opts.deny === 'function' ? opts.deny(this.authCalls) : opts.deny;
+      deny ? cb(false) : cb(true, this.stored);
+    },
     updateBiometricToken(t, cb){ this.stored = t; this.isBiometricTokenSaved = !!t; cb(true); },
   };
   if (opts.biometrics !== false) c.Telegram.WebApp.BiometricManager = bm;
@@ -31,6 +37,7 @@ function app(opts){
     var promptFor2faCode = () => Promise.resolve(${JSON.stringify(opts.code === undefined ? '123456' : opts.code)});
   `, c);
   sb.load('app-faceid.js');
+  vm.runInContext('var dgPhases = []; var dgPhase0 = dgBioPhase; dgBioPhase = function(p, o){ dgPhases.push([p, o]); return dgPhase0(p, o); };', c);
   sb.bm = bm;
   sb.unlock = () => vm.runInContext('dgAdminUnlock()', c);
   sb.posts = p => sb.requests.filter(r => r.method === 'POST' && r.path === p);
@@ -89,4 +96,24 @@ test('включение: пропуск и устройство уходят н
   assert.ok(await bm);
   assert.deepEqual(sb.posts('/api/2fa/biometric/enroll').map(r => [r.body.device_id, r.body.admin_2fa]), [['dev-1', 'PASS']]);
   assert.equal(sb.bm.stored, 'NEW-KEY');
+});
+
+test('во время системного Face ID своей карточки нет — только после', async () => {
+  const sb = app({ saved: true, routes: OK_LOGIN });
+  assert.equal(await sb.unlock(), 'PASS-BIO');
+  assert.equal(sb.bm.cardDuringAuth, false);
+});
+
+test('Face ID не прошёл → карточка «Ещё раз» → второй раз прошёл', async () => {
+  const sb = app({ saved: true, deny: n => n === 1, routes: OK_LOGIN });
+  const done = sb.unlock();
+  await new Promise(r => setTimeout(r, 50));
+  const card = vm.runInContext('dgBio.el', sb.ctx);
+  assert.ok(card && !card.hidden);
+  const [phase, o] = vm.runInContext('dgPhases[dgPhases.length - 1]', sb.ctx);
+  assert.equal(phase, 'fail');
+  o.onMain();
+  assert.equal(await done, 'PASS-BIO');
+  assert.equal(sb.bm.authCalls, 2);
+  assert.equal(sb.bm.cardDuringAuth, false);
 });
