@@ -540,6 +540,24 @@ if (lot){ goToScreen('shop'); setTimeout(() => openBuySheet(lot), 60); }
 }
 }
 
+// «N онлайн» под логотипом в шапке (как на старой главной): /api/home, раз в 2 минуты, пока вкладка видна.
+function renderBrandOnline(n){
+const el = document.getElementById('brandOnline');
+if (!el) return;
+el.hidden = !(n >= 3);
+if (!el.hidden) el.textContent = t('hm_online').replace('{n}', shortCount(n));
+}
+function loadBrandOnline(){
+if (document.hidden) return;
+fetch(API_BASE + '/api/home')
+.then(r => r.ok ? r.json() : null)
+.then(data => { if (data && data.online != null){ if (Array.isArray(data.popular)){ data._at = Date.now(); homeData = data; } renderBrandOnline(data.online); } })
+.catch(() => {});
+}
+loadBrandOnline();
+setInterval(loadBrandOnline, 120000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadBrandOnline(); });
+
 function loadHomeData(){
 fetch(API_BASE + '/api/home')
 .then(r => r.ok ? r.json() : null)

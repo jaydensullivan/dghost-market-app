@@ -114,7 +114,7 @@ window.dgSplashHide = hide;
 
 <div class="princess-bg" id="princessBg"></div>
 
-<div class="brand-tl"><img class="brand-logo" src="logo-120.webp" alt="DGhostMarket" width="40" height="40" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='logo.webp'}else{this.style.display='none'}"><span class="brand-space" id="brandSpace"></span></div>
+<div class="brand-tl"><img class="brand-logo" src="logo-120.webp" alt="DGhostMarket" width="40" height="40" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='logo.webp'}else{this.style.display='none'}"><span class="brand-txt"><span class="brand-space" id="brandSpace"></span><span class="brand-online" id="brandOnline" hidden></span></span></div>
 
 <div class="brand-tr" style="position:fixed; top:18px; z-index:500; display:flex; align-items:center; gap:8px;">
 <!-- Баланс продавца: нажатие — профиль, ⓘ — как работает холд. -->
@@ -1249,10 +1249,9 @@ window.dgSplashHide = hide;
 <div class="admin-today-list" id="adminTodayList"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
-<!-- «Обзор» (только владелец): оборот и прибыль, график, направления, поставщики (app-admin.js: loadAdminOverview). -->
+<!-- «Обзор» (только владелец): поставщики, люди в боте, сегодня, последние продажи (app-admin.js: loadAdminOverview). Деньги — в «Доходы и расходы». -->
 <div class="profile-section admin-group adm-ov" id="adminOverviewSection" data-group="overview" data-view="overview">
-<div class="adm-ov-head"><div class="profile-section-title" data-i18n="admin_ov_title">Обзор</div>
-<div class="adm-ov-seg" id="adminOvSeg"><button type="button" data-ov-days="1" data-i18n="admin_ov_today">Сегодня</button><button type="button" data-ov-days="7" class="on">7 дн</button><button type="button" data-ov-days="30">30 дн</button><button type="button" data-ov-days="90">90 дн</button></div></div>
+<div class="adm-ov-head"><div class="profile-section-title" data-i18n="admin_ov_title">Обзор</div></div>
 <div id="adminOvBody"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
@@ -1634,10 +1633,11 @@ window.dgSplashHide = hide;
 
 <!-- Витрина 22: сводка «Заработано на комиссиях» сверху (не сворачивается), под ней пополнено / выведено;
 затем строки «Депозиты гарантов» и «Отчёт в канал», внизу — Топ-10. ID прежние. -->
-<!-- «Доходы и расходы» (только владелец): по направлениям CS2 · NFT · Донат · Общее (app-admin.js: loadAdminPnl). -->
+<!-- «Доходы и расходы» (только владелец): CS2 · NFT-маркет · Подарки Telegram · Донат · Общее, раскрываются по одному; период или «от — до»; «Как считаем» (app-admin.js: loadAdminPnl). -->
 <div class="profile-section admin-group adm-pnl" id="adminPnlSection" data-group="finance" data-view="finance">
 <div class="adm-ov-head"><div class="profile-section-title" data-i18n="admin_pnl_title">Доходы и расходы</div>
-<div class="adm-ov-seg" id="adminPnlSeg"><button type="button" data-pnl-days="1" data-i18n="admin_ov_today">Сегодня</button><button type="button" data-pnl-days="7" class="on">7 дн</button><button type="button" data-pnl-days="30">30 дн</button><button type="button" data-pnl-days="90">90 дн</button></div></div>
+<div class="adm-ov-seg" id="adminPnlSeg"><button type="button" data-pnl-days="1" data-i18n="admin_ov_today">Сегодня</button><button type="button" data-pnl-days="7" class="on">7 дн</button><button type="button" data-pnl-days="30">30 дн</button><button type="button" data-pnl-days="90">90 дн</button><button type="button" data-pnl-range data-i18n-aria-label="admin_pnl_range" aria-label="Свой период">📅</button></div></div>
+<div class="adm-pnl-range" id="adminPnlRange" hidden><label><small data-i18n="admin_pnl_from">от</small><input type="date" id="adminPnlFrom"></label><label><small data-i18n="admin_pnl_to">до</small><input type="date" id="adminPnlTo"></label></div>
 <div id="adminPnlBody"><div class="skins-empty skins-empty-sm" data-i18n="loading">Загрузка...</div></div>
 </div>
 
@@ -3470,7 +3470,7 @@ window.dgSplashHide = hide;
 <script src="app-home.js?v=21"></script>
 <script src="app-desktop.js?v=3"></script>
 <script src="app-support.js?v=6"></script>
-<script src="app-spaces.js?v=27"></script>
+<script src="app-spaces.js?v=28"></script>
 <script src="app-pro.js?v=27"></script>
 <script src="app-studio.js?v=1"></script>
 <script src="app-snow.js?v=1"></script>
