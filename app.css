@@ -6434,6 +6434,35 @@ body[data-tab="admin"] .brand-tl, body[data-tab="admin"] .brand-tr{ visibility:h
 .adm-ov-calc label{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; color:var(--text); }
 .adm-ov-calc label i{ font-style:normal; color:var(--dg-warning); font-size:10.5px; }
 .adm-ov-calc input{ width:84px; flex:0 0 auto; padding:7px 9px; border-radius:10px; border:1px solid var(--red-dim); background:var(--bg); color:var(--text); font:inherit; text-align:right; }
+.adm-pnl-total{ padding:12px 13px; border-radius:16px; background:linear-gradient(145deg, rgb(var(--dg-primary-rgb) / .28), var(--surface)); border:1px solid rgb(var(--dg-primary-rgb) / .5); }
+.adm-pnl-total small, .adm-pnl-gmv small{ display:block; font-size:11px; color:var(--muted); }
+.adm-pnl-total > div > b{ display:block; font-size:22px; color:var(--text); font-variant-numeric:tabular-nums; }
+.adm-pnl-total .row{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 10px; margin-top:8px; font-size:12px; color:var(--muted); }
+.adm-pnl-total .res{ display:flex; justify-content:space-between; align-items:baseline; margin-top:8px; padding-top:8px; border-top:1px solid var(--red-dim); font-weight:800; color:var(--text); }
+.adm-pnl-total .res b{ font-size:17px; color:var(--dg-success); font-variant-numeric:tabular-nums; }
+.adm-pnl-total.neg .res b{ color:var(--dg-danger); }
+.adm-pnl b.neg{ color:var(--dg-danger); } .adm-pnl b.pos{ color:var(--dg-success); }
+.adm-pnl-card{ margin-top:10px; padding:11px 12px; border-radius:16px; background:var(--surface); border:1px solid var(--red-dim); }
+.adm-pnl-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.adm-pnl-name{ font-size:14px; font-weight:800; color:var(--text); }
+.adm-pnl-net{ font-size:15px; font-weight:800; color:var(--dg-success); white-space:nowrap; font-variant-numeric:tabular-nums; }
+.adm-pnl-net.neg{ color:var(--dg-danger); }
+.adm-pnl-gmv{ margin-top:8px; padding:9px 11px; border-radius:12px; background:rgb(var(--dg-primary-rgb) / .08); }
+.adm-pnl-gmv b{ display:block; font-size:18px; color:var(--text); font-variant-numeric:tabular-nums; }
+.adm-pnl-gmv span{ font-size:11px; color:var(--muted); }
+.adm-pnl-cols{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.adm-pnl-cols > div{ min-width:0; padding:8px 9px; border-radius:12px; border:1px solid var(--red-dim); display:flex; flex-direction:column; }
+.adm-pnl-cols .exp{ background:rgb(239 68 68 / .05); } .adm-pnl-cols .inc{ background:rgb(34 197 94 / .05); }
+.adm-pnl-h{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-bottom:4px; }
+.adm-pnl-line{ display:flex; flex-direction:column; gap:1px; padding:5px 0; font-size:11.5px; color:var(--text); }
+.adm-pnl-line + .adm-pnl-line{ border-top:1px dashed var(--red-dim); }
+.adm-pnl-line span{ min-width:0; line-height:1.3; }
+.adm-pnl-line i{ font-style:normal; margin-left:4px; font-size:10px; color:var(--muted); }
+.adm-pnl-line b{ white-space:nowrap; font-size:13px; font-variant-numeric:tabular-nums; }
+.adm-pnl-cols .exp .adm-pnl-line b, .adm-pnl-cols .exp .adm-pnl-sum{ color:var(--dg-danger); }
+.adm-pnl-cols .inc .adm-pnl-line b, .adm-pnl-cols .inc .adm-pnl-sum{ color:var(--dg-success); }
+.adm-pnl-sum{ margin-top:auto; padding-top:6px; border-top:1px solid var(--red-dim); text-align:right; font-size:14px; font-weight:800; font-variant-numeric:tabular-nums; }
+.adm-pnl-none{ color:var(--muted); font-size:12px; padding:4px 0; }
 
 /* ---- Админка: новый розыгрыш в 4 шага (app-admin.js: showRfStep) ---- */
 .rf-top{ display:flex; align-items:center; justify-content:space-between; margin:4px 0 10px; }

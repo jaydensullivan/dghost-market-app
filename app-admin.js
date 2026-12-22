@@ -62,7 +62,7 @@ return adminPermissions.includes(chip);
 // Блок — в своём мире; common — общее (кошелёк, клиенты, команда, поддержка,
 // платёжки) — только во «Все»; any — во всех мирах (Обзор, «Ждут тебя»).
 const SECTION_WORLD = {
-adminTodaySection: 'any', adminOverviewSection: 'any', adminQueueFilterSection: 'cs2',
+adminTodaySection: 'any', adminOverviewSection: 'any', adminPnlSection: 'any', adminQueueFilterSection: 'cs2',
 adminP2pSection: 'cs2', adminDisputesSection: 'cs2', adminKycSection: 'cs2', adminDepositsSection: 'cs2',
 adminDealsSection: 'cs2', adminHoldsSection: 'cs2', adminAuctionSection: 'cs2', adminActiveAuctionsSection: 'cs2',
 adminAuctionHistorySection: 'cs2', adminSetsSection: 'cs2', adminSellersSection: 'cs2', adminClientsHead: 'cs2', adminCommissionSection: 'cs2',
@@ -95,7 +95,7 @@ if (!worldAllows(el)) return false;
 // «Донат» (пополнения Arcadezy) — только владелец, как и на сервере.
 if (el.dataset.view === 'donat' && !isOwner) return false;
 // «Обзор» с оборотом и прибылью — тоже только владелец.
-if (el.id === 'adminOverviewSection' && !isOwner) return false;
+if ((el.id === 'adminOverviewSection' || el.id === 'adminPnlSection') && !isOwner) return false;
 return (!ADMIN_ONLY_SECTIONS.has(el.id) || isAdmin) && hasChipPermission(el.dataset.group);
 }
 
@@ -197,6 +197,7 @@ applyTabVisibility();
 // Вкладка без блоков этого мира — на «Сегодня».
 selectAdminTab(tabAllowed(currentAdminTab) ? currentAdminTab : 'today');
 if (adminOvRaw) renderAdminOverview(adminOvRaw);
+if (adminPnlRaw) renderAdminPnl(adminPnlRaw);
 if (adminRfHistoryRaw) renderAdminRaffleHistory(adminRfHistoryRaw);
 setRfPrizeType(rfPrizeType);
 loadAdminCounts();
@@ -1669,7 +1670,7 @@ grid.innerHTML = `<div class="skins-empty skins-empty-sm">${(I18N[currentLang] |
 function startAdminStatsLive(){
 stopAdminStatsLive();
 loadAdminStats();
-if (isOwner) loadAdminOverview();
+if (isOwner){ loadAdminOverview(); loadAdminPnl(); }
 // Обновляем не слишком часто — это счётчики за сутки/неделю,
 // секундная точность не нужна, а лишние запросы ни к чему.
 adminStatsLiveTimer = setInterval(loadAdminStats, 15000);
@@ -1830,6 +1831,66 @@ adminApiFetch('/api/admin/overview/settings', { method: 'POST', body })
 .then(() => { showToast((I18N[currentLang] || I18N.ru).admin_ov_saved); loadAdminOverview(); })
 .catch(err => showAlert(friendlyErrorMessage(err)))
 .finally(() => { btn.disabled = false; });
+});
+
+// ---------- «Доходы и расходы» по направлениям ----------
+// GET /api/admin/pnl?days= — у каждого направления оборот, расходы (слева) и доходы (справа).
+let adminPnlDays = 7, adminPnlRaw = null;
+const ADMIN_PNL_ICON = { cs2: '🔫', nft: '💎', donate: '⚡', common: '🏢' };
+const ADMIN_PNL_WORLD = { cs2: 'cs2', gifts: 'nft', topup: 'donate' };
+
+function pnlFull(n){ return (n < 0 ? '−' : '') + formatCoins(Math.abs(Math.round(n || 0))); }
+// Точное число без валюты — в колонках (сокращение «1,2 млн» прятало разницу).
+function pnlNum(n){ return Math.abs(Math.round(n || 0)).toLocaleString('ru-RU'); }
+
+function pnlLines(rows, sign, dict){
+if (!rows.length) return `<div class="adm-pnl-none">—</div>`;
+return rows.map(r => `<div class="adm-pnl-line"><span>${escapeHtml(dict['admin_pnl_l_' + r.key] || r.key)}<i>${r.count}</i></span><b>${sign}${escapeHtml(pnlNum(r.amount))}</b></div>`).join('');
+}
+
+function pnlCard(sec, dict){
+const neg = sec.net < 0;
+return `<div class="adm-pnl-card">
+<div class="adm-pnl-top"><span class="adm-pnl-name">${ADMIN_PNL_ICON[sec.key] || '•'} ${escapeHtml(dict['admin_pnl_sec_' + sec.key] || sec.key)}</span>
+<span class="adm-pnl-net${neg ? ' neg' : ''}">${neg ? '' : '+'}${escapeHtml(pnlFull(sec.net))}</span></div>
+${sec.key === 'common' ? '' : `<div class="adm-pnl-gmv"><small>${escapeHtml(dict.admin_pnl_turnover)}</small><b>${escapeHtml(pnlFull(sec.gmv))}</b><span>${escapeHtml(dict.admin_pnl_orders.replace('{n}', sec.orders))}</span></div>`}
+<div class="adm-pnl-cols">
+<div class="exp"><div class="adm-pnl-h">${escapeHtml(dict.admin_pnl_expense)}</div>${pnlLines(sec.expense, '−', dict)}<div class="adm-pnl-sum">−${escapeHtml(pnlNum(sec.expense_total))}</div></div>
+<div class="inc"><div class="adm-pnl-h">${escapeHtml(dict.admin_pnl_income)}</div>${pnlLines(sec.income, '+', dict)}<div class="adm-pnl-sum">+${escapeHtml(pnlNum(sec.income_total))}</div></div>
+</div></div>`;
+}
+
+function renderAdminPnl(d){
+adminPnlRaw = d;
+const dict = I18N[currentLang] || I18N.ru;
+const box = document.getElementById('adminPnlBody');
+if (!box) return;
+const only = ADMIN_PNL_WORLD[currentAdminWorld];
+const secs = (d.sections || []).filter(x => !only || x.key === only);
+const t = d.total || {}, cs = d.cost_settings || {};
+box.innerHTML = `${only ? '' : `<div class="adm-pnl-total${t.net < 0 ? ' neg' : ''}">
+<div><small>${escapeHtml(dict.admin_pnl_turnover)}</small><b>${escapeHtml(pnlFull(t.gmv))}</b></div>
+<div class="row"><span>${escapeHtml(dict.admin_pnl_expense)} <b class="neg">−${escapeHtml(pnlFull(t.expense))}</b></span><span>${escapeHtml(dict.admin_pnl_income)} <b class="pos">+${escapeHtml(pnlFull(t.income))}</b></span></div>
+<div class="res"><span>${escapeHtml(dict.admin_pnl_result)}</span><b>${t.net < 0 ? '' : '+'}${escapeHtml(pnlFull(t.net))}</b></div></div>`}
+${secs.map(x => pnlCard(x, dict)).join('')}
+<div class="shop-hint u-mt8">${escapeHtml(dict.admin_pnl_note.replace('{n}', cs.star_cost_uzs || 0))}</div>
+${d.rate_known ? '' : `<div class="shop-hint u-mt8">${escapeHtml(dict.admin_ov_no_rate)}</div>`}`;
+}
+
+function loadAdminPnl(){
+const box = document.getElementById('adminPnlBody');
+if (!box) return;
+adminApiFetch('/api/admin/pnl?days=' + adminPnlDays)
+.then(renderAdminPnl)
+.catch(err => { box.innerHTML = `<div class="skins-empty skins-empty-sm">${escapeHtml(friendlyErrorMessage(err))}</div>`; });
+}
+
+document.getElementById('adminPnlSeg').addEventListener('click', (e) => {
+const b = e.target.closest('[data-pnl-days]');
+if (!b) return;
+adminPnlDays = Number(b.dataset.pnlDays);
+document.querySelectorAll('#adminPnlSeg [data-pnl-days]').forEach(x => x.classList.toggle('on', x === b));
+loadAdminPnl();
 });
 
 function loadAdminOverview(){
