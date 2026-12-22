@@ -70,8 +70,23 @@ var r = 28 + k * 18, len = 2 * Math.PI * r;
 arcs += '<circle cx="160" cy="160" r="' + r + '" stroke="#fff" stroke-opacity="' + (0.95 - k * 0.09).toFixed(2) + '" stroke-width="' + (15 - k * 1.5) + '" stroke-dasharray="' + (len * 0.74).toFixed(1) + ' ' + len.toFixed(1) + '" stroke-dashoffset="' + (len * 0.3).toFixed(1) + '" transform="rotate(' + k * 41 + ' 160 160)"/>';
 }
 document.getElementById('dgSplashSwirl').innerHTML = arcs;
-el.classList.add(calm ? 'calm' : 'go');
 var ready = false, done = false, min = calm ? 0 : 2000;
+// Новый год (20.12–10.01): своя заставка из app-newyear.js. Не загрузилась за 1,8 с,
+// «меньше анимаций» или уже была в этой сессии — обычная.
+var ny = null, d = new Date(), q = location.search, seen = false;
+try { seen = sessionStorage.getItem('dg_ny') === '1'; } catch(e) {}
+var season = (d.getMonth() === 11 && d.getDate() >= 20) || (d.getMonth() === 0 && d.getDate() <= 10);
+if (/[?&]ny=1/.test(q)) { season = true; seen = false; }
+if (/[?&]ny=0/.test(q)) season = false;
+if (season && !calm && !seen && window.Promise){
+ny = window.dgSplashNY = { el: el, cancelled: false, minMs: 0, outro: null,
+ready: function(){ if (ny.cancelled) return; clearTimeout(ny.guard); clearTimeout(slow); t0 = Date.now(); min = ny.minMs; try { sessionStorage.setItem('dg_ny', '1'); } catch(e) {} tryHide(); },
+fallback: function(){ if (ny.cancelled) return; ny.cancelled = true; clearTimeout(ny.guard); window.dgSplashNY = ny = null; el.classList.add('go'); t0 = Date.now(); tryHide(); } };
+ny.guard = setTimeout(ny.fallback, 1800);
+var sc = document.createElement('script');
+sc.src = 'app-newyear.js?v=1'; sc.async = true; sc.onerror = function(){ if (ny) ny.fallback(); };
+document.head.appendChild(sc);
+} else el.classList.add(calm ? 'calm' : 'go');
 var slow = setTimeout(function(){
 if (done) return;
 var im = el.querySelector('.dg-splash-shady img');
@@ -79,14 +94,18 @@ im.onload = function(){ if (!done) el.classList.add('slow'); };
 im.src = im.getAttribute('data-src');
 }, 2600);
 function hide(){
-if (done) return; done = true; clearTimeout(slow);
+if (done) return;
+// новогодняя ещё грузит ресурсы — ждём её (не дольше guard)
+if (ny && !ny.outro && !ny.cancelled) return;
+done = true; clearTimeout(slow);
+if (ny && ny.outro){ el.style.pointerEvents = 'none'; ny.outro(function(){ el.remove(); }); return; }
 el.classList.add('gone');
 setTimeout(function(){ el.remove(); }, 500);
 }
 function tryHide(){ if (ready) setTimeout(hide, Math.max(0, min - (Date.now() - t0))); }
 document.addEventListener('DOMContentLoaded', function(){ ready = true; tryHide(); });
 el.addEventListener('click', function(){ if (ready) hide(); });
-setTimeout(hide, 8000);
+setTimeout(function(){ if (ny && !ny.outro && !ny.cancelled) ny.fallback(); hide(); }, 8000);
 window.dgSplashHide = hide;
 })();
 </script>
