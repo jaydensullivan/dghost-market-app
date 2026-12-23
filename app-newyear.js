@@ -301,6 +301,8 @@ function build(imgs){
 }
 
 function start(){
+  // Заставка уже сдалась по таймеру (медленная сеть) — тут делать нечего.
+  if (!NY || NY.cancelled) return;
   NY.started = true;
   var imgs;
   Promise.all(CORE.map(function(n){ return load(BASE + n + '.webp', 1600); }))
@@ -326,9 +328,9 @@ function start(){
   })
   .catch(function(e){
     try { console.warn('Новогодняя заставка выключена:', e && e.message); } catch(_) {}
-    NY.fallback();
+    if (!NY.cancelled) NY.fallback();
   });
 }
 
-try { start(); } catch(e) { NY.fallback(); }
+try { start(); } catch(e) { if (NY && !NY.cancelled) NY.fallback(); }
 })();
