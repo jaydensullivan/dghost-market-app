@@ -80,11 +80,11 @@ if (/[?&]ny=1/.test(q)) { season = true; seen = false; }
 if (/[?&]ny=0/.test(q)) season = false;
 if (season && !calm && !seen && window.Promise){
 ny = window.dgSplashNY = { el: el, cancelled: false, minMs: 0, outro: null,
-ready: function(){ if (ny.cancelled) return; clearTimeout(ny.guard); clearTimeout(slow); t0 = Date.now(); min = ny.minMs; try { sessionStorage.setItem('dg_ny', '1'); } catch(e) {} tryHide(); },
-fallback: function(){ if (ny.cancelled) return; ny.cancelled = true; clearTimeout(ny.guard); window.dgSplashNY = ny = null; el.classList.add('go'); t0 = Date.now(); tryHide(); } };
+ready: function(){ if (!ny || ny.cancelled) return; clearTimeout(ny.guard); clearTimeout(slow); t0 = Date.now(); min = ny.minMs; try { sessionStorage.setItem('dg_ny', '1'); } catch(e) {} tryHide(); },
+fallback: function(){ if (!ny || ny.cancelled) return; ny.cancelled = true; clearTimeout(ny.guard); window.dgSplashNY = ny = null; el.classList.add('go'); t0 = Date.now(); tryHide(); } };
 ny.guard = setTimeout(ny.fallback, 1800);
 var sc = document.createElement('script');
-sc.src = 'app-newyear.js?v=2'; sc.async = true; sc.onerror = function(){ if (ny) ny.fallback(); };
+sc.src = 'app-newyear.js?v=3'; sc.async = true; sc.onerror = function(){ if (ny) ny.fallback(); };
 document.head.appendChild(sc);
 } else el.classList.add(calm ? 'calm' : 'go');
 var slow = setTimeout(function(){
