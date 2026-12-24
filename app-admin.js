@@ -1424,7 +1424,7 @@ const on = id => document.getElementById(id).checked;
 return d.admin_sum_features
 .replace('{topup}', on('toggleTopupCard') ? d.admin_sum_yes : d.admin_sum_no)
 .replace('{withdraw}', on('toggleWithdrawCard') ? d.admin_sum_yes : d.admin_sum_no)
-.replace('{lot}', on('toggleDirectP2pPurchase') || on('toggleOcto') ? d.admin_sum_yes : d.admin_sum_no);
+.replace('{lot}', on('toggleDirectP2pPurchase') ? d.admin_sum_yes : d.admin_sum_no);
 }],
 adminHumoSection: ['🏦', () => document.getElementById('adminHumoState').textContent.split('\n')[0]],
 adminPromoSection: ['🎉', () => document.getElementById('adminPromoStatus2').textContent],
@@ -3068,12 +3068,6 @@ if (data.is_owner){ loadAdminGameTopup(); loadAdminGtPromos(); loadAdminHumo(); 
 document.getElementById('toggleTopupCard').checked = data.topup_card_enabled !== false;
 document.getElementById('toggleWithdrawCard').checked = data.withdraw_card_enabled !== false;
 document.getElementById('toggleDirectP2pPurchase').checked = data.direct_p2p_purchase_enabled === true;
-// Эквайринг банка: переключатель работает, только когда ключи заданы в Railway.
-const octoToggle = document.getElementById('toggleOcto');
-octoToggle.checked = data.octo_enabled !== false;
-octoToggle.disabled = !data.octo_configured;
-document.getElementById('adminOctoState').textContent = (I18N[currentLang] || I18N.ru)[
-!data.octo_configured ? 'admin_octo_no_keys' : (data.octo_test ? 'admin_octo_test' : 'admin_octo_live')];
 updateSettingsSummaries();
 })
 .catch(() => {});
@@ -3083,7 +3077,6 @@ loadAdminFinanceSummary();
 ['toggleTopupCard', 'topup_card'],
 ['toggleWithdrawCard', 'withdraw_card'],
 ['toggleDirectP2pPurchase', 'direct_p2p_purchase'],
-['toggleOcto', 'octo'],
 ].forEach(([elId, feature]) => {
 document.getElementById(elId).addEventListener('change', (e) => {
 const checkbox = e.target;
