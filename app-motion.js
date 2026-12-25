@@ -204,24 +204,56 @@ const offer = e.target.closest('[data-gt-offer]');
 if (offer) dgReplay(offer, 'dg-pop');
 }, true);
 
-// ---------- деньги: сумма досчитывает, рост вспыхивает зелёным ----------
+// ---------- деньги: цифры прокручиваются, рост вспыхивает зелёным ----------
 // el.dataset.dgMoney хранит прошлое значение; первый показ — сразу, без счёта.
-function dgSetMoney(el, value){
+// prev — прошлое значение, если элемент его ещё не знает (цена аукциона).
+// После прокрутки в элементе остаётся обычный текст.
+function dgSetMoney(el, value, prev){
 if (!el) return;
 const to = Number(value) || 0;
+if ((el.dataset.dgMoney === undefined || el.dataset.dgMoney === '') && prev !== undefined) el.dataset.dgMoney = String(Number(prev) || 0);
 const had = el.dataset.dgMoney !== undefined && el.dataset.dgMoney !== '';
 const from = had ? Number(el.dataset.dgMoney) : to;
 el.dataset.dgMoney = String(to);
-if (el.dgMoneyRaf) cancelAnimationFrame(el.dgMoneyRaf);
-if (!had || from === to || dgMotionCalm()){ el.textContent = formatCoins(to); return; }
+// То же значение пришло ещё раз, пока цифры крутятся, — не обрываем.
+if (had && from === to && el.dgMoneyTimer) return;
+clearTimeout(el.dgMoneyTimer);
+el.dgMoneyTimer = 0;
+el.removeAttribute('aria-label');
+if (!had || from === to || dgMotionCalm() || typeof el.animate !== 'function'){ el.textContent = formatCoins(to); return; }
 if (to > from){ el.classList.remove('dg-money-up'); void el.offsetWidth; el.classList.add('dg-money-up'); }
-const t0 = performance.now(), ms = 900;
-const step = (t) => {
-const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-el.textContent = formatCoins(Math.round(from + (to - from) * e));
-if (k < 1) el.dgMoneyRaf = requestAnimationFrame(step); else el.dgMoneyRaf = 0;
-};
-el.dgMoneyRaf = requestAnimationFrame(step);
+dgRollText(el, formatCoins(from), formatCoins(to), to > from ? 1 : -1);
+}
+function dgRollText(el, was, now, dir){
+const digit = c => c >= '0' && c <= '9';
+const ms = 750;
+el.textContent = '';
+el.setAttribute('aria-label', now);
+let started = false;
+for (let i = 0; i < now.length; i++){
+const c = now[i], old = was[was.length - now.length + i];
+if (!digit(c) || (!started && c === old)){ el.appendChild(document.createTextNode(c)); continue; }
+started = true;
+// Путь от старой цифры к новой: вверх при росте, вниз при падении.
+const path = [];
+let d = digit(old || '') ? Number(old) : 0;
+while (d !== Number(c)){ path.push(d); d = (d + dir + 10) % 10; }
+path.push(d);
+if (path.length === 1){ el.appendChild(document.createTextNode(c)); continue; }
+if (dir < 0) path.reverse();
+const cell = document.createElement('span'), col = document.createElement('span');
+cell.className = 'dg-odo';
+cell.dataset.d = c;
+col.className = 'dg-odo-col';
+col.innerHTML = path.map(n => `<i>${n}</i>`).join('');
+cell.innerHTML = `<b>${c}</b>`;
+cell.appendChild(col);
+el.appendChild(cell);
+const far = `translateY(${-(path.length - 1) / path.length * 100}%)`;
+col.animate([{ transform: dir > 0 ? 'none' : far }, { transform: dir > 0 ? far : 'none' }],
+{ duration: ms, delay: (now.length - i) * 18, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'both' });
+}
+el.dgMoneyTimer = setTimeout(() => { el.dgMoneyTimer = 0; el.textContent = now; el.removeAttribute('aria-label'); }, ms + now.length * 18 + 40);
 }
 
 // ---------- ошибка: встряска кнопки, по которой только что нажали ----------

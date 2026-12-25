@@ -28,7 +28,8 @@ const locale = currentLang === 'uz' ? 'uz-UZ' : (currentLang === 'en' ? 'en-US' 
 const since = p.since ? new Date(p.since).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) : '';
 const rating = p.rating_avg ? `${p.rating_avg} <span class="sp-sub">(${p.rating_count})</span>` : dict.sp_no_data;
 
-const lots = lastSkins.filter(s => s.seller_id === p.seller_id).slice(0, 10);
+const sellerLots = lastSkins.filter(s => s.seller_id === p.seller_id);
+const lots = (typeof sortByLotOrder === 'function' ? sortByLotOrder(sellerLots, p.lot_order) : sellerLots).slice(0, 10);
 const lotsHtml = lots.length ? `<div class="similar-title" style="margin-top:16px;">${dict.sp_lots}</div>
 <div class="similar-row">${lots.map(s => `
 <button type="button" class="similar-card" data-similar-id="${s.id}">
@@ -77,6 +78,7 @@ return r.json();
 })
 .then(p => {
 sellerProfileBody.innerHTML = sellerProfileHtml(p);
+if (typeof dgDepthRow === 'function') dgDepthRow(sellerProfileBody.querySelector('.similar-row'));
 loadSellerFollow(p.seller_id);
 })
 .catch(() => {

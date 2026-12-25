@@ -569,7 +569,7 @@ el.innerHTML = `<div class="shop-hint">${dict.wishlist_empty}</div>`;
 return;
 }
 el.innerHTML = items.map(item => `
-<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
+<div class="wl-item" style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.06);">
 <div>
 <div style="font-size:13px; color:var(--silver);">${escapeHtml(item.query)}</div>
 ${wishlistChipsHtml(item)}
@@ -587,13 +587,18 @@ document.getElementById('wishlistItemsList').addEventListener('click', (e) => {
 const btn = e.target.closest('[data-wishlist-remove]');
 if (!btn || !tg || !tg.initData) return;
 const itemId = btn.dataset.wishlistRemove;
+if (btn.disabled) return;
+btn.disabled = true;
 fetch(API_BASE + '/api/wishlist/' + itemId + '/remove', {
 method: 'POST',
 headers: { 'Content-Type': 'application/json' },
 body: JSON.stringify({ init_data: tg.initData })
 })
-.then(() => loadWishlist())
-.catch(() => {});
+.then(r => {
+if (!r.ok) throw new Error(errorMessage('network'));
+if (typeof dgCollapse === 'function') dgCollapse(btn.closest('.wl-item'), loadWishlist); else loadWishlist();
+})
+.catch(err => { btn.disabled = false; showErrorToast(err); });
 });
 
 document.getElementById('wishlistAddBtn').addEventListener('click', () => {
@@ -1990,6 +1995,7 @@ box.innerHTML = `<div class="similar-title">${dict.similar_title}</div>
 <div class="similar-price">${formatCoins(s.price)}</div>
 </button>`).join('')}</div>`;
 box.style.display = '';
+if (typeof dgDepthRow === 'function') dgDepthRow(box.querySelector('.similar-row'));
 }
 
 document.addEventListener('click', (e) => {
@@ -3442,4 +3448,11 @@ document.getElementById('buyCartBtn').addEventListener('click', () => {
 if (!pendingBuySkin) return;
 toggleCartItem(pendingBuySkin.id);
 syncBuyCartBtn(pendingBuySkin);
+// Добавили — фото летит в значок корзины рядом с «Купить» (на широком
+// экране его нет — в кнопку «В корзину»), значок подпрыгивает.
+if (cart.includes(pendingBuySkin.id) && typeof dgFlyTo === 'function'){
+const quick = document.getElementById('buyCartQuick');
+const bag = quick && quick.offsetParent ? quick : document.getElementById('buyCartBtn');
+dgFlyTo(document.getElementById('buyPhoto'), bag, () => dgReplay(bag, 'dg-bump'));
+}
 });

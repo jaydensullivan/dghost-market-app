@@ -72,16 +72,64 @@ function cartItemRowHtml(skin, buyOne){
 const photo = skin.photo_url
 ? `<img class="cart-item-photo" src="${escapeHtml(steamImg(skin.photo_url, 128, 96))}" alt="" onerror="this.style.display='none'">`
 : `<div class="cart-item-photo"></div>`;
-return `<div class="cart-item">
+return `<div class="dg-swipe" data-cart-row="${skin.id}">
+<button type="button" class="dg-swipe-del" data-cart-remove="${skin.id}" tabindex="-1" aria-hidden="true">${escapeHtml((I18N[currentLang] || I18N.ru).cart_delete)}</button>
+<div class="cart-item dg-swipe-row">
 ${photo}
 <div class="cart-item-info">
 <div class="cart-item-title">${escapeHtml(skin.title)}</div>
 <div class="cart-item-price">${formatCoins(skin.price)}</div>
 </div>
 ${buyOne ? `<button type="button" class="cart-item-buy" data-cart-buy="${skin.id}">${escapeHtml((I18N[currentLang] || I18N.ru).cart_buy_one)}</button>` : ''}
-<button type="button" class="cart-item-remove" data-cart-remove="${skin.id}">✕</button>
+<button type="button" class="cart-item-remove" data-cart-remove="${skin.id}" aria-label="${escapeHtml((I18N[currentLang] || I18N.ru).cart_delete)}: ${escapeHtml(skin.title)}">✕</button>
+</div>
 </div>`;
 }
+
+function setCartTotal(total){
+const el = document.getElementById('cartTotalAmount');
+if (typeof dgSetMoney === 'function') dgSetMoney(el, total); else el.textContent = formatCoins(total);
+}
+
+// Открытие корзины: сумма — сразу, без прокрутки от прошлого раза.
+function openCartOverlay(){
+delete document.getElementById('cartTotalAmount').dataset.dgMoney;
+cartRemoved = null;
+document.getElementById('cartUndo').hidden = true;
+renderCartOverlay();
+document.getElementById('cartStatus').textContent = '';
+document.getElementById('cartOverlay').classList.add('show');
+}
+
+// ✕, «Удалить» и свайп: лот уходит из корзины сразу, строка схлопывается,
+// список перерисовывается, когда доиграла последняя. «Вернуть» ставит лот
+// на прежнее место.
+let cartRemoved = null;
+let cartCollapsing = 0;
+function removeCartRow(id){
+const at = cart.indexOf(id);
+if (at === -1) return;
+cart = cart.filter(x => x !== id);
+applyFiltersAndRender();
+updateCartFab();
+cartRemoved = { id, at };
+document.getElementById('cartUndo').hidden = false;
+const row = document.querySelector(`#cartItemsList [data-cart-row="${id}"]`);
+const done = () => { if (--cartCollapsing <= 0){ cartCollapsing = 0; renderCartOverlay(); } };
+cartCollapsing++;
+if (row && typeof dgCollapse === 'function') dgCollapse(row, done); else done();
+}
+document.getElementById('cartUndoBtn').addEventListener('click', () => {
+const back = cartRemoved;
+cartRemoved = null;
+document.getElementById('cartUndo').hidden = true;
+if (!back || cart.includes(back.id)) return;
+cart.splice(Math.min(back.at, cart.length), 0, back.id);
+applyFiltersAndRender();
+updateCartFab();
+renderCartOverlay();
+if (typeof dgExpand === 'function') dgExpand(document.querySelector(`#cartItemsList [data-cart-row="${back.id}"]`));
+});
 
 function renderCartOverlay(){
 const list = document.getElementById('cartItemsList');
@@ -91,7 +139,7 @@ const items = cart.map(id => lastSkins.find(s => s.id === id)).filter(Boolean);
 const balanceEl = document.getElementById('cartBalanceHint');
 if (!items.length){
 list.innerHTML = shadyEmpty('peek', dict.cart_empty, dict.shady_cart_s, 'sm');
-document.getElementById('cartTotalAmount').textContent = formatCoins(0);
+setCartTotal(0);
 document.getElementById('cartCheckoutBtn').disabled = true;
 balanceEl.textContent = '';
 return;
@@ -100,7 +148,7 @@ return;
 const total = items.reduce((sum, s) => sum + s.price, 0);
 const topupBtn = document.getElementById('cartTopupBtn');
 topupBtn.hidden = true;
-document.getElementById('cartTotalAmount').textContent = formatCoins(total);
+setCartTotal(total);
 // Гость в браузере: баланса у него нет — кнопка ведёт ко входу
 // (её перехватывает app-web.js), без «не хватает денег».
 if (window.DG_WEB && !window.DG_WEB.loggedIn){
@@ -145,11 +193,11 @@ return;
 }
 const btn = e.target.closest('[data-cart-remove]');
 if (!btn) return;
-const id = Number(btn.dataset.cartRemove);
-cart = cart.filter(x => x !== id);
-renderCartOverlay();
-applyFiltersAndRender();
-updateCartFab();
+removeCartRow(Number(btn.dataset.cartRemove));
+});
+// app-touch.js подключён позже этого файла.
+window.addEventListener('DOMContentLoaded', () => {
+if (typeof dgSwipeList === 'function') dgSwipeList(document.getElementById('cartItemsList'), row => removeCartRow(Number(row.dataset.cartRow)));
 });
 
 document.getElementById('cartCheckoutBtn').addEventListener('click', () => {

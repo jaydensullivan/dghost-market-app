@@ -221,12 +221,13 @@ const box = document.getElementById('rfResult');
 const won = me && me.is_winner;
 box.innerHTML = `<div class="raffle-result-title">${dict.rf_finished}</div>`
 + (c.winner
-? `<div class="raffle-result-row">🏆 ${(c.winners && c.winners.length > 1) ? dict.rf_winners : dict.rf_winner}: <b>${escapeHtml((c.winners && c.winners.length ? c.winners : [c.winner]).join(', '))}</b>${won ? ` <span class="gw-you">${dict.gw_you}</span>` : ''}</div>`
+? `<div class="raffle-result-row">🏆 ${(c.winners && c.winners.length > 1) ? dict.rf_winners : dict.rf_winner}: <b id="rfWinnerName">${escapeHtml((c.winners && c.winners.length ? c.winners : [c.winner]).join(', '))}</b>${won ? ` <span class="gw-you">${dict.gw_you}</span>` : ''}</div>`
 : `<div class="raffle-result-row">${dict.rf_no_winner}</div>`)
 + `<div class="raffle-result-row">🎁 ${dict.rf_prize}: <b>${escapeHtml(c.title)}</b></div>`
 + (won ? `<div class="raffle-hint">${c.delivered ? dict.rf_delivered : (c.prize_gift ? dict.rf_you_won_gift : (c.prize_stars ? dict.rf_you_won_stars : dict.rf_you_won))}</div>` : '')
 + (!won ? `<div class="raffle-lost">${c.prize_stars ? dict.rf_not_won_stars : c.prize_gift ? dict.rf_not_won_gift : dict.rf_not_won}</div>`
 + `<button type="button" class="cta raffle-cta" id="rfMarketBtn">${c.prize_stars ? dict.rf_open_stars : c.prize_gift ? dict.rf_open_gifts : dict.rf_open_market}</button>` : '');
+if (typeof dgDecodeOnce === 'function') dgDecodeOnce(document.getElementById('rfWinnerName'), 'raffle-' + c.id);
 const btn = document.getElementById('rfMarketBtn');
 // Приз не скин — ведём туда, где такое покупают, а не в поиск скинов по «100 ⭐ Stars».
 if (btn) btn.onclick = () => c.prize_stars ? openStarsFromRaffle() : c.prize_gift ? goToScreen('gifts') : openMarketFor(c.title);
@@ -287,6 +288,28 @@ box.innerHTML = `<div class="gw-block-title">${dict.rf_history}</div>` + items.m
 box.style.display = '';
 }
 
+// Кружки последних участников (сервер отдаёт только первые буквы имён):
+// лежат стопкой, по нажатию раскрываются веером.
+const RF_FACE_COLORS = ['#7A3FF2', '#C2410C', '#BE185D', '#0369A1', '#047857'];
+function renderRaffleFaces(c){
+const box = document.getElementById('rfFaces');
+if (!box) return;
+const faces = c.faces || [];
+box.style.display = faces.length > 1 ? '' : 'none';
+if (faces.length < 2) return;
+const rest = Math.max(0, c.participants - faces.length);
+const html = faces.map((ch, i) => `<span style="--i:${i};background:${RF_FACE_COLORS[i % RF_FACE_COLORS.length]}">${escapeHtml(ch)}</span>`).join('')
++ (rest ? `<span class="more" style="--i:${faces.length}">+${rest > 999 ? '999' : rest}</span>` : '');
+box.style.setProperty('--n', faces.length + (rest ? 1 : 0));
+// Тот же состав — не трогаем: страница обновляется сама, веер не должен схлопываться.
+if (box._html !== html){ box._html = html; box.innerHTML = html; }
+}
+document.getElementById('rfFaces').addEventListener('click', (e) => {
+const box = e.currentTarget;
+box.setAttribute('aria-expanded', box.classList.toggle('open') ? 'true' : 'false');
+if (typeof haptic === 'function') haptic('light');
+});
+
 function renderRaffle(){
 const dict = rfDict();
 const data = raffleData || {};
@@ -307,6 +330,7 @@ document.getElementById('rfTitle').textContent = c.title;
 renderRaffleHero(c);
 document.getElementById('rfValue').textContent = c.prize_value ? formatCoins(c.prize_value) : (c.prize_stars ? '⭐ ' + c.prize_stars : '—');
 document.getElementById('rfParticipants').textContent = c.participants;
+renderRaffleFaces(c);
 document.getElementById('rfJoin').style.display = active ? '' : 'none';
 document.getElementById('rfResult').style.display = active ? 'none' : '';
 document.getElementById('rfTimeLabel').textContent = active ? dict.rf_left : dict.rf_drawn_at;

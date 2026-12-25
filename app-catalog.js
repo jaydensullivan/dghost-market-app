@@ -316,7 +316,11 @@ box.innerHTML = THEMES.map(t => `<button type="button" class="theme-btn${t.id ==
 
 document.addEventListener('click', (e) => {
 const tb = e.target.closest ? e.target.closest('[data-theme-id]') : null;
-if (tb) { applyTheme(tb.dataset.themeId); return; }
+if (tb) {
+const id = tb.dataset.themeId;
+if (id !== currentTheme && typeof dgThemeWipe === 'function') dgThemeWipe(tb, () => applyTheme(id)); else applyTheme(id);
+return;
+}
 const lb = e.target.closest ? e.target.closest('[data-layout-cycle]') : null;
 if (lb) {
 applyCardLayout(currentCardLayout === 'large' ? '' : 'large');
