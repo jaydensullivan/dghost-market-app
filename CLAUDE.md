@@ -12,3 +12,6 @@ node tools/lint-check.js                  # вызовы несуществую�
 
 Функции из лениво грузящихся файлов (app-3d.js, app-admin.js) вызывать
 под проверкой `typeof X === 'function'` в той же строке.
+
+`two-worlds/` — отдельная игра бота Shady (/rpg), с маркетом не связана: свои модули ES, тесты
+`tests/two-worlds*.test.js`, ТЗ и отчёты этапов — `docs/two-worlds/`.
