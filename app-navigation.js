@@ -167,11 +167,12 @@ stack = document.createElement('div');
 stack.id = 'toastStack';
 stack.className = 'toast-stack';
 document.body.appendChild(stack);
+window.addEventListener('resize', dgToastPile);
 }
 // Тот же повод (opts.key, например переключение вида карточек) — заменяем, а не копим.
 if (opts.key) stack.querySelectorAll('.toast').forEach(t => { if (t.dataset.key === opts.key) t.remove(); });
-// Не больше двух одновременно — старые уходят первыми.
-while (stack.children.length >= 2) stack.firstChild.remove();
+// Не больше трёх одновременно — старые уходят первыми.
+while (stack.children.length >= 3) stack.firstChild.remove();
 
 const type = opts.type || 'info';
 const icon = type === 'error' ? '⚠️' : type === 'success' ? '✅' : 'ℹ️';
@@ -189,8 +190,10 @@ textEl.textContent = message;
 toast.append(iconEl, textEl);
 
 const close = () => {
+if (toast.classList.contains('bye')) return;
 toast.classList.remove('show');
-setTimeout(() => toast.remove(), 220);
+toast.classList.add('bye');
+setTimeout(() => { toast.remove(); dgToastPile(); }, 220);
 };
 
 if (opts.actionLabel && opts.onAction){
@@ -201,11 +204,43 @@ btn.addEventListener('click', () => { close(); opts.onAction(); });
 toast.appendChild(btn);
 }
 
-toast.addEventListener('click', (e) => { if (!e.target.closest('.toast-action')) close(); });
+// Одно уведомление нажатие закрывает, стопку — раскрывает; в раскрытой — закрывает нажатое.
+toast.addEventListener('click', (e) => {
+if (e.target.closest('.toast-action')) return;
+if (stack.children.length > 1 && !stack.classList.contains('open')){ stack.classList.add('open'); dgToastPile(); return; }
+close();
+});
 stack.appendChild(toast);
-requestAnimationFrame(() => toast.classList.add('show'));
+dgToastPile();
+requestAnimationFrame(() => { toast.classList.add('show'); dgToastPile(); });
 if (type === 'success' && typeof haptic === 'function') haptic('success');
-setTimeout(close, opts.duration || (opts.onAction ? 6000 : 3500));
+// Стопку раскрыли — человек читает, не убираем из-под пальца.
+const expire = () => { if (stack.classList.contains('open')) setTimeout(expire, 2500); else close(); };
+setTimeout(expire, opts.duration || (opts.onAction ? 6000 : 3500));
+}
+
+// Стопка уведомлений: новое спереди, старые выглядывают из-за него сверху.
+// Раскрытая сама складывается через 6 секунд: иначе висела бы вечно.
+let dgToastFold = 0;
+function dgToastPile(){
+const stack = document.getElementById('toastStack');
+if (!stack) return;
+const all = [...stack.children].filter(t => !t.classList.contains('bye')).reverse();
+if (all.length < 2) stack.classList.remove('open');
+const open = stack.classList.contains('open');
+clearTimeout(dgToastFold);
+if (open) dgToastFold = setTimeout(() => { stack.classList.remove('open'); dgToastPile(); }, 6000);
+all.forEach(t => { t.style.height = ''; });
+const front = all.length ? all[0].offsetHeight : 0;
+let up = 0;
+all.forEach((t, k) => {
+const behind = k > 0 && !open;
+t.classList.toggle('behind', behind);
+if (behind) t.style.height = front + 'px';
+t.style.setProperty('--ty', (open ? -up : -k * 9) + 'px');
+t.style.setProperty('--ts', behind ? String(1 - k * 0.05) : '1');
+up += t.offsetHeight + 8;
+});
 }
 
 // Ошибка запроса одной строкой: текст через friendlyErrorMessage

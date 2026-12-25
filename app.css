@@ -2142,12 +2142,14 @@ right:12px;
 /* Над нижним меню (~70 px), а не поверх «Маркет / Сделки / Профиль». */
 bottom:calc(84px + env(safe-area-inset-bottom, 0px));
 z-index:20000;
-display:flex;
-flex-direction:column;
-gap:8px;
 pointer-events:none;
 }
 .toast{
+position:absolute;
+left:0;
+right:0;
+bottom:0;
+transform-origin:50% 0;
 display:flex;
 align-items:center;
 gap:10px;
@@ -2163,10 +2165,13 @@ line-height:1.35;
 box-shadow:0 8px 24px rgba(0,0,0,0.45);
 pointer-events:auto;
 opacity:0;
-transform:translateY(12px);
-transition:opacity .2s ease, transform .2s ease;
+transform:translateY(40px);
+transition:opacity .2s ease, transform .34s cubic-bezier(.2,1.1,.3,1);
 }
-.toast.show{ opacity:1; transform:none; }
+.toast.show{ opacity:1; transform:translateY(var(--ty, 0px)) scale(var(--ts, 1)); }
+/* Старые в стопке: видна только верхняя кромка, текст — после раскрытия. */
+.toast.behind{ overflow:hidden; }
+.toast.behind > *{ opacity:0; pointer-events:none; }
 .toast-error{ border-color:rgba(214,92,92,0.55); }
 .toast-success{ border-color:rgba(92,214,120,0.5); }
 .toast-icon{ flex:none; font-size:15px; }
@@ -8683,3 +8688,46 @@ body.theme-light .dg-bio{ background:rgb(28 22 38 / .4); }
 @keyframes dg-bio-wave{ to{ top:-8%; } }
 html.dg-calm .dg-bio *, html.dg-calm .dg-bio{ animation:none !important; transition:none !important; }
 @media (prefers-reduced-motion: reduce){ .dg-bio, .dg-bio *, .dg-bio-wave{ animation:none !important; transition:none !important; } }
+
+/* ---------- жесты и переходы (app-touch.js) ---------- */
+/* Цифры денег прокручиваются: невидимая цифра держит место и базовую линию. */
+.dg-odo{ position:relative; display:inline-block; clip-path:inset(0 -1px); }
+.dg-odo b{ font:inherit; visibility:hidden; }
+.dg-odo-col{ position:absolute; left:0; top:0; }
+.dg-odo-col i{ display:block; font-style:normal; }
+
+/* Новая тема расходится кругом поверх старой. */
+html.dg-theme-vt::view-transition-old(root), html.dg-theme-vt::view-transition-new(root){ animation:none; mix-blend-mode:normal; }
+html.dg-theme-vt::view-transition-new(root){ z-index:2; }
+
+.dg-swipe{ position:relative; overflow:hidden; border-radius:10px; margin-bottom:8px; }
+.dg-swipe .cart-item{ margin-bottom:0; }
+.dg-swipe-row{ position:relative; background:var(--surface); touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.dg-swipe-del{ position:absolute; top:0; right:0; bottom:0; width:92px; border:0; background:none; color:#fff; font:600 13px/1 'Inter', sans-serif; cursor:pointer; visibility:hidden; transition:transform .2s; }
+.dg-swipe.on{ background:#B4304A; }
+.dg-swipe.on .dg-swipe-del{ visibility:visible; }
+.dg-swipe.far .dg-swipe-del{ transform:scale(1.15); }
+.cart-undo{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 4px 2px 12px; border:1px solid var(--red-dim); border-radius:10px; font-size:13px; color:var(--muted); }
+.cart-undo[hidden]{ display:none; }
+.cart-undo button{ min-height:40px; padding:0 12px; border:0; background:none; color:var(--dg-ink); font:600 13px/1 'Inter', sans-serif; cursor:pointer; }
+
+.dg-fly{ position:fixed; z-index:21000; object-fit:contain; pointer-events:none; }
+.dg-bump{ animation:dgBump .45s var(--m-ease); }
+@keyframes dgBump{ 40%{ transform:scale(1.18); } }
+
+.similar-row.dg-depth{ gap:4px; padding:12px calc(50% - 68px); scroll-snap-type:x mandatory; scrollbar-width:none; }
+.similar-row.dg-depth::-webkit-scrollbar{ display:none; }
+.similar-row.dg-depth .similar-card{ flex-basis:136px; scroll-snap-align:center; }
+
+.rf-faces{ position:relative; display:block; width:calc(40px + (var(--n) - 1) * 26px); max-width:100%; height:40px; margin:4px auto 14px; padding:0; border:0; background:none; cursor:pointer; transition:width .4s cubic-bezier(.2,1.2,.35,1); }
+.rf-faces span{ position:absolute; left:0; top:0; width:40px; height:40px; border-radius:50%; border:2px solid var(--bg); display:grid; place-items:center; color:#fff; font:700 14px/1 'Inter', sans-serif; z-index:calc(10 - var(--i)); transform:translateX(calc(var(--i) * 26px)); transition:transform .45s cubic-bezier(.2,1.3,.35,1); }
+.rf-faces .more{ background:var(--dg-surface-2); border-color:var(--red-dim); color:var(--muted); font-size:11px; }
+.rf-faces.open{ width:calc(40px + (var(--n) - 1) * 48px); }
+.rf-faces.open span{ transform:translateX(calc(var(--i) * 48px)); }
+
+.lot-order-row{ position:relative; display:flex; align-items:center; gap:10px; padding:8px 2px 8px 10px; margin-bottom:8px; border:1px solid var(--red-dim); border-radius:10px; background:var(--surface); }
+.lot-order-row.lift{ z-index:3; border-color:var(--dg-ink); box-shadow:0 14px 30px rgba(0,0,0,0.6); }
+.lot-order-handle{ flex:none; width:46px; height:44px; border:0; background:none; color:var(--muted); font-size:19px; cursor:grab; touch-action:none; }
+
+html.dg-calm .toast, html.dg-calm .rf-faces, html.dg-calm .rf-faces span, html.dg-calm .dg-swipe-del{ transition:none; }
+@media (prefers-reduced-motion: reduce){ .toast, .rf-faces, .rf-faces span, .dg-swipe-del{ transition:none; } .dg-bump{ animation:none; } }

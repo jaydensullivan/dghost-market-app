@@ -95,7 +95,7 @@ auctionsData.forEach(a => {
 const prev = prevById[a.auction_id];
 const priceEl = document.getElementById('auctionPrice_' + a.auction_id);
 if (priceEl && prev.current_price !== a.current_price){
-priceEl.textContent = formatCoins(a.current_price);
+if (typeof dgSetMoney === 'function') dgSetMoney(priceEl, a.current_price, prev.current_price); else priceEl.textContent = formatCoins(a.current_price);
 const card = document.getElementById('auctionCard_' + a.auction_id);
 card.classList.remove('au-flash');
 void card.offsetWidth; // перезапуск анимации

@@ -163,6 +163,7 @@ function renderMyLots(){
 const dict = I18N[currentLang] || I18N.ru;
 const box = document.getElementById('myLotsList');
 if (!currentUserId){
+document.getElementById('lotOrderBtn').hidden = true;
 // Внутри Telegram профиль просто не загрузился (сеть, сервер) — совет
 // «открой через Telegram» там невыполним: показываем повтор.
 box.innerHTML = (tg && tg.initData)
@@ -183,6 +184,7 @@ btn.dataset.promoOpen = 'skins:' + card.dataset.card;
 btn.textContent = dict.promo_btn;
 card.appendChild(btn);
 });
+document.getElementById('lotOrderBtn').hidden = mine.length < 2;
 markOverpricedLots(mine);
 }
 
@@ -219,9 +221,7 @@ document.getElementById('lotsDealsBtn').addEventListener('click', () => goToScre
 // ---------- корзина (значок в шапке) ----------
 
 document.getElementById('navCartBtn').addEventListener('click', () => {
-renderCartOverlay();
-document.getElementById('cartStatus').textContent = '';
-document.getElementById('cartOverlay').classList.add('show');
+openCartOverlay();
 });
 
 // ---------- баланс в шапке ----------
