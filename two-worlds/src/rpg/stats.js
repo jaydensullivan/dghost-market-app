@@ -1,6 +1,7 @@
 // Единственное место, где из характеристик, вещей, навыков, класса и титулов получаются боевые показатели.
-import { SHADOW, HERO as H, CAPS, LUCK, ITEM, FIGHT } from './balance.js';
-import { STATS, WEAPONS, OFFHANDS, TITLES, CLASSES, LORD, EFFECTS, NODES } from './data.js';
+import { SHADOW, TOWN, HERO as H, CAPS, LUCK, ITEM, FIGHT } from './balance.js';
+import { level } from './guilds.js';
+import { STATS, WEAPONS, OFFHANDS, TITLES, CLASSES, LORD, EFFECTS, NODES, GUILDS, TONICS } from './data.js';
 
 const cap = (v, k) => Math.min(CAPS[k], Math.max(0, v));
 export const power = it => it ? (1 + it.up * ITEM.upStep) * (it.aw ? 1 + ITEM.awake : 1) : 0; // во сколько раз вещь сильнее неулучшенной
@@ -19,6 +20,7 @@ function bonuses(s, items) {
   for (const k in s.skills) if (NODES[k]?.mod) add(NODES[k].mod, s.skills[k]);
   if (s.cls) add(CLASSES[s.cls].mod); if (s.lord) add(LORD.mod);
   for (const it of items) for (const f of it.fx) if (EFFECTS[f]) add(EFFECTS[f].mod);
+  for (const k in GUILDS) add(GUILDS[k].mod, level(s, k)); for (const k in s.tonics) add(TONICS[k].mod, s.tonics[k].x > 1 ? TOWN.strong : 1);
   return m;
 }
 

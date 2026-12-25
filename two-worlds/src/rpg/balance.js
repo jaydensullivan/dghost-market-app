@@ -44,6 +44,18 @@ export const SHADOW = {
   heal: 0.04, healHero: 0.035, healSquad: 0.12, rally: 5, rallyUp: 0.25, lazy: 6, lazyHit: 0.2, // lazy: герой не бьёт столько секунд — урон теней по стражу падает
 };
 
+// Город. Цены растут с рангом; скидку даёт Торговый дом
+export const TOWN = {
+  gear: 6, potion: 25, potionRank: 30, herb: 15, herbRank: 12, ore: 18, oreRank: 12, orePack: 5,
+  craft: { rare: { rar: 2, gold: 160, ore: 8, oreRank: 5, cores: 0 }, epic: { rar: 3, gold: 450, ore: 20, oreRank: 10, cores: 2 } },
+  brew: 8, brewRank: 8, brewHerb: 2, tonic: 40, tonicRank: 60, tonicHerb: 3, tonics: 2, tonicRuns: 2, strong: 1.6, ess: 5, essHerb: 2, essOre: 4, chestHerb: 1,
+};
+// Гильдии: steps — репутация для уровней 0–5, gifts — подарки за уровень, perk — во сколько раз действует бонус гильдии на уровне
+export const GUILD = {
+  active: 4, gold: 70, goldRank: 110, xp: 60, xpLvl: 22, rep: 50, big: 4, bigRep: 3, discount: 0.03, steps: [0, 100, 250, 500, 900, 1500], week: { kill: 60, clear: 5, contract: 3 },
+  gifts: [null, { gold: 150, herb: 3 }, { ore: 15, herb: 3 }, { cores: 2 }, { ore: 30, ess: 30 }, { cores: 5, gold: 2000 }],
+};
+
 // Вещи
 export const DROP = [null, [0.33, 0.35, 0.36, 0.36, 0.36, 0.36], [0.17, 0.19, 0.21, 0.22, 0.23, 0.24], [0.05, 0.065, 0.08, 0.095, 0.11, 0.125], [0.012, 0.018, 0.024, 0.03, 0.036, 0.042], [0, 0.002, 0.005, 0.008, 0.012, 0.017], [0, 0, 0, 0.002, 0.004, 0.006]];
 export const ITEM = { rarMul: 0.17, bonBase: 1.5, bonRank: 1.3, upStep: 0.1, awake: 0.15 };

@@ -1,19 +1,20 @@
 // Экран Системы: полоски, кнопки, меню, уведомления, миникарта.
-import { RANKS, RANK_COLOR, RANK_LEVEL, STATS, SKILLS, NODES, BRANCHES, MAX_SKILL, RARITY, WEAPONS, SLOTS, CELLS, EFFECTS, UNIQUES, CLASSES, LORD, GRADES, SHADE_RAR, ORDERS, DUNGEONS, BOSSES, STORY, TITLES } from './data.js';
+import { RANKS, RANK_COLOR, RANK_LEVEL, STATS, SKILLS, NODES, BRANCHES, MAX_SKILL, RARITY, WEAPONS, SLOTS, CELLS, EFFECTS, UNIQUES, CLASSES, LORD, GUILDS, GRADES, SHADE_RAR, ORDERS, DUNGEONS, BOSSES, STORY, TITLES } from './data.js';
 import { power } from './stats.js';
 import { FIGHT, RED, SHADOW } from './balance.js';
 import * as shades from './shadows.js';
+import * as town from './townui.js';
 import { trapped, bossOf } from './rooms.js';
 import { cost, can, chance, oreOf } from './items.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), N = v => Math.max(0, Math.ceil(v)).toLocaleString('ru-RU');
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, P = v => Math.round(v * 100) + '%';
-const TABS = [['hero', 'Герой'], ['bag', 'Вещи'], ['skill', 'Навыки'], ['army', 'Тени'], ['quest', 'Задания'], ['gate', 'Порталы'], ['more', 'Ещё']];
+const TABS = [['hero', 'Герой'], ['bag', 'Вещи'], ['skill', 'Навыки'], ['army', 'Тени'], ['quest', 'Задания'], ['guild', 'Гильдии'], ['gate', 'Порталы'], ['more', 'Ещё']];
 const bar = (v, m, c) => `<i class="bar ${c}"><i style="width:${Math.min(100, Math.max(0, v / m * 100)).toFixed(1)}%"></i></i>`;
 
 export class UI {
   constructor(state, act) {
-    this.S = state; this.act = act; this.tab = 'hero'; this.open = false; this.queue = []; this.last = {}; this.filter = 'all'; this.item = null; this.want = null; this.sort = 'power'; this.shade = null; this.versus = null; this.melt = null; this.tint();
+    this.S = state; this.act = act; this.tab = 'hero'; this.open = false; this.queue = []; this.last = {}; this.filter = 'all'; this.item = null; this.want = null; this.sort = 'power'; this.shade = null; this.versus = null; this.melt = null; this.place = null; this.leave = null; this.make = { slot: 'weapon', type: 0 }; this.tint();
     $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('');
     $('tabs').addEventListener('click', e => { const k = e.target.dataset?.tab; if (k) this.show(k); });
     $('body').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) this.do(b.dataset.do, b.dataset.v); });
@@ -23,7 +24,10 @@ export class UI {
   }
   get paused() { return this.open || !$('system').hidden; }
   show(tab) { this.tab = tab; this.open = true; $('menu').hidden = false; this.render(); $('body').scrollTop = 0; }
-  hide() { this.open = false; $('menu').hidden = true; this.S.save(); }
+  visit(place) { this.place = place; this.item = null; this.show('shop'); } // лавка: экран вне вкладок, открывается только у её хозяина
+  shop() { return town.shop(this); }
+  guild() { return town.guilds(this); }
+  hide() { this.open = false; if (this.tab === 'shop') this.tab = 'hero'; $('menu').hidden = true; this.S.save(); }
   toggle() { if (this.open) this.hide(); else this.show(this.tab); }
 
   // Приказы теням: кнопка открывает список, клавиша T переключает по кругу
@@ -45,6 +49,7 @@ export class UI {
     else if (kind === 'trial') this.toast(`Доступно испытание на ранг ${v}: откройте «Порталы»`, '#ffcf8a');
     else if (kind === 'evolve') { this.act.sound.level(); this.system('Эволюция тени', [v[0], `Теперь: ${v[1]}`, `Навык «${v[2]}» стал сильнее.`], 'Восстань'); }
     else if (kind === 'red') { this.act.sound.roar(); this.system('Красный портал', ['Портал во дворе налился кровью.', 'Враги сильнее, хозяин другой, награды втрое богаче.', 'Он будет ждать, пока вы не решитесь: раздел «Порталы».'], 'Понятно'); }
+    else if (kind === 'guild') { this.act.sound.level(); this.system(`${GUILDS[v.guild].name}: уровень ${v.up}`, [GUILDS[v.guild].text, `Бонус вырос: ${GUILDS[v.guild].perk}.`, 'Подарок гильдии уже у вас.'], 'Благодарю'); }
     else if (kind === 'class') this.system('Класс определён?', ['Система открыла шесть путей и ждёт ответа.', 'Выбор делается один раз и навсегда.'], 'Выбрать класс', () => this.show('hero'));
     else if (kind === 'lord') { this.act.sound.shadow(); this.system('Наследие теней', ['Пустой трон признал вас.', 'Вы — Повелитель теней.', ...LORD.perks], 'Принять'); }
     else if (kind === 'unique') { this.act.sound.level(); this.system('Уникальная вещь', [v, 'Такая вещь в мире одна. Она уже в вашей сумке.'], 'Забрать'); }
@@ -79,7 +84,7 @@ export class UI {
 
   // Меню
   do(a, v) {
-    const S = this.S, s = S.s, id = Number(v);
+    const S = this.S, s = S.s, id = Number(v); if (town.act(this, a, v)) { S.save(); this.render(); return; } if (a === 'town' || a === 'home') { this.hide(); this.act.town(a === 'town'); return; }
     if (a === 'stat') S.addStat(v); if (a === 'learn') { S.learn(v); } if (a === 'equip') S.equip(id); if (a === 'sell') S.sell(id); if (a === 'open') this.item = this.item === id ? null : id; if (a === 'filter') { this.filter = v; this.item = null; }
     if (['up', 'raise', 'roll', 'wake'].includes(a)) { const res = S.forge(id, a); if (res === 'ok') this.act.sound.coin(); if (res === 'fail') { this.act.sound.hurt(); this.toast('Заточка не удалась: −1. Вещь цела', '#ff9c8a'); } }
     if (a === 'scrap') S.scrap(id); if (a === 'dust') for (const i of [...s.inv]) if (i.rar < 2) S.scrap(i.id);
@@ -97,7 +102,7 @@ export class UI {
   }
   render() {
     for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.tab === this.tab);
-    $('purse').textContent = `${N(this.S.s.gold)} золота, ${N(this.S.s.ore)} руды`; $('body').innerHTML = this[this.tab](); if (this.tab !== 'more') this.sure = false; if (this.tab !== 'hero') this.want = null;
+    $('purse').textContent = `${N(this.S.s.gold)} золота, ${N(this.S.s.ore)} руды, ${N(this.S.s.herb)} трав`; $('body').innerHTML = this[this.tab](); if (this.tab !== 'more') this.sure = false; if (this.tab !== 'hero') this.want = null;
   }
   hero() {
     const S = this.S, s = S.s, d = S.d, t = TITLES.find(q => q.id === s.title), C = CLASSES[s.cls], up = S.rankUp(), done = (n, q) => `<div class="row"><div><b>${n}</b></div><strong class="${q[0] >= q[1] ? 'ok' : ''}">${q[0]} из ${q[1]}</strong></div>`;
@@ -159,11 +164,12 @@ export class UI {
     <h3>Титулы: ${s.titles.length} из ${TITLES.length}</h3><p class="hint">Бонусы всех полученных титулов складываются.</p>${TITLES.map(t => { const on = s.titles.includes(t.id); return `<div class="row ${on ? '' : 'off'}"><div><b>${t.name}</b><small>${t.how}. ${Object.entries(t.bonus).map(([k, v]) => `${STATS[k][0]} +${v}`).join(', ')}</small></div>${on ? `<button class="wide" data-do="title" data-v="${t.id}" ${s.title === t.id ? 'disabled' : ''}>${s.title === t.id ? 'Выбран' : 'Носить'}</button>` : ''}</div>`; }).join('')}`;
   }
   gate() {
-    const S = this.S, s = S.s, g = this.act.game(); if (g.run) return `<section class="card on"><h2>${g.map.name}</h2><p>Вы внутри портала ранга ${RANKS[g.run.rank]}. До прорыва ${clock(g.run.t)}.</p>${trapped(g.run) ? `<p class="hint">Выход запечатан. Победите элитных врагов: осталось ${g.run.seals}.</p>` : `<button class="wide" data-do="retreat">${g.run.done ? 'Вернуться во двор' : 'Отступить'}</button>`}</section>`;
+    const S = this.S, s = S.s, g = this.act.game(); if (g.run) return `<section class="card on"><h2>${g.map.name}</h2><p>Вы внутри портала ранга ${RANKS[g.run.rank]}. До прорыва ${clock(g.run.t)}.</p>${trapped(g.run) ? `<p class="hint">Выход запечатан. Победите элитных врагов: осталось ${g.run.seals}.</p>` : `<button class="wide" data-do="retreat">${g.run.done ? 'Выйти из портала' : 'Отступить'}</button>`}</section>`;
     if (g.siege != null) return '<p>Сначала отбейте прорыв во дворе.</p>';
     const up = S.rankUp();
     const red = s.red === null ? '' : `<section class="card on" style="border-color:#ff3b3b"><h2 style="color:#ff6b6b">Красный портал, ранг ${RANKS[s.red]}</h2><p>Хозяин: ${BOSSES[bossOf(s.red, true)].name}. Враги сильнее, выход закрыт, пока целы печати.</p><p>Опыта в ${String(RED.xp).replace('.', ',')} раза больше, руды втрое, ещё ${RED.loot} вещи с повышенным шансом редких. При поражении теряется половина золота и находок захода.</p><button class="wide" data-do="red">Войти в красный портал</button></section>`;
-    return `${red}${up?.ready ? `<section class="card on"><h2>Испытание на ранг ${RANKS[s.rank + 1]}</h2><p>${BOSSES[s.rank].name}, один на один, без теней. Поражение ничего не отнимает.</p><button class="wide" data-do="trial">Начать испытание</button></section>` : ''}${DUNGEONS.map((D, r) => { const ok = r <= s.rank; return `<section class="card ${ok ? '' : 'off'}" style="border-color:${ok ? RANK_COLOR[r] : ''}"><h2><b style="color:${RANK_COLOR[r]}">${RANKS[r]}</b> ${D.name}</h2><p>${ok ? `Уровень ${RANK_LEVEL[r]}+, вам ${S.advice(r)}. Страж: ${BOSSES[r].name}. Закрыт раз: ${s.cleared[r]}${s.best[r] ? `. Лучшая оценка: ${' DCBAS'[s.best[r]]}` : ''}` : `Откроется на ранге ${RANKS[r]}`}</p>${ok ? `<button class="wide" data-do="go" data-v="${r}">Войти</button>` : ''}</section>`; }).join('')}
+    const road = `<section class="card"><h2>${g.map.city ? 'Двор' : 'Город охотников'}</h2><p>${g.map.city ? 'Ваш дом: чучела для тренировки и пруд.' : 'Гильдия, кузнец, торговец, алхимик и доска заданий. Пешком — через ворота внизу двора.'}</p><button class="wide" data-do="${g.map.city ? 'home' : 'town'}">${g.map.city ? 'Пойти домой' : 'Пойти в город'}</button></section>`;
+    return `${road}${red}${up?.ready ? `<section class="card on"><h2>Испытание на ранг ${RANKS[s.rank + 1]}</h2><p>${BOSSES[s.rank].name}, один на один, без теней. Поражение ничего не отнимает.</p><button class="wide" data-do="trial">Начать испытание</button></section>` : ''}${DUNGEONS.map((D, r) => { const ok = r <= s.rank; return `<section class="card ${ok ? '' : 'off'}" style="border-color:${ok ? RANK_COLOR[r] : ''}"><h2><b style="color:${RANK_COLOR[r]}">${RANKS[r]}</b> ${D.name}</h2><p>${ok ? `Уровень ${RANK_LEVEL[r]}+, вам ${S.advice(r)}. Страж: ${BOSSES[r].name}. Закрыт раз: ${s.cleared[r]}${s.best[r] ? `. Лучшая оценка: ${' DCBAS'[s.best[r]]}` : ''}` : `Откроется на ранге ${RANKS[r]}`}</p>${ok ? `<button class="wide" data-do="go" data-v="${r}">Войти</button>` : ''}</section>`; }).join('')}
     <section class="card"><h2>Риф</h2><p>Тихое место без врагов. Жемчужин найдено: ${s.pearls.length} из 10. Каждая даёт опыт и золото.</p><button class="wide" data-do="reef">Нырнуть</button></section>`;
   }
   more() {
