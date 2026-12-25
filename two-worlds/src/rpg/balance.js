@@ -16,6 +16,14 @@ export const TRIAL_TIME = 150;
 // (подобрано автоигроком: заход стоит 1,2–2 полоски здоровья на любом ранге, страж держится 45–50 секунд)
 export const FOE_HP = [0.95, 1.1, 1.3, 1.6, 1.75, 2], FOE_ATK = [0.8, 1.15, 1.35, 1.8, 1.95, 2.3], BOSS_HP = [0.85, 1.1, 1.45, 1.9, 2.1, 2.5];
 
+// Бой: выносливость, парирование, серии. Время в секундах
+export const FIGHT = {
+  st: 100, stPerVit: 0.3, stMax: 180, stRegen: 34, wait: 0.55, dodgeCost: 26, parryCost: 14, parryBack: 24, perfectBack: 20,
+  stance: 0.42, window: 0.24, parryCd: 0.25, block: 0.55, counter: 1.6, stun: 1.6, bossStun: 1.1, bossOpen: 2.4,
+  heavy: 2.1, third: 1.5, finish: 1.3, rush: 1.45, exact: 1.15, answer: 1.6, rushTime: 0.4, beat: [0.6, 0.92], chainStep: 0.01, chainMax: 20, chainTime: 2.2,
+};
+export const AI = { flee: 0.3, fury: 0.35, sidestep: 0.45, calls: 2, shield: 0.25, broken: 1.1, wardEvery: 8, wardTime: 2, mend: 0.03, mendWait: 2.5, stone: 0.62, haste: 1.3, blastR: 2.2, blast: 1.3, burstR: 2.1, hideFrom: 3.4 };
+
 // Вещи
 export const DROP = [null, [0.33, 0.35, 0.36, 0.36, 0.36, 0.36], [0.17, 0.19, 0.21, 0.22, 0.23, 0.24], [0.05, 0.065, 0.08, 0.095, 0.11, 0.125], [0.012, 0.018, 0.024, 0.03, 0.036, 0.042], [0, 0.002, 0.005, 0.008, 0.012, 0.017], [0, 0, 0, 0.002, 0.004, 0.006]];
 export const ITEM = { rarMul: 0.17, bonBase: 1.5, bonRank: 1.3, upStep: 0.1, awake: 0.15 };

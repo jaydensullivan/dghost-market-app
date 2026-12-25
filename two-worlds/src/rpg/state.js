@@ -10,9 +10,9 @@ const player = () => { try { return JSON.parse(new URLSearchParams(new URLSearch
 const WHO = player() ? '.' + player() : '', KEY = 'two-worlds.save.v2' + WHO, OLD = 'two-worlds.save.v1' + WHO; // старое сохранение остаётся нетронутым
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = () => ({
-  v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
+  v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
   inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], hold: false, rank: 0, cleared: [0, 0, 0, 0, 0, 0],
-  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, secret: 0, broke: 0, die: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
+  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
 });
 
 export class State {

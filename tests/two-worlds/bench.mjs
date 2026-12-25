@@ -13,6 +13,8 @@ export const { Game } = await import(src + 'rpg/game.js');
 export const { dungeonMap } = await import(src + 'rpg/maps.js');
 export const DATA = await import(src + 'rpg/data.js');
 export const items = await import(src + 'rpg/items.js');
+const { hidden } = await import(src + 'rpg/ai.js');
+const { UNPARRY: NO } = await import(src + 'rpg/combat.js');
 export const BAL = await import(src + 'rpg/balance.js');
 export { src };
 
@@ -57,9 +59,10 @@ export function play(game, { max = 900, dt = 1 / 30, onTick, skill = 1 } = {}) {
     const danger = game.zones.find(q => q.t > q.dur - 0.45 && Math.hypot(q.x - h.x, q.z - h.z) < q.r + 0.3) ?? game.units.find(u => u.side === 'foe' && u.state === 'wind' && u.windT - u.st < 0.16 && u.act !== 'summon' && Math.hypot(u.x - h.x, u.z - h.z) < u.r + (u.act === 'charge' || u.act === 'lunge' ? 5 : u.K.range + 0.6));
     if (game.S.s.hp < game.S.d.hp * 0.45) i.potion = true;
     if (danger && danger.saw === undefined) danger.saw = Math.random() < skill; if (danger && danger.st !== undefined) { if (danger.st < (danger.last ?? 9)) danger.saw = Math.random() < skill; danger.last = danger.st; }
-    if (danger?.saw && game.dodge.cd <= 0) { wx = h.x - danger.x; wz = h.z - danger.z; if (danger.act === 'charge') [wx, wz] = [wz, -wx]; i.dodge = true; }
+    if (danger?.saw && danger.st !== undefined && !NO.has(danger.act) && game.guard.cd <= 0 && game.st > 14 && danger.windT - danger.st < 0.1) i.parry = true;
+    else if (danger?.saw && game.dodge.cd <= 0) { wx = h.x - danger.x; wz = h.z - danger.z; if (danger.act === 'charge') [wx, wz] = [wz, -wx]; i.dodge = true; }
     else if (foe) { way = null; if (d > 1.3) { const p = path(game.map, [h.x, h.z], [foe.x, foe.z]); const n = p?.[Math.min(p.length - 1, 1)] ?? [foe.x, foe.z]; wx = n[0] - h.x; wz = n[1] - h.z; if (d < 7) i.wave = true; } else { i.attack = true; if (foe.open > 0 || foe.stun > 0) i.heavy = true; i.storm = true; i.ult = true; i.cls = true; } }
-    else { think -= dt; if (!way || think <= 0) { think = 1.5; const rest = game.map.rooms.filter(r => r.type !== 'secret' && r.type !== 'treasure' && (!r.seen || game.foes().some(f => f.room === r))); goal = rest.find(r => r.type !== 'boss') ?? rest[0]; way = goal ? path(game.map, [h.x, h.z], [goal.x, goal.z]) : null; } while (way?.length && Math.hypot(way[0][0] - h.x, way[0][1] - h.z) < 0.5) way.shift(); if (way?.length) { wx = way[0][0] - h.x; wz = way[0][1] - h.z; } }
+    else { think -= dt; if (!way || think <= 0) { think = 1.5; const rest = game.map.rooms.filter(r => r.type !== 'secret' && r.type !== 'treasure' && (!r.seen || game.foes().some(f => f.room === r && !hidden(f)))); goal = rest.find(r => r.type !== 'boss') ?? rest[0]; way = goal ? path(game.map, [h.x, h.z], [goal.x, goal.z]) : null; } while (way?.length && Math.hypot(way[0][0] - h.x, way[0][1] - h.z) < 0.5) way.shift(); if (way?.length) { wx = way[0][0] - h.x; wz = way[0][1] - h.z; } }
     const l = Math.hypot(wx, wz); if (l > 0.05) { i.x = (wx * CAMR[0] + wz * CAMR[2]) / l; i.y = (wx * CAMF[0] + wz * CAMF[2]) / l; }
     stuck = Math.hypot(h.x - was[0], h.z - was[1]) < 0.02 && !foe ? stuck + dt : 0; was = [h.x, h.z]; if (stuck > 1) { i.x = Math.random() * 2 - 1; i.y = Math.random() * 2 - 1; way = null; }
     game.tick(dt, i); onTick?.(game);

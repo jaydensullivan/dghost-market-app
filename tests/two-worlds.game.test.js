@@ -118,6 +118,55 @@ run('гибель: минус 10% золота, уровень и вещи це�
   assert.equal(g.run, null); assert.deepEqual([S.s.lvl, S.s.inv.length, S.s.hp], [5, inv, S.d.hp]);
 });
 
+// ---------- бой 2.0 ----------
+const face = (g, kind, x = 1.3) => { const u = g.spawn(kind, 5, g.hero.x + x, g.hero.z); u.max = u.hp = 1e6; u.state = 'chase'; u.cd = 99; u.yaw = -Math.PI / 2; g.hero.yaw = Math.PI / 2; return u; };
+run('выносливость: рывок тратит, без неё рывка нет, потом восстанавливается', ({ make, BAL }) => {
+  const { game: g } = make(); g.roll(1, 0); assert.equal(g.st, g.S.d.st - BAL.FIGHT.dodgeCost); g.dodge.cd = 0; g.dodge.t = 0; g.st = 5; g.roll(1, 0); assert.ok(g.dodge.t <= 0); assert.equal(g.st, 5); step(g, 6); assert.equal(g.st, g.S.d.st);
+});
+run('парирование: урона нет, враг оглушён, контратака сильнее и всегда критическая', ({ make, BAL }) => {
+  const { game: g, state: S } = make(), u = face(g, 'goblin'), hp = S.s.hp; S.d.crit = 0; const base = () => { const was = u.hp; g.hero.slash = { heavy: false }; g.chain.n = 0; g.slashHit(); g.hero.slash = null; return was - u.hp; };
+  const plain = base(); g.tick(1 / 60, { x: 0, y: 0, zoom: 1, parry: true }); assert.ok(g.guard.t > 0); u.act = 'arc'; assert.equal(g.give(u, g.hero, 50), false); assert.equal(S.s.hp, hp); assert.equal(S.s.count.parry, 1); assert.ok(u.stun >= BAL.FIGHT.stun);
+  assert.ok(base() > plain * 1.8); assert.ok(g.counter <= 0); assert.ok(base() < plain * 1.5);
+});
+run('поздний блок гасит часть урона, а удар по земле и бросок стража не отразить', ({ make, BAL }) => {
+  const { game: g, state: S } = make(), u = face(g, 'orc'); S.s.hp = S.d.hp = 1e5; const take = (act, t) => { g.iframe = 0; g.shield = null; g.guard = { t, cd: 0 }; const was = S.s.hp; g.hurt(1000, u.x, u.z, u, act); return was - S.s.hp; };
+  const full = take('arc', 0); assert.equal(take('arc', BAL.FIGHT.stance), 0); const late = take('arc', 0.05); assert.ok(late > 0 && late < full * 0.7); for (const act of ['slam', 'charge', 'rain', 'burst']) assert.ok(take(act, BAL.FIGHT.stance) > full * 0.75, act); assert.equal(S.s.count.parry, 1);
+});
+run('парирование босса открывает его для двойного урона', ({ make, hero }) => {
+  const { game: g } = make(hero(5)); g.start(0); const b = g.run.boss; b.state = 'wind'; b.act = 'arc'; g.guard = { t: 0.42, cd: 0 }; g.hurt(10, b.x, b.z, b, 'arc'); assert.ok(b.open > 2 && b.stun > 0 && b.state === 'chase');
+});
+run('снаряд, отбитый блоком, летит обратно и ранит стрелка', ({ make }) => {
+  const { game: g } = make(), u = face(g, 'bones', 3), hp = u.hp; u.stun = 9; g.shots.push({ side: 'foe', x: g.hero.x + 0.6, z: g.hero.z, y: 1, vx: -6, vz: 0, life: 2, dmg: 20, r: 0.4, hits: new Set(), col: [1, 1, 1], own: u }); g.guard = { t: 0.42, cd: 0 }; step(g, 0.9); assert.ok(u.hp < hp);
+});
+run('серия: сильный после двух лёгких — завершающий, пауза серию обрывает; удар из рывка — свой', ({ make }) => {
+  const { game: g } = make(), h = g.hero, press = i => g.tick(1 / 60, { x: 0, y: 0, zoom: 1, ...i }), wait = f => { for (let i = 0; i < 200 && !f(); i++) press({}); };
+  press({ attack: true }); wait(() => h.st > h.slash.dur * 0.7); press({ attack: true }); wait(() => h.slash.light === 2 && h.st > h.slash.dur * 0.5); assert.equal(h.slash.exact, true); press({ heavy: true }); wait(() => h.slash?.heavy); assert.equal(h.slash.finish, true);
+  wait(() => !h.slash); step(g, 1); press({ attack: true }); wait(() => !h.slash); step(g, 1); press({ heavy: true }); assert.equal(!!h.slash.finish, false); wait(() => !h.slash); step(g, 1); press({ dodge: true, x: 1 }); wait(() => g.dodge.t <= 0); press({ attack: true }); assert.equal(h.slash.rush, true);
+});
+run('щит рыцаря: спереди лёгкий удар почти не проходит, сильный пробивает', ({ make }) => {
+  const { game: g } = make(), hit = (how, side = -1) => { const u = face(g, 'knight'); u.yaw = side * Math.PI / 2; u.shield = 1; g.S.d.crit = 0; const was = u.hp; g.strike(u, 1000, how); const d = was - u.hp; u.gone = true; g.units = g.units.filter(q => q !== u); return [d, u.shield, u.stun]; };
+  const [front] = hit({}), [back] = hit({}, 1), [heavy, shield, stun] = hit({ heavy: true }); assert.ok(front < back * 0.4); assert.ok(heavy > back * 0.7); assert.equal(shield, 0); assert.ok(stun > 0);
+});
+run('у каждого обычного врага есть своё поведение, профилей не меньше семи', ({ DATA }) => {
+  const kinds = Object.values(DATA.FOES); assert.ok(kinds.length >= 12); assert.ok(new Set(kinds.map(k => k.ai)).size >= 7); for (const D of DATA.DUNGEONS) assert.ok(D.foes.every(k => DATA.FOES[k]));
+});
+run('засада: слизень ждёт вблизи, шаман зовёт подмогу не больше двух раз, волк отбегает раненым', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)); S.s.hp = S.d.hp = 1e9; g.start(2); const r = g.map.rooms.find(q => q.type === 'fight'); g.units = []; [g.hero.x, g.hero.z] = [r.x - r.hw + 1, r.z];
+  const slime = g.spawn('slime', 5, r.x + r.hw - 1, r.z, { room: r, rank: 0 }); step(g, 1); assert.equal(slime.state, 'idle'); assert.equal(g.near(99), null); g.hero.x = slime.x - 2; step(g, 0.6); assert.notEqual(slime.state, 'idle'); g.units = [];
+  const sh = g.spawn('shaman', 20, r.x, r.z, { room: r, rank: 2 }); sh.max = sh.hp = 1e9; sh.state = 'chase'; let adds = 0; for (let i = 0; i < 1500; i++) { g.tick(1 / 30, { x: 0, y: 0, zoom: 1 }); for (const u of g.units.filter(q => q.adds && q.hp > 0)) { adds++; g.strike(u, 1e9); } } assert.equal(adds, 4); g.units = [];
+  const w = g.spawn('wolf', 5, g.hero.x + 1.5, g.hero.z, { room: r, rank: 1 }); w.state = 'chase'; w.cd = 9; w.hp = w.max * 0.2; const d = () => Math.hypot(w.x - g.hero.x, w.z - g.hero.z), was = d(); step(g, 0.8); assert.ok(d() > was + 0.8);
+});
+run('последние спрятавшиеся в комнате выходят сами', ({ make, hero }) => {
+  const { game: g } = make(hero(20, 2)); g.start(2); const r = g.map.rooms.find(q => q.type === 'fight'); g.units = []; const s1 = g.spawn('slime', 5, r.x, r.z, { room: r, rank: 0 }), w = g.spawn('goblin', 5, r.x + 1, r.z, { room: r, rank: 0 });
+  assert.equal(s1.state, 'idle'); w.state = 'chase'; g.strike(w, 1e9); assert.equal(s1.state, 'chase');
+});
+run('элитный враг: у каждой особенности есть действие', ({ make, DATA }) => {
+  const { game: g, state: S } = make(); S.s.hp = S.d.hp = 1e9; S.d.crit = 0; const elite = mood => { const u = g.spawn('goblin', 5, g.hero.x + 2.5, g.hero.z, { grade: 1 }); u.mood = mood; u.state = 'chase'; u.stun = 99; return u; };
+  const hurt = u => { const was = u.hp; g.strike(u, 100); return was - u.hp; }; const base = hurt(elite('blast')); assert.ok(hurt(elite('stone')) < base * 0.85); const w = elite('ward'); w.ward = true; assert.equal(hurt(w), 0);
+  const m = elite('mend'); m.hp = m.max / 2; step(g, 4); assert.ok(m.hp > m.max / 2); g.units = []; const b = elite('blast'); g.strike(b, 1e9); assert.equal(g.zones.length, 1); const hp = S.s.hp; g.hero.x = b.x; g.iframe = 0; step(g, 1.1); assert.ok(S.s.hp < hp);
+  g.units = []; const h = elite('horde'); h.hp = h.max * 0.4; step(g, 0.1); assert.equal(g.units.filter(u => u.adds).length, 2); step(g, 0.5); assert.equal(g.units.filter(u => u.adds).length, 2); assert.equal(Object.keys(DATA.MOODS).length, 6);
+});
+
 // ---------- подземелья ----------
 run('300 карт: до каждой комнаты можно дойти, секретная — за треснувшей стеной', ({ dungeonMap, path, seed }) => {
   for (let i = 0; i < 300; i++) {
@@ -170,7 +219,8 @@ const v1 = (o = {}) => ({ v: 1, awake: true, lvl: 22, xp: 40, pts: 3, sp: 2, sta
   skills: { wave: 3, call: 1, chief: 1 }, shadows: [{ id: 3, kind: 'wolf', boss: null, name: 'Волк', grade: 0, lvl: 9, xp: 4 }], squad: [3], hold: true, rank: 2, cleared: [3, 2, 0, 0, 0, 0], story: 4, daily: { date: '2026-12-25', kill: 2, clear: 0, stat: 0, done: false }, titles: ['wake'], title: 'wake', count: { kill: 80, clear: 5, extract: 1, perfect: 3, secret: 1, broke: 0, die: 2 }, pearls: [1, 4], breach: null, id: 4, ...o });
 run('перенос v1 → v2: весь прогресс на месте, старое сохранение не тронуто', ({ State, storage }) => {
   const text = JSON.stringify(v1()), db = storage({ [OLD]: text }); const S = new State(() => {}), s = S.s, o = v1();
-  for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'shadows', 'squad', 'hold', 'rank', 'cleared', 'titles', 'title', 'count', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
+  for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'shadows', 'squad', 'hold', 'rank', 'cleared', 'titles', 'title', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
+  assert.deepEqual(s.count, { ...o.count, parry: 0 });
   assert.deepEqual([s.v, s.eq.weapon, s.eq.ring1, s.eq.ring2, s.cls, s.lord, s.ore], [2, 1, 2, null, null, false, 0]); assert.equal(s.inv[0].val, 60); S.save(); assert.equal(db.data[OLD], text); assert.equal(new State(() => {}).s.lvl, 22);
 });
 run('перенос v1 → v2: награды глав не выдаются второй раз, пройденные главы не теряются', ({ State, storage, DATA }) => {
