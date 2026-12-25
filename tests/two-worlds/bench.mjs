@@ -1,0 +1,61 @@
+// Стенд: настоящая логика игры «Два мира» без экрана. Видеокарта, звук и интерфейс — заглушки.
+const gl = new Proxy({}, { get: (_, k) => k === 'getProgramParameter' ? () => 1 : k === 'getShaderParameter' ? () => true : k === 'getActiveUniform' ? () => ({ name: 'u' }) : typeof k === 'string' && k === k.toUpperCase() ? 1 : () => ({}) });
+const canvas = () => ({ width: 0, height: 0, clientWidth: 390, clientHeight: 720, getContext: t => t === 'webgl2' ? gl : new Proxy({}, { get: () => () => {}, set: () => true }) });
+globalThis.document = { createElement: canvas };
+globalThis.devicePixelRatio = 1;
+globalThis.location ??= { hash: '' };
+export function storage(data = {}) { return globalThis.localStorage = { data, getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); }, removeItem: k => { delete data[k]; } }; }
+storage();
+
+const src = new URL('../../two-worlds/src/', import.meta.url).href;
+export const { State } = await import(src + 'rpg/state.js');
+export const { Game } = await import(src + 'rpg/game.js');
+export const { dungeonMap } = await import(src + 'rpg/maps.js');
+export const DATA = await import(src + 'rpg/data.js');
+export { src };
+
+// Повторяемая случайность: сбой теста можно воспроизвести тем же числом
+export function seed(n) { Math.random = () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+export function make(prep) {
+  const log = [], ui = new Proxy({}, { get: (_, k) => (...a) => { log.push([k, ...a]); } });
+  const state = new State((k, v) => log.push(['notify', k, v])); prep?.(state); state.refresh(); state.s.hp = state.d.hp; state.s.mp = state.d.mp;
+  const game = new Game({ canvas: canvas(), sound: new Proxy({}, { get: () => () => {} }), calm: true, state, ui });
+  return { state, game, log };
+}
+// Герой уровня lvl, который честно тратит очки: сила и выносливость пополам
+export function hero(lvl, rank = 0) {
+  return st => { const s = st.s; s.lvl = lvl; s.rank = rank; s.pts = 0; s.stats.str += Math.floor((lvl - 1) * 2.5); s.stats.vit += Math.floor((lvl - 1) * 2.5); s.awake = true; s.potions = 5;
+    for (const slot of ['weapon', 'armor']) { let it; do it = st.makeItem(rank); while (it.slot !== slot || it.rar !== 1); st.take(it); } };
+}
+
+// Поиск пути по клеткам карты; ломает треснувшую стену, только если попросили
+export function path(map, from, to, thruDoors = false) {
+  const key = (x, z) => x + ',' + z, c = ([x, z]) => [Math.floor(x), Math.floor(z)], [sx, sz] = c(from), [tx, tz] = c(to), prev = new Map([[key(sx, sz), null]]), queue = [[sx, sz]];
+  const doors = map.doors ?? [], hp = doors.map(d => d.hp); if (thruDoors) doors.forEach(d => { d.hp = 0; });
+  let end = null;
+  while (queue.length) { const [x, z] = queue.shift(); if (Math.abs(x - tx) + Math.abs(z - tz) <= 1) { end = key(x, z); break; } for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = key(x + a, z + b); if (!prev.has(k) && map.open(x + a + 0.5, z + b + 0.5)) { prev.set(k, key(x, z)); queue.push([x + a, z + b]); } } }
+  doors.forEach((d, i) => { d.hp = hp[i]; });
+  if (!end) return null; const out = []; for (let k = end; k; k = prev.get(k)) out.unshift(k.split(',').map(v => +v + 0.5)); return out;
+}
+
+// Автоигрок: идёт по комнатам, дерётся, уклоняется, пьёт зелья. Возвращает, чем кончился заход.
+export function play(game, { max = 900, dt = 1 / 30, onTick } = {}) {
+  const { CAMR, CAMF } = play, h = game.hero, start = game.run; let way = null, goal = null, think = 0, stuck = 0, was = [h.x, h.z];
+  for (let t = 0; t < max; t += dt) {
+    if (game.run !== start) return { end: game.S.s.breach !== null ? 'timeout' : 'dead', t };
+    if (start.done) return { end: 'clear', t };
+    const i = { x: 0, y: 0, zoom: 1 }, foe = game.near(9, game.foes().filter(f => f.state !== 'idle')) ?? game.near(3), dx = foe ? foe.x - h.x : 0, dz = foe ? foe.z - h.z : 0, d = foe ? Math.hypot(dx, dz) - foe.r : 99;
+    let wx = 0, wz = 0;
+    const danger = game.zones.find(q => q.t > q.dur - 0.45 && Math.hypot(q.x - h.x, q.z - h.z) < q.r + 0.3) ?? game.units.find(u => u.side === 'foe' && u.state === 'wind' && u.windT - u.st < 0.16 && u.act !== 'summon' && Math.hypot(u.x - h.x, u.z - h.z) < u.r + (u.act === 'charge' || u.act === 'lunge' ? 5 : u.K.range + 0.6));
+    if (game.S.s.hp < game.S.d.hp * 0.45) i.potion = true;
+    if (danger && game.dodge.cd <= 0) { wx = h.x - danger.x; wz = h.z - danger.z; if (danger.act === 'charge') [wx, wz] = [wz, -wx]; i.dodge = true; }
+    else if (foe) { way = null; if (d > 1.3) { const p = path(game.map, [h.x, h.z], [foe.x, foe.z]); const n = p?.[Math.min(p.length - 1, 1)] ?? [foe.x, foe.z]; wx = n[0] - h.x; wz = n[1] - h.z; if (d < 7) i.wave = true; } else { i.attack = true; if (foe.open > 0 || foe.stun > 0) i.heavy = true; i.storm = true; i.ult = true; } }
+    else { think -= dt; if (!way || think <= 0) { think = 1.5; const rest = game.map.rooms.filter(r => r.type !== 'secret' && r.type !== 'treasure' && (!r.seen || game.foes().some(f => f.room === r))); goal = rest.find(r => r.type !== 'boss') ?? rest[0]; way = goal ? path(game.map, [h.x, h.z], [goal.x, goal.z]) : null; } while (way?.length && Math.hypot(way[0][0] - h.x, way[0][1] - h.z) < 0.5) way.shift(); if (way?.length) { wx = way[0][0] - h.x; wz = way[0][1] - h.z; } }
+    const l = Math.hypot(wx, wz); if (l > 0.05) { i.x = (wx * CAMR[0] + wz * CAMR[2]) / l; i.y = (wx * CAMF[0] + wz * CAMF[2]) / l; }
+    stuck = Math.hypot(h.x - was[0], h.z - was[1]) < 0.02 && !foe ? stuck + dt : 0; was = [h.x, h.z]; if (stuck > 1) { i.x = Math.random() * 2 - 1; i.y = Math.random() * 2 - 1; way = null; }
+    game.tick(dt, i); onTick?.(game);
+  }
+  return { end: 'stuck', t: max };
+}
+{ const { CAM } = await import(src + 'camera.js'); play.CAMR = CAM.right; play.CAMF = CAM.fwd; }
