@@ -3,7 +3,7 @@ import { ROW } from '../glyphs.js';
 import { FIGHT as F } from './balance.js';
 
 const R = () => Math.random();
-export const UNPARRY = new Set(['slam', 'rain', 'charge', 'summon', 'burst']); // от этих только уходить
+export const UNPARRY = new Set(['slam', 'rain', 'charge', 'summon', 'burst', 'spikes', 'ring', 'hunt', 'drum', 'quake', 'embers', 'spiral', 'dive', 'tide', 'blink', 'echo', 'mark', 'mirror', 'brood', 'burn', 'trap']); // от этих только уходить
 
 export const reset = g => { g.st = g.S.d.st; g.stWait = 0; g.guard = { t: 0, cd: 0 }; g.counter = 0; g.chain = { n: 0, t: 0 }; g.dash = 0; };
 export function spend(g, n) { if (g.st < n) { g.ui.flash('Не хватает выносливости'); return false; } g.st -= n; g.stWait = F.wait; return true; }

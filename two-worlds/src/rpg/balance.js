@@ -22,7 +22,17 @@ export const FIGHT = {
   stance: 0.42, window: 0.24, parryCd: 0.25, block: 0.55, counter: 1.6, stun: 1.6, bossStun: 1.1, bossOpen: 2.4,
   heavy: 2.1, third: 1.5, finish: 1.3, rush: 1.45, exact: 1.15, answer: 1.6, rushTime: 0.4, beat: [0.6, 0.92], chainStep: 0.01, chainMax: 20, chainTime: 2.2,
 };
-export const AI = { flee: 0.3, fury: 0.35, sidestep: 0.45, calls: 2, shield: 0.25, broken: 1.1, wardEvery: 8, wardTime: 2, mend: 0.03, mendWait: 2.5, stone: 0.62, haste: 1.3, blastR: 2.2, blast: 1.3, burstR: 2.1, hideFrom: 3.4 };
+// Опасные зоны: lock — за сколько до удара метка перестаёт двигаться
+export const ZONE = { lock: 0.45, burn: 0.3, burnEvery: 0.6 };
+// Боссы: смена фазы, печати, барабан, щит. Время в секундах, доли — от полного здоровья или урона
+export const BOSS = { turn: 1.1, minWind: 0.42, adds: 4, burn: 6, blinkWind: 0.5, huntWind: 0.42, dive: 1.5, diveWarn: 0.75, sealStun: 2, sealOpen: 4.5, drumHeal: 0.006, drumSpeed: 1.2, wall: 0.4, wallBack: 8, wallOpen: 2.2 };
+// Подземелья: шансы событий и ловушки. spikes: щелчок, шипы, взвод; flame: тихо, искрит, горит
+export const DUNGEON = { time: 330, timeRank: 45, omen: 0.45, mimic: 0.3, rare: 0.12, boom: 0.3, boomDmg: 3, urnPotion: 0.08, traps: 2.2, trapsRank: 0.35, trap: 0.7, trapFoe: 1.2, spikes: [0.5, 0.35, 1.6], flame: [2.2, 0.7, 1], dart: 2.6, trialTime: 60 };
+// Красный портал: появляется после каждых every закрытых порталов
+export const RED = { every: 4, lvl: 2, time: 90, hard: { hp: 1.2, atk: 1.15 }, loss: 0.5, xp: 1.5, luck: 0.35, loot: 3, ore: 3 };
+// Оценка: очки за время, целость и зачистку; gold — прибавка к золоту захода
+export const GRADE = { time: 30, pace: 1.7, hurt: 40, bars: 3, kill: 30, marks: [['S', 90], ['A', 78], ['B', 62], ['C', 44], ['D', 0]], gold: { S: 0.5, A: 0.3, B: 0.15, C: 0.05, D: 0 } };
+export const AI = { flee: 0.3, fury: 0.35, sidestep: 0.45, calls: 2, shield: 0.25, broken: 1.1, wardEvery: 8, wardTime: 2, mend: 0.03, mendWait: 2.5, stone: 0.62, haste: 1.3, blastR: 2.2, blast: 1.3, burstR: 2.1, hideFrom: 3.4, runner: 25 };
 
 // Вещи
 export const DROP = [null, [0.33, 0.35, 0.36, 0.36, 0.36, 0.36], [0.17, 0.19, 0.21, 0.22, 0.23, 0.24], [0.05, 0.065, 0.08, 0.095, 0.11, 0.125], [0.012, 0.018, 0.024, 0.03, 0.036, 0.042], [0, 0.002, 0.005, 0.008, 0.012, 0.017], [0, 0, 0, 0.002, 0.004, 0.006]];

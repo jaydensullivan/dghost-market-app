@@ -24,20 +24,75 @@ export const FOES = {
   wraith: { name: 'Призрак', model: 'mage', ai: 'ranged', blink: true, hp: 0.8, atk: 1.05, speed: 2.3, range: 7.5, wind: 0.7, cd: 1.9, scale: 1.1, shot: [0.5, 0.8, 1] },
   bones: { name: 'Костяной лучник', model: 'skeleton', ai: 'ranged', hp: 0.65, atk: 0.85, speed: 2, range: 7.5, wind: 0.75, cd: 2.1, scale: 0.9, shot: [1, 0.9, 0.6] },
   stalker: { name: 'Ловчий', model: 'beast', ai: 'ambush', hp: 0.9, atk: 1.2, speed: 3.3, range: 1.7, wind: 0.42, cd: 1.6, scale: 0.95, lunge: 8 },
+  // Только из событий: теней не оставляют
+  golden: { name: 'Золотой падальщик', model: 'beast', ai: 'runner', hp: 1.2, atk: 0.5, speed: 3.7, range: 1.2, wind: 0.5, cd: 9, scale: 0.7, prize: 120, noShadow: true, gold: true },
+  mimic: { name: 'Мимик', model: 'chest', ai: 'swift', def: 0.1, hp: 2.6, atk: 1.25, speed: 2.8, range: 1.8, wind: 0.5, cd: 1.2, scale: 1.15, lunge: 7, noShadow: true },
 };
 // Особенности элитных врагов: tint — цвет ауры
 export const MOODS = {
   ward: { name: 'Неуязвимый', text: 'временами его не ранить', tint: [0.4, 0.9, 1] }, mend: { name: 'Живучий', text: 'лечится, если его не бить', tint: [0.4, 1, 0.5] }, haste: { name: 'Стремительный', text: 'быстрее ходит и бьёт', tint: [1, 0.9, 0.3] },
   blast: { name: 'Взрывной', text: 'взорвётся после смерти', tint: [1, 0.4, 0.15] }, horde: { name: 'Вожак', text: 'позовёт подмогу', tint: [0.8, 0.45, 1] }, stone: { name: 'Каменный', text: 'урон по нему меньше', tint: [0.75, 0.7, 0.65] },
 };
+// Боссы. phases: at — доля здоровья, с которой фаза начинается; moves — приёмы по кругу (bosses.js); enter — что случается в начале;
+// speed — темп. col — цвет силы, end — какой гибелью уходит. Первые шесть — по рангам, последние три — из красных порталов.
+// Порядок не менять: номер босса хранится у его тени.
 export const BOSSES = [
-  { name: 'Костяной страж', model: 'skeleton', scale: 1.75, speed: 1.9, range: 2.6, moves: ['arc', 'slam', 'arc', 'charge'] },
-  { name: 'Серый Клык', model: 'wolf', scale: 2.1, speed: 3.3, range: 2.7, moves: ['charge', 'arc', 'arc', 'summon'] },
-  { name: 'Вождь Гром-Ург', model: 'orc', scale: 2, speed: 2.1, range: 3, moves: ['arc', 'slam', 'charge', 'rain'] },
-  { name: 'Рыцарь Пепла', model: 'knight', scale: 1.9, speed: 2.5, range: 3, moves: ['arc', 'fan', 'charge', 'slam', 'arc'] },
-  { name: 'Змей Бездны', model: 'serpent', scale: 1.5, speed: 2.9, range: 2.8, moves: ['fan', 'charge', 'rain', 'arc', 'charge'] },
-  { name: 'Первый Охотник', model: 'lord', scale: 1.9, speed: 2.7, range: 3.2, moves: ['arc', 'charge', 'fan', 'rain', 'slam', 'summon'], noShadow: true },
-].map((b, i) => ({ ...b, hp: 1, atk: 1, wind: 0.75 - i * 0.03, cd: 1.5 - i * 0.1, boss: true }));
+  { name: 'Костяной страж', model: 'skeleton', scale: 1.75, speed: 1.9, range: 2.6, col: [0.95, 0.92, 0.8], end: 'burst', phases: [
+    { moves: ['arc', 'slam', 'arc', 'charge'] },
+    { at: 0.66, name: 'Костяной лес', text: 'Шипы идут полосой: шагайте в сторону', moves: ['spikes', 'arc', 'slam', 'charge'] },
+    { at: 0.33, name: 'Последний дозор', text: 'Кольцо костей: спасение вплотную к нему', moves: ['ring', 'arc', 'spikes', 'charge'], speed: 1.12 } ] },
+  { name: 'Серый Клык', model: 'wolf', scale: 2.1, speed: 3.3, range: 2.7, col: [0.7, 0.8, 1], end: 'spiral', phases: [
+    { moves: ['charge', 'arc', 'arc'] },
+    { at: 0.66, name: 'Зов стаи', text: 'Стая пришла на вой', enter: 'pack', moves: ['charge', 'arc', 'slam', 'arc', 'summon'] },
+    { at: 0.33, name: 'Охота', text: 'Три броска подряд, после третьего он открыт', moves: ['hunt', 'arc', 'arc'], speed: 1.12 } ] },
+  { name: 'Вождь Гром-Ург', model: 'orc', scale: 2, speed: 2.1, range: 3, col: [1, 0.6, 0.25], end: 'burst', phases: [
+    { moves: ['arc', 'slam', 'charge', 'rain'] },
+    { at: 0.66, name: 'Боевой барабан', text: 'Пока барабан цел, вождь лечится и ускоряется', enter: 'drum', moves: ['arc', 'rain', 'charge', 'slam', 'drum'] },
+    { at: 0.33, name: 'Гнев горы', text: 'Земля расходится волнами: рывок сквозь волну', moves: ['quake', 'arc', 'rain', 'charge'], speed: 1.12 } ] },
+  { name: 'Рыцарь Пепла', model: 'knight', scale: 1.9, speed: 2.5, range: 3, wall: true, col: [1, 0.4, 0.25], end: 'column', phases: [
+    { moves: ['arc', 'fan', 'charge', 'slam', 'arc'] },
+    { at: 0.66, name: 'Щит ордена', text: 'Спереди пробивает только сильный удар или ответ', enter: 'wall', moves: ['arc', 'charge', 'embers', 'fan'] },
+    { at: 0.33, name: 'Пепелище', text: 'Угли горят под ногами, искры летят вихрем', moves: ['embers', 'arc', 'spiral', 'charge'], speed: 1.12 } ] },
+  { name: 'Змей Бездны', model: 'serpent', scale: 1.5, speed: 2.9, range: 2.8, col: [0.3, 1, 0.9], end: 'spiral', phases: [
+    { moves: ['fan', 'charge', 'rain', 'arc', 'charge'] },
+    { at: 0.66, name: 'Глубина', text: 'Уходит под землю и бьёт из-под ног', moves: ['dive', 'arc', 'fan', 'charge'] },
+    { at: 0.33, name: 'Прилив', text: 'Волна накроет всё, кроме светлых кругов', moves: ['tide', 'arc', 'dive', 'fan'], speed: 1.1 } ] },
+  { name: 'Первый Охотник', model: 'lord', scale: 1.9, speed: 2.7, range: 3.2, noShadow: true, col: [0.75, 0.4, 1], end: 'column', phases: [
+    { moves: ['arc', 'charge', 'fan', 'rain', 'slam'] },
+    { at: 0.75, name: 'Эхо стражей', text: 'Он зовёт тех, кого вы уже победили', moves: ['echo', 'arc', 'fan', 'charge', 'slam'] },
+    { at: 0.5, name: 'Шаг за спину', text: 'Исчезает и бьёт сзади: ловите жёлтый знак', moves: ['blink', 'fan', 'blink', 'rain', 'arc'], speed: 1.1 },
+    { at: 0.22, name: 'Стёртые имена', text: 'Три печати держат его в этом мире', enter: 'seals', moves: ['rain', 'blink', 'spiral', 'arc', 'quake'], speed: 1.12 } ] },
+  { name: 'Матерь Роя', model: 'slime', scale: 3, speed: 1.9, range: 2.4, noShadow: true, col: [0.4, 1, 0.6], end: 'burst', phases: [
+    { moves: ['arc', 'slam', 'brood'] },
+    { at: 0.66, name: 'Деление', text: 'Становится меньше и быстрее', enter: 'split', moves: ['charge', 'arc', 'slam', 'brood'], speed: 1.2 },
+    { at: 0.33, name: 'Голод', text: 'Ещё меньше, ещё злее', enter: 'split', moves: ['hunt', 'arc', 'ring'], speed: 1.35 } ] },
+  { name: 'Багровый Палач', model: 'demon', scale: 2.1, speed: 2.4, range: 3, col: [1, 0.15, 0.2], end: 'column', phases: [
+    { moves: ['arc', 'mark', 'charge', 'arc'] },
+    { at: 0.66, name: 'Приговор', text: 'Метка идёт за вами: рывок, когда она замрёт', moves: ['mark', 'arc', 'embers', 'charge'] },
+    { at: 0.33, name: 'Казнь', text: 'Без передышки', moves: ['hunt', 'mark', 'arc', 'quake'], speed: 1.15 } ] },
+  { name: 'Безликий Король', model: 'mage', scale: 2.2, speed: 2.4, range: 3, noShadow: true, col: [1, 0.35, 0.6], end: 'spiral', phases: [
+    { moves: ['fan', 'arc', 'rain', 'blink'] },
+    { at: 0.66, name: 'Отражения', text: 'Настоящий не гаснет от одного удара', enter: 'mirror', moves: ['fan', 'arc', 'spiral', 'mirror'] },
+    { at: 0.33, name: 'Пустой трон', text: 'Пол уходит из-под ног', moves: ['tide', 'blink', 'mark', 'spiral', 'mirror'], speed: 1.12 } ] },
+].map((b, i) => { const n = i < 6 ? i : 2 * (i - 6) + 1; return { ...b, phases: b.phases.map(p => ({ at: 1, ...p })), hp: 1, atk: 1, wind: 0.75 - n * 0.03, cd: 1.5 - n * 0.1, boss: true }; });
+// Предметы босса: стоят на месте, их нужно разбить. part — доля его здоровья
+export const TOTEMS = {
+  drum: { name: 'Боевой барабан', model: 'totem', still: true, noShadow: true, hp: 1, atk: 0, speed: 0, range: 0, scale: 1, part: 0.035, col: [1, 0.6, 0.25] },
+  seal: { name: 'Печать', model: 'totem', still: true, noShadow: true, hp: 1, atk: 0, speed: 0, range: 0, scale: 1.1, part: 0.025, col: [0.75, 0.4, 1] },
+};
+// Алтари: цена и действие известны заранее, действуют до конца захода
+export const SHRINES = {
+  fury: { name: 'Жертва: сила', text: 'Отдать 20% здоровья: +15% урона до конца портала', done: 'Алтарь принял жертву: +15% урона', cost: 0.2, mod: { atk: 1.15 }, col: [1, 0.35, 0.3] },
+  shell: { name: 'Жертва: защита', text: 'Отдать 20% здоровья: −15% получаемого урона до конца портала', done: 'Алтарь принял жертву: −15% получаемого урона', cost: 0.2, mod: { def: 0.85 }, col: [0.45, 0.75, 1] },
+  greed: { name: 'Жертва: золото', text: 'Отдать 20% здоровья: +40% золота до конца портала', done: 'Алтарь принял жертву: +40% золота', cost: 0.2, mod: { gold: 1.4 }, col: [1, 0.82, 0.3] },
+  spring: { name: 'Источник', text: 'Полностью восстановит здоровье и ману, один раз', done: 'Источник вернул силы', heal: true, mod: {}, col: [0.4, 1, 0.7] },
+};
+// Случайные события портала
+export const OMENS = {
+  golden: { name: 'Золотой след', text: 'Где-то бродит золотой падальщик. Догоните его', mod: {} },
+  horde: { name: 'Большая стая', text: 'В одной из комнат врагов больше, зато там богатый сундук', mod: {} },
+  cursed: { name: 'Проклятый портал', text: 'Враги бьют на 15% сильнее, опыт и золото +30%', mod: { gold: 1.3, xp: 1.3 }, hard: { hp: 1, atk: 1.15 } },
+};
 
 export const DUNGEONS = [
   { name: 'Забытый склеп', foes: ['slime', 'rat'], rooms: 5, floor: [0.5, 0.54, 0.66], wall: [0.5, 0.52, 0.66], torch: [1, 0.6, 0.25] },
@@ -115,6 +170,7 @@ export const UNIQUES = {
   breaker: { name: 'Меч Разрушителя', how: 'Закрыть портал ранга C три раза', test: s => s.cleared[2] >= 3, slot: 'weapon', type: 2, rank: 2, rar: 5, bon: { str: 14, vit: 8 }, fx: ['thorn', 'edge'] },
   shade: { name: 'Теневой Кинжал', how: 'Собрать 12 теней', test: s => s.shadows.length >= 12, slot: 'off', type: 1, rank: 3, rar: 5, bon: { int: 12, per: 10 }, fx: ['dusk', 'swift'] },
   abyss: { name: 'Посох Бездны', how: 'Закрыть портал ранга A три раза', test: s => s.cleared[4] >= 3, slot: 'weapon', type: 3, rank: 4, rar: 6, bon: { int: 24, vit: 10 }, fx: ['swift', 'spring'] },
+  crimson: { name: 'Багровый Венец', how: 'Закрыть три красных портала', test: s => s.count.red >= 3, slot: 'helm', type: 0, rank: 2, rar: 5, bon: { str: 10, vit: 10, per: 6 }, fx: ['ward', 'edge'] },
   void: { name: 'Клинок Пустоты', how: 'Закрыть портал ранга S три раза', test: s => s.cleared[5] >= 3, slot: 'weapon', type: 0, rank: 5, rar: 6, bon: { str: 26, agi: 16, per: 12 }, fx: ['vamp', 'edge', 'dusk'] },
 };
 export const WEAPON_ATK = [6, 16, 32, 55, 85, 130], ARMOR_DEF = [4, 9, 16, 26, 38, 54];
@@ -142,5 +198,7 @@ export const TITLES = [
   { id: 'pearl', name: 'Ныряльщик', how: 'Собрать 10 жемчужин на рифе', test: s => s.pearls.length >= 10, bonus: { int: 6 } },
   { id: 'shield', name: 'Щит двора', how: 'Отбить прорыв портала', test: s => s.count.broke >= 1, bonus: { vit: 8 } },
   { id: 'lord', name: 'Повелитель теней', how: 'Собрать 10 теней', test: s => s.shadows.length >= 10, bonus: { int: 10 } },
+  { id: 'red', name: 'Вышедший из красного', how: 'Закрыть красный портал', test: s => s.count.red >= 1, bonus: { str: 6, vit: 6 } },
+  { id: 'pure', name: 'Безупречный', how: 'Получить оценку S', test: s => s.best.includes(5), bonus: { agi: 8, per: 4 } },
   { id: 'king', name: 'Владыка двух миров', how: 'Победить Первого Охотника', test: s => s.cleared[5] > 0, bonus: { str: 20, vit: 20 } },
 ];
