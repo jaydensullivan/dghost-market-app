@@ -1,14 +1,16 @@
 // Экран Системы: полоски, кнопки, меню, уведомления, миникарта.
-import { RANKS, RANK_COLOR, RANK_LEVEL, STATS, SKILLS, PASSIVES, MAX_SKILL, RARITY, WEAPONS, GRADES, DUNGEONS, BOSSES, STORY, TITLES } from './data.js';
+import { RANKS, RANK_COLOR, RANK_LEVEL, STATS, SKILLS, NODES, BRANCHES, MAX_SKILL, RARITY, WEAPONS, SLOTS, CELLS, EFFECTS, UNIQUES, CLASSES, LORD, GRADES, DUNGEONS, BOSSES, STORY, TITLES } from './data.js';
+import { power } from './stats.js';
+import { cost, can, chance, oreOf } from './items.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), N = v => Math.max(0, Math.ceil(v)).toLocaleString('ru-RU');
-const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, SLOT = { weapon: 'Оружие', armor: 'Броня', ring: 'Артефакт' };
+const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, P = v => Math.round(v * 100) + '%';
 const TABS = [['hero', 'Герой'], ['bag', 'Вещи'], ['skill', 'Навыки'], ['army', 'Тени'], ['quest', 'Задания'], ['gate', 'Порталы'], ['more', 'Ещё']];
 const bar = (v, m, c) => `<i class="bar ${c}"><i style="width:${Math.min(100, Math.max(0, v / m * 100)).toFixed(1)}%"></i></i>`;
 
 export class UI {
   constructor(state, act) {
-    this.S = state; this.act = act; this.tab = 'hero'; this.open = false; this.queue = []; this.last = {};
+    this.S = state; this.act = act; this.tab = 'hero'; this.open = false; this.queue = []; this.last = {}; this.filter = 'all'; this.item = null; this.want = null; this.tint();
     $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('');
     $('tabs').addEventListener('click', e => { const k = e.target.dataset?.tab; if (k) this.show(k); });
     $('body').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) this.do(b.dataset.do, b.dataset.v); });
@@ -20,17 +22,22 @@ export class UI {
   hide() { this.open = false; $('menu').hidden = true; this.S.save(); }
   toggle() { if (this.open) this.hide(); else this.show(this.tab); }
 
+  tint() { document.documentElement.style.setProperty('--rank', RANK_COLOR[this.S.s.rank]); } // цвет окон Системы — по рангу
   // Уведомления
   toast(text, color = '') { const p = document.createElement('p'); p.textContent = text; if (color) p.style.color = color; $('log').append(p); while ($('log').children.length > 4) $('log').firstChild.remove(); setTimeout(() => p.remove(), 3800); }
   loot(it) { this.toast(`${RARITY[it.rar][0]}: ${it.name}`, RARITY[it.rar][1]); }
   flash(text) { if (this.ft === text && performance.now() - this.fa < 1500) return; this.ft = text; this.fa = performance.now(); this.toast(text, '#ffcf8a'); }
   banner(a, b) { $('banner').innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; $('banner').classList.remove('on'); void $('banner').offsetWidth; $('banner').classList.add('on'); }
   pain() { $('pain').classList.remove('on'); void $('pain').offsetWidth; $('pain').classList.add('on'); }
-  system(title, lines, button = 'Принять', then) { this.queue.push({ title, lines, button, then }); if ($('system').hidden) this.nextSystem(true); }
-  nextSystem(first) { if (!first) { const q = this.queue.shift(); q?.then?.(); } const q = this.queue[0]; $('system').hidden = !q; if (q) { $('sysbox').innerHTML = `<h2>${esc(q.title)}</h2>${q.lines.map(l => `<p>${esc(l)}</p>`).join('')}`; $('sysok').textContent = q.button; $('sysok').focus({ preventScroll: true }); } }
+  system(title, lines, button = 'Принять', then, big = '') { this.queue.push({ title, lines, button, then, big }); if ($('system').hidden) this.nextSystem(true); }
+  nextSystem(first) { if (!first) { const q = this.queue.shift(); q?.then?.(); } const q = this.queue[0]; $('system').hidden = !q; if (q) { $('sysbox').innerHTML = `${q.big ? `<b class="bigrank">${esc(q.big)}</b>` : ''}<h2>${esc(q.title)}</h2>${q.lines.map(l => `<p>${esc(l)}</p>`).join('')}`; $('sysok').textContent = q.button; $('sysok').focus({ preventScroll: true }); } }
   notify(kind, v) {
     if (kind === 'level') { this.banner(`УРОВЕНЬ ${v}`, 'Здоровье и мана восстановлены. +5 очков, +1 навык'); this.act.sound.level(); }
-    else if (kind === 'rank') this.system('Повышение ранга', [`Гильдия признала вас охотником ранга ${v}.`, 'Открыт новый портал. Место в отряде теней: +1.'], 'Дальше');
+    else if (kind === 'rank') { this.tint(); this.act.sound.level(); this.system('Повышение ранга', [`Гильдия признала вас охотником ранга ${RANKS[v]}.`, `Открыт портал «${DUNGEONS[v].name}». Место в отряде теней: +1.`, 'Кузнец может поднять ваши вещи до нового ранга.'], 'Дальше', null, RANKS[v]); }
+    else if (kind === 'trial') this.toast(`Доступно испытание на ранг ${v}: откройте «Порталы»`, '#ffcf8a');
+    else if (kind === 'class') this.system('Класс определён?', ['Система открыла шесть путей и ждёт ответа.', 'Выбор делается один раз и навсегда.'], 'Выбрать класс', () => this.show('hero'));
+    else if (kind === 'lord') { this.act.sound.shadow(); this.system('Наследие теней', ['Пустой трон признал вас.', 'Вы — Повелитель теней.', ...LORD.perks], 'Принять'); }
+    else if (kind === 'unique') { this.act.sound.level(); this.system('Уникальная вещь', [v, 'Такая вещь в мире одна. Она уже в вашей сумке.'], 'Забрать'); }
     else { this.toast(v, kind === 'quest' ? '#aef3e6' : ''); this.act.sound.system(); }
   }
 
@@ -38,13 +45,13 @@ export class UI {
   set(id, v, f) { if (this.last[id] !== v) { this.last[id] = v; f($(id), v); } }
   frame(g) {
     const s = this.S.s, d = this.S.d, html = (e, v) => { e.innerHTML = v; }, text = (e, v) => { e.textContent = v; };
-    this.set('hud', `<b style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><span>Ур. ${s.lvl}${s.pts + s.sp ? ' <em>+</em>' : ''}</span><span>${N(s.hp)} / ${N(d.hp)}</span>${bar(s.hp, d.hp, 'hp')}${bar(s.mp, d.mp, 'mp')}${bar(s.xp, this.S.need(), 'xp')}</div>`, html);
+    this.set('hud', `<b style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><span>Ур. ${s.lvl}${s.pts + s.sp ? ' <em>+</em>' : ''}</span><span>${N(s.hp)} / ${N(d.hp)}</span>${bar(s.hp, d.hp, 'hp')}${g.shield ? bar(g.shield.hp, g.shield.max, 'sh') : ''}${bar(s.mp, d.mp, 'mp')}${bar(s.xp, this.S.need(), 'xp')}</div>`, html);
     const r = g.run, st = STORY[s.story]; let goal = '';
-    if (r) goal = r.done ? 'Портал закрыт. Выход открыт' : `Прорыв через ${clock(r.t)}`; else if (g.siege != null) goal = `Врагов во дворе: ${g.foes().filter(f => !f.dummy).length}`; else if (st) { const [a, b] = st.goal(s); goal = `${st.name}: ${a} из ${b}`; }
+    if (r) goal = r.done ? (r.trial ? 'Пройдено. Выход открыт' : 'Портал закрыт. Выход открыт') : r.trial ? `Испытание: ${clock(r.t)}` : `Прорыв через ${clock(r.t)}`; else if (g.siege != null) goal = `Врагов во дворе: ${g.foes().filter(f => !f.dummy).length}`; else if (st) { const [a, b] = st.goal(s); goal = `${st.name}: ${a} из ${b}`; }
     this.set('status', goal, text); this.set('status2', r && !r.done && r.t < 60, (_, v) => $('status').classList.toggle('hot', v));
     const b = r?.boss, on = b && b.hp > 0 && b.state !== 'idle';
     this.set('boss', on ? `<span>${esc(b.K.name)}${b.open > 0 ? ' · уязвим' : ''}</span>${bar(b.hp, b.max, 'hp')}` : '', (e, v) => { e.innerHTML = v; e.hidden = !v; });
-    for (const k in SKILLS) { const q = SKILLS[k], has = !!s.skills[k], cd = Math.ceil(g.cds[k] ?? 0); this.set('s_' + k, `${has}|${cd}|${s.mp >= q.mp}`, e => { e.hidden = !has; e.querySelector('u').textContent = cd > 0 ? cd : ''; e.classList.toggle('dim', cd > 0 || s.mp < q.mp); }); }
+    for (const k in SKILLS) { const q = this.S.skill(k), has = !!s.skills[k], cd = Math.ceil(g.cds[k] ?? 0); this.set('s_' + k, `${has}|${cd}|${s.mp >= q.mp * (1 - d.save)}|${q.short}`, e => { e.hidden = !has; e.querySelector('span').textContent = q.short; e.querySelector('u').textContent = cd > 0 ? cd : ''; e.classList.toggle('dim', cd > 0 || s.mp < q.mp * (1 - d.save)); }); }
     this.set('potion', `${s.potions}|${Math.ceil(g.drink)}`, e => { e.querySelector('span').textContent = `Зелье ${s.potions}`; e.classList.toggle('dim', !s.potions || g.drink > 0); });
     this.set('do', g.action?.text ?? '', (e, v) => { e.textContent = v; e.hidden = !v; });
     this.mt = (this.mt ?? 0) + 1; if (this.mt % 12 === 0 || this.last.map !== g.map) { this.last.map = g.map; this.minimap(g); }
@@ -56,12 +63,15 @@ export class UI {
     for (const r of m.rooms) { if (!r.seen && !(r.from?.seen && r.type !== 'secret')) continue; x.fillStyle = r.seen ? '#4b4674' : '#23213a'; x.fillRect(X(r.x - r.hw), Z(r.z - r.hh), r.hw * 2 * k, r.hh * 2 * k); if (r.type === 'boss') { x.fillStyle = '#ff5d5d'; x.fillRect(X(r.x) - 4, Z(r.z) - 4, 8, 8); } }
     x.fillStyle = '#ffcf8a'; x.beginPath(); x.arc(X(g.hero.x), Z(g.hero.z), 5, 0, 7); x.fill();
   }
-  result(r) { this.system('Подземелье закрыто', [`Время до прорыва: ${clock(r.t)}`, `Побеждено: ${r.kills}. Опыт: ${N(r.xp + r.bonus)}. Золото: ${N(r.gold)}`, r.hurt === 0 ? 'Ни одной раны. Безупречно.' : `Получено урона: ${N(r.hurt)}`, ...r.items.map(i => `${RARITY[i.rar][0]}: ${i.name}`)], 'Во двор'); }
+  result(r) { if (r.trial) return; this.system('Подземелье закрыто', [`Время до прорыва: ${clock(r.t)}`, `Побеждено: ${r.kills}. Опыт: ${N(r.xp + r.bonus)}. Золото: ${N(r.gold)}`, r.hurt === 0 ? 'Ни одной раны. Безупречно.' : `Получено урона: ${N(r.hurt)}`, ...r.items.map(i => `${RARITY[i.rar][0]}: ${i.name}`)], 'Во двор'); }
 
   // Меню
   do(a, v) {
     const S = this.S, s = S.s, id = Number(v);
-    if (a === 'stat') S.addStat(v); if (a === 'learn') { S.learn(v); } if (a === 'equip') S.equip(id); if (a === 'sell') S.sell(id); if (a === 'forge') S.forge(id); if (a === 'potion') S.buyPotion();
+    if (a === 'stat') S.addStat(v); if (a === 'learn') { S.learn(v); } if (a === 'equip') S.equip(id); if (a === 'sell') S.sell(id); if (a === 'open') this.item = this.item === id ? null : id; if (a === 'filter') { this.filter = v; this.item = null; }
+    if (['up', 'raise', 'roll', 'wake'].includes(a)) { const res = S.forge(id, a); if (res === 'ok') this.act.sound.coin(); if (res === 'fail') { this.act.sound.hurt(); this.toast('Заточка не удалась: −1. Вещь цела', '#ff9c8a'); } }
+    if (a === 'scrap') S.scrap(id); if (a === 'dust') for (const i of [...s.inv]) if (i.rar < 2) S.scrap(i.id);
+    if (a === 'pick') { if (this.want !== v) this.want = v; else if (S.choose(v)) { this.want = null; this.act.sound.level(); this.system(`Класс: ${CLASSES[v].name}`, [CLASSES[v].text + '.', `Новое умение: «${CLASSES[v].skill.name}»`, CLASSES[v].skill.text + '.'], 'Принять'); } } if (a === 'trial') { this.hide(); this.act.trial(); return; } if (a === 'potion') S.buyPotion();
     if (a === 'junk') for (const i of [...s.inv]) if (i.rar < 2) S.sell(i.id);
     if (a === 'squad') { S.toggleSquad(id); this.act.summon(); } if (a === 'dissolve') { S.dissolve(id); this.act.summon(); } if (a === 'hold') s.hold = !s.hold;
     if (a === 'title') s.title = v; if (a === 'go') { this.hide(); this.act.go(id); return; } if (a === 'reef') { this.hide(); this.act.reef(); return; } if (a === 'retreat') { this.hide(); this.act.retreat(); return; }
@@ -74,23 +84,39 @@ export class UI {
   }
   render() {
     for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.tab === this.tab);
-    $('purse').textContent = `${N(this.S.s.gold)} золота`; $('body').innerHTML = this[this.tab](); if (this.tab !== 'more') this.sure = false;
+    $('purse').textContent = `${N(this.S.s.gold)} золота, ${N(this.S.s.ore)} руды`; $('body').innerHTML = this[this.tab](); if (this.tab !== 'more') this.sure = false; if (this.tab !== 'hero') this.want = null;
   }
   hero() {
-    const S = this.S, s = S.s, d = S.d, t = TITLES.find(q => q.id === s.title);
-    return `<section class="card top"><b class="rank" style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><h2>${t ? esc(t.name) : 'Неизвестный охотник'}</h2><p>Уровень ${s.lvl}. Боевая мощь: ${N(S.power())}</p><p>HP ${N(s.hp)} / ${N(d.hp)}</p>${bar(s.hp, d.hp, 'hp')}<p>MP ${N(s.mp)} / ${N(d.mp)}</p>${bar(s.mp, d.mp, 'mp')}<p>Опыт ${N(s.xp)} / ${N(S.need())}</p>${bar(s.xp, S.need(), 'xp')}</div></section>
+    const S = this.S, s = S.s, d = S.d, t = TITLES.find(q => q.id === s.title), C = CLASSES[s.cls], up = S.rankUp(), done = (n, q) => `<div class="row"><div><b>${n}</b></div><strong class="${q[0] >= q[1] ? 'ok' : ''}">${q[0]} из ${q[1]}</strong></div>`;
+    const card = (n, x, perks, on = '') => `<section class="card ${on}"><h2>${n}</h2><p>${x}</p><p class="hint">${perks.join('. ')}</p>`;
+    const choose = S.choosing ? `<h3>Выберите класс</h3><p class="hint">Один раз и навсегда. От класса зависят бонусы и отдельная кнопка умения.</p>${Object.entries(CLASSES).map(([k, q]) => `${card(q.name, q.text, [...q.perks, `Умение «${q.skill.name}»: ${q.skill.text.toLowerCase()}`], this.want === k ? 'on' : '')}<button class="wide" data-do="pick" data-v="${k}">${this.want === k ? `Точно стать: ${q.name}` : 'Выбрать'}</button></section>`).join('')}` : '';
+    return `<section class="card top"><b class="rank" style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><h2>${t ? esc(t.name) : 'Неизвестный охотник'}</h2><p>${C ? C.name : 'Класс неизвестен'}${s.lord ? ', Повелитель теней' : ''}</p><p>Уровень ${s.lvl}. Боевая мощь: ${N(S.power())}</p><p>HP ${N(s.hp)} / ${N(d.hp)}</p>${bar(s.hp, d.hp, 'hp')}<p>MP ${N(s.mp)} / ${N(d.mp)}</p>${bar(s.mp, d.mp, 'mp')}<p>Опыт ${N(s.xp)} / ${N(S.need())}</p>${bar(s.xp, S.need(), 'xp')}</div></section>${choose}
     <h3>Характеристики${s.pts ? `: свободно ${s.pts}` : ''}</h3>${Object.entries(STATS).map(([k, [n, h]]) => `<div class="row"><div><b>${n}</b><small>${h}</small></div><strong>${S.stat(k)}</strong><button data-do="stat" data-v="${k}" ${s.pts ? '' : 'disabled'} aria-label="Улучшить: ${n}">+</button></div>`).join('')}
-    <h3>В бою</h3><dl><dt>Урон</dt><dd>${N(d.atk)}</dd><dt>Урон навыков</dt><dd>${N(d.mag)}</dd><dt>Защита</dt><dd>${N(d.def)}</dd><dt>Шанс крита</dt><dd>${Math.round(d.crit * 100)}%</dd></dl>`;
+    ${up ? `<h3>Путь к рангу ${RANKS[s.rank + 1]}</h3>${done('Уровень', up.lvl)}${done(`Порталы ранга ${RANKS[s.rank]}`, up.clears)}${up.ready ? `<button class="wide" data-do="trial" ${this.act.game().run || this.act.game().siege != null ? 'disabled' : ''}>Пройти испытание</button>` : `<p class="hint">Затем испытание: страж портала один на один, без теней.</p>`}` : ''}
+    ${C ? `<h3>Класс</h3>${card(C.name, C.text, C.perks, 'on')}</section>` : ''}${s.lord ? `${card(LORD.name, LORD.text, LORD.perks, 'on')}</section>` : ''}
+    <h3>В бою</h3><dl>${[['Урон', N(d.atk)], ['Урон навыков', N(d.mag)], ['Защита', N(d.def)], ['Шанс крита', P(d.crit)], ['Урон крита', '×' + d.critMul.toFixed(2)], ['Скорость', d.speed.toFixed(1)], ['Мана в секунду', (d.mp * d.regen).toFixed(1)], d.vamp && ['Лечение от ударов', P(d.vamp)], d.thorn && ['Шипы', P(d.thorn)], d.ward && ['Меньше урона', P(d.ward)], d.cdr && ['Навыки быстрее', P(d.cdr)], ['Шанс редких вещей', '×' + (1 + d.itemLuck * 6).toFixed(2)]].filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+  }
+  // Вещь: строка, а по нажатию — все действия кузнеца
+  thing(i) {
+    const S = this.S, s = S.s, on = S.on(i.id), k = power(i), c = RARITY[i.rar][1], open = this.item === i.id, diff = on ? 0 : S.better(i), kind = i.slot === 'weapon' ? WEAPONS[i.type].hint : '';
+    const lines = [i.val ? `${i.slot === 'weapon' || i.name.startsWith('Дага') || (i.slot === 'off' && i.type === 1) ? 'урон' : 'защита'} ${N(i.val * k)}` : '', kind, ...Object.entries(i.bon).map(([b, v]) => `${STATS[b][0].toLowerCase()} +${Math.round(v * k)}`)].filter(Boolean).join(', ');
+    const price = q => [q.gold && `${N(q.gold)} зол.`, q.ore && `${q.ore} руды`].filter(Boolean).join(' и '), act = (a, n) => { if (!can[a](s, i)) return ''; const q = cost[a](i); return `<button data-do="${a}" data-v="${i.id}" ${s.gold < q.gold || s.ore < q.ore ? 'disabled' : ''}>${n}: ${price(q)}</button>`; };
+    return `<section class="card thing ${open ? 'on' : ''}" style="border-color:${c}"><button class="line" data-do="open" data-v="${i.id}" aria-expanded="${open}"><span><b style="color:${c}">${esc(i.name)}${i.up ? ` +${Number(i.up)}` : ''}</b><small>${SLOTS[i.slot].name}, ранг ${RANKS[i.rank]}, ${i.uq ? 'уникальный' : RARITY[i.rar][0].toLowerCase()}</small></span><em class="${on ? 'ok' : diff > 0 ? 'ok' : 'less'}">${on ? 'надето' : `${diff > 0 ? '+' : diff < 0 ? '−' : ''}${N(Math.abs(diff))}`}</em></button>${open ? `<p>${lines}</p>${i.fx.map(f => `<p class="fx">${EFFECTS[f].name}: ${EFFECTS[f].text}</p>`).join('')}${i.aw ? '<p class="fx">Пробуждена: +15% ко всему</p>' : ''}
+    <div class="acts"><button data-do="equip" data-v="${i.id}">${on ? 'Снять' : 'Надеть'}</button>${act('up', chance(i) < 1 ? `Заточить, удача ${P(chance(i))}` : 'Заточить')}${act('wake', 'Пробудить')}${act('raise', `До ранга ${RANKS[i.rank + 1]}`)}${act('roll', 'Сменить бонусы')}${on || i.uq ? '' : `<button data-do="sell" data-v="${i.id}">Продать: ${N(S.worth(i))}</button><button data-do="scrap" data-v="${i.id}">Разобрать: ${oreOf(i)} руды</button>`}</div>${chance(i) < 1 && can.up(s, i) ? '<p class="hint">При неудаче заточка падает на 1, но не ниже +10. Вещь не ломается.</p>' : ''}` : ''}</section>`;
   }
   bag() {
-    const S = this.S, s = S.s, on = Object.values(s.eq), list = [...s.inv].sort((a, b) => on.includes(b.id) - on.includes(a.id) || b.rank - a.rank || b.rar - a.rar);
+    const S = this.S, s = S.s, f = this.filter, list = s.inv.filter(i => f === 'all' || i.slot === f).sort((a, b) => S.on(b.id) - S.on(a.id) || b.rar - a.rar || b.rank - a.rank), junk = s.inv.some(i => i.rar < 2 && !S.on(i.id));
     return `<div class="row"><div><b>Зелья: ${s.potions} из 5</b><small>Восстанавливает 45% здоровья</small></div><button class="wide" data-do="potion" ${s.potions >= 5 || s.gold < S.potionCost() ? 'disabled' : ''}>Купить за ${S.potionCost()}</button></div>
-    ${list.some(i => i.rar < 2 && !on.includes(i.id)) ? '<button class="wide" data-do="junk">Продать обычные и необычные</button>' : ''}
-    ${list.map(i => { const w = on.includes(i.id), up = 1 + i.up * 0.1, cost = S.upCost(i); return `<section class="card" style="border-color:${RARITY[i.rar][1]}"><h2 style="color:${RARITY[i.rar][1]}">${esc(i.name)}${i.up ? ` +${Number(i.up)}` : ''}</h2><p>${SLOT[i.slot]}, ранг ${RANKS[i.rank]}, ${RARITY[i.rar][0].toLowerCase()}${w ? '. <b>Надето</b>' : ''}</p><p>${[i.slot === 'weapon' ? `урон ${N(i.val * up)}, ${['обычная скорость', 'быстрый', 'медленный'][i.type]}` : i.slot === 'armor' ? `защита ${N(i.val * up)}` : '', ...Object.entries(i.bon).filter(([k]) => STATS[k]).map(([k, v]) => `${STATS[k][0].toLowerCase()} +${Math.round(v * up)}`)].filter(Boolean).join(', ')}</p><div class="acts"><button data-do="equip" data-v="${i.id}">${w ? 'Снять' : 'Надеть'}</button><button data-do="forge" data-v="${i.id}" ${i.up >= 10 || s.gold < cost ? 'disabled' : ''}>${i.up >= 10 ? 'Предел' : `Улучшить за ${N(cost)}`}</button>${w ? '' : `<button data-do="sell" data-v="${i.id}">Продать за ${N(S.worth(i))}</button>`}</div></section>`; }).join('') || '<p>Пока пусто. Вещи выпадают из сундуков, элитных врагов и боссов.</p>'}`;
+    <h3>Надето</h3><div class="worn">${Object.entries(CELLS).map(([c, n]) => { const i = S.item(s.eq[c]); return `<button data-do="filter" data-v="${c.replace(/\d/, '')}" ${i ? `style="border-color:${RARITY[i.rar][1]}"` : ''}><small>${n}</small><span>${i ? esc(i.name.split(' ')[0]) + (i.up ? ` +${i.up}` : '') : 'пусто'}</span></button>`; }).join('')}</div>
+    <h3>Сумка: ${s.inv.length} из 60</h3><div class="chips"><button data-do="filter" data-v="all" aria-pressed="${f === 'all'}">Все</button>${Object.entries(SLOTS).filter(([k]) => s.inv.some(i => i.slot === k) || f === k).map(([k, q]) => `<button data-do="filter" data-v="${k}" aria-pressed="${f === k}">${q.name}</button>`).join('')}</div>
+    ${junk ? '<div class="acts"><button data-do="junk">Продать обычные и необычные</button><button data-do="dust">Разобрать их на руду</button></div>' : ''}
+    ${list.map(i => this.thing(i)).join('') || '<p>Здесь пусто. Вещи выпадают из сундуков, элитных врагов и боссов.</p>'}<p class="hint">Число справа — как изменится боевая мощь, если надеть вещь.</p>
+    <h3>Уникальные вещи: ${s.uniq.length} из ${Object.keys(UNIQUES).length}</h3>${Object.entries(UNIQUES).map(([k, q]) => `<div class="row ${s.uniq.includes(k) ? '' : 'off'}"><div><b>${q.name}</b><small>${q.how}</small></div>${s.uniq.includes(k) ? '<strong class="ok">есть</strong>' : ''}</div>`).join('')}`;
   }
   skill() {
-    const s = this.S.s, one = (k, q) => { const l = s.skills[k] ?? 0, lock = q.locked && !l ? 'Откроется после первого босса' : s.lvl < q.lvl ? `Нужен уровень ${q.lvl}` : ''; return `<div class="row"><div><b>${q.name}</b> <span class="pips">${'#'.repeat(l)}${'.'.repeat(MAX_SKILL - l)}</span><small>${q.text}${q.mp ? `. Мана ${q.mp}, перезарядка ${q.cd} с` : ''}</small>${lock ? `<small class="lock">${lock}</small>` : ''}</div><button data-do="learn" data-v="${k}" ${s.sp && !lock && l < MAX_SKILL ? '' : 'disabled'} aria-label="${l ? 'Улучшить' : 'Изучить'}: ${q.name}">+</button></div>`; };
-    return `<h3>Активные: очков ${s.sp}</h3>${Object.entries(SKILLS).map(([k, q]) => one(k, q)).join('')}<h3>Пассивные</h3>${Object.entries(PASSIVES).map(([k, q]) => one(k, q)).join('')}`;
+    const S = this.S, s = S.s;
+    const node = (k, deep) => { const q = S.skill(k), l = s.skills[k] ?? 0, lock = S.locked(k); return `<div class="row node ${lock ? 'off' : ''}" style="--deep:${deep}"><div><b>${q.name}</b> <span class="pips">${'#'.repeat(l)}${'.'.repeat(MAX_SKILL - l)}</span><small>${q.text}${q.mp ? `. Мана ${q.mp}, перезарядка ${q.cd} с` : ' за уровень'}${q.scale ? `, зависит: ${q.scale}` : ''}</small>${lock ? `<small class="lock">${lock}</small>` : ''}</div><button data-do="learn" data-v="${k}" ${s.sp && !lock && l < MAX_SKILL ? '' : 'disabled'} aria-label="${l ? 'Улучшить' : 'Изучить'}: ${q.name}">+</button></div>${Object.keys(NODES).filter(n => NODES[n].req?.[0] === k && NODES[n].branch === q.branch).map(n => node(n, deep + 1)).join('')}`; };
+    return `<p>Свободных очков навыков: <b class="pips">${s.sp}</b>. Каждый уровень стоит одно очко.</p>${Object.entries(BRANCHES).map(([b, n]) => `<h3>${n}</h3><div class="tree">${Object.keys(NODES).filter(k => NODES[k].branch === b && !NODES[k].req).map(k => node(k, 0)).join('')}</div>`).join('')}`;
   }
   army() {
     const S = this.S, s = S.s; if (!s.skills.call) return '<p>Эта сила ещё спит. Победите стража первого портала.</p>';
@@ -107,11 +133,12 @@ export class UI {
   gate() {
     const S = this.S, s = S.s, g = this.act.game(); if (g.run) return `<section class="card on"><h2>${g.map.name}</h2><p>Вы внутри портала ранга ${RANKS[g.run.rank]}. До прорыва ${clock(g.run.t)}.</p><button class="wide" data-do="retreat">${g.run.done ? 'Вернуться во двор' : 'Отступить'}</button></section>`;
     if (g.siege != null) return '<p>Сначала отбейте прорыв во дворе.</p>';
-    return `${DUNGEONS.map((D, r) => { const ok = r <= s.rank; return `<section class="card ${ok ? '' : 'off'}" style="border-color:${ok ? RANK_COLOR[r] : ''}"><h2><b style="color:${RANK_COLOR[r]}">${RANKS[r]}</b> ${D.name}</h2><p>${ok ? `Уровень ${RANK_LEVEL[r]}+, вам ${S.advice(r)}. Страж: ${BOSSES[r].name}. Закрыт раз: ${s.cleared[r]}` : `Откроется, когда закроете портал ранга ${RANKS[r - 1]}`}</p>${ok ? `<button class="wide" data-do="go" data-v="${r}">Войти</button>` : ''}</section>`; }).join('')}
+    const up = S.rankUp();
+    return `${up?.ready ? `<section class="card on"><h2>Испытание на ранг ${RANKS[s.rank + 1]}</h2><p>${BOSSES[s.rank].name}, один на один, без теней. Поражение ничего не отнимает.</p><button class="wide" data-do="trial">Начать испытание</button></section>` : ''}${DUNGEONS.map((D, r) => { const ok = r <= s.rank; return `<section class="card ${ok ? '' : 'off'}" style="border-color:${ok ? RANK_COLOR[r] : ''}"><h2><b style="color:${RANK_COLOR[r]}">${RANKS[r]}</b> ${D.name}</h2><p>${ok ? `Уровень ${RANK_LEVEL[r]}+, вам ${S.advice(r)}. Страж: ${BOSSES[r].name}. Закрыт раз: ${s.cleared[r]}` : `Откроется на ранге ${RANKS[r]}`}</p>${ok ? `<button class="wide" data-do="go" data-v="${r}">Войти</button>` : ''}</section>`; }).join('')}
     <section class="card"><h2>Риф</h2><p>Тихое место без врагов. Жемчужин найдено: ${s.pearls.length} из 10. Каждая даёт опыт и золото.</p><button class="wide" data-do="reef">Нырнуть</button></section>`;
   }
   more() {
-    return `<h3>Управление</h3><dl><dt>Идти</dt><dd>палец или WASD</dd><dt>Удар</dt><dd>кнопка, J, клик</dd><dt>Сильный удар</dt><dd>K, правый клик</dd><dt>Рывок</dt><dd>пробел, Shift</dd><dt>Навыки</dt><dd>1, 2, 3, 4, 5</dd><dt>Зелье</dt><dd>Q</dd><dt>Действие</dt><dd>E</dd><dt>Меню</dt><dd>I, Tab</dd><dt>Масштаб</dt><dd>два пальца, колесо</dd></dl>
+    return `<h3>Управление</h3><dl><dt>Идти</dt><dd>палец или WASD</dd><dt>Удар</dt><dd>кнопка, J, клик</dd><dt>Сильный удар</dt><dd>K, правый клик</dd><dt>Рывок</dt><dd>пробел, Shift</dd><dt>Навыки</dt><dd>1, 2, 3, 4, 5</dd><dt>Умение класса</dt><dd>6, F</dd><dt>Зелье</dt><dd>Q</dd><dt>Действие</dt><dd>E</dd><dt>Меню</dt><dd>I, Tab</dd><dt>Масштаб</dt><dd>два пальца, колесо</dd></dl>
     <p class="hint">Рывок в момент удара врага замедляет время. После рывка или удара о землю босс уязвим и получает двойной урон.</p><button class="wide" data-do="mute">Звук: ${this.act.muted() ? 'выключен' : 'включён'}</button>
     <h3>Сохранение</h3><p>${this.act.cloud()} Код переносит прогресс на другое устройство.</p><textarea id="code" rows="3" aria-label="Код сохранения" placeholder="Вставьте код сюда" spellcheck="false"></textarea><div class="acts"><button data-do="code">Получить код</button><button data-do="load">Загрузить код</button></div>${this.S.backup ? '<button class="wide" data-do="back">Вернуть прошлое сохранение</button> ' : ''}<button class="wide danger" data-do="wipe">${this.sure ? 'Точно стереть весь прогресс?' : 'Начать заново'}</button>`;
   }

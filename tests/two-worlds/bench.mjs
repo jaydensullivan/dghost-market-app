@@ -12,6 +12,8 @@ export const { State } = await import(src + 'rpg/state.js');
 export const { Game } = await import(src + 'rpg/game.js');
 export const { dungeonMap } = await import(src + 'rpg/maps.js');
 export const DATA = await import(src + 'rpg/data.js');
+export const items = await import(src + 'rpg/items.js');
+export const BAL = await import(src + 'rpg/balance.js');
 export { src };
 
 // Повторяемая случайность: сбой теста можно воспроизвести тем же числом
@@ -23,10 +25,14 @@ export function make(prep) {
   const game = new Game({ canvas: canvas(), sound: new Proxy({}, { get: () => () => {} }), calm: true, state, ui });
   return { state, game, log };
 }
-// Герой уровня lvl, который честно тратит очки: сила и выносливость пополам
-export function hero(lvl, rank = 0) {
-  return st => { const s = st.s; s.lvl = lvl; s.rank = rank; s.pts = 0; s.stats.str += Math.floor((lvl - 1) * 2.5); s.stats.vit += Math.floor((lvl - 1) * 2.5); s.awake = true; s.potions = 5;
-    for (const slot of ['weapon', 'armor']) { let it; do it = st.makeItem(rank); while (it.slot !== slot || it.rar !== 1); st.take(it); } };
+// Герой уровня lvl с обычной сборкой: сила и выносливость, вещи своего ранга, все очки навыков, с ранга C — класс
+export function hero(lvl, rank = 0, { cls = Object.keys(DATA.CLASSES)[lvl % 6], shades = 0 } = {}) {
+  return st => { const s = st.s, learn = ['iron', 'heavy', 'wave', 'bleed', 'storm', 'hunt', 'guard', 'charm', 'combo', 'wind', 'ult', 'chief', 'reap', 'bond', 'focus', 'last', 'fleet', 'sage', 'step', 'find'];
+    s.lvl = lvl; s.rank = rank; s.pts = 0; s.stats.str += Math.floor((lvl - 1) * 2.5); s.stats.vit += Math.floor((lvl - 1) * 2.5); s.awake = true; s.potions = 5; if (rank) { s.skills.call = 1; s.story = 3; }
+    if (rank > 1) { s.story = 5; st.choose(cls); }
+    if (rank || lvl > 3) for (const slot of rank ? ['weapon', 'armor', 'helm', 'gloves', 'boots', 'off', 'ring', 'amulet'] : ['weapon', 'armor']) st.take(items.make(s, rank, 0, { slot, rar: rank ? 1 : 0, type: 0 }));
+    s.sp = lvl - 1; for (let n = 0; n < 200 && s.sp; n++) st.learn(learn[n % learn.length]);
+    st.refresh(); for (let i = 0; i < shades; i++) { const kind = DATA.DUNGEONS[Math.max(0, rank - 1)].foes[i % 2]; st.addShadow({ kind, lvl: lvl * 1.2, K: DATA.FOES[kind] }, 0); } };
 }
 
 // Поиск пути по клеткам карты; ломает треснувшую стену, только если попросили
@@ -39,8 +45,9 @@ export function path(map, from, to, thruDoors = false) {
   if (!end) return null; const out = []; for (let k = end; k; k = prev.get(k)) out.unshift(k.split(',').map(v => +v + 0.5)); return out;
 }
 
+// skill — какую долю опасных ударов он замечает (1 — все, человек — около половины).
 // Автоигрок: идёт по комнатам, дерётся, уклоняется, пьёт зелья. Возвращает, чем кончился заход.
-export function play(game, { max = 900, dt = 1 / 30, onTick } = {}) {
+export function play(game, { max = 900, dt = 1 / 30, onTick, skill = 1 } = {}) {
   const { CAMR, CAMF } = play, h = game.hero, start = game.run; let way = null, goal = null, think = 0, stuck = 0, was = [h.x, h.z];
   for (let t = 0; t < max; t += dt) {
     if (game.run !== start) return { end: game.S.s.breach !== null ? 'timeout' : 'dead', t };
@@ -49,8 +56,9 @@ export function play(game, { max = 900, dt = 1 / 30, onTick } = {}) {
     let wx = 0, wz = 0;
     const danger = game.zones.find(q => q.t > q.dur - 0.45 && Math.hypot(q.x - h.x, q.z - h.z) < q.r + 0.3) ?? game.units.find(u => u.side === 'foe' && u.state === 'wind' && u.windT - u.st < 0.16 && u.act !== 'summon' && Math.hypot(u.x - h.x, u.z - h.z) < u.r + (u.act === 'charge' || u.act === 'lunge' ? 5 : u.K.range + 0.6));
     if (game.S.s.hp < game.S.d.hp * 0.45) i.potion = true;
-    if (danger && game.dodge.cd <= 0) { wx = h.x - danger.x; wz = h.z - danger.z; if (danger.act === 'charge') [wx, wz] = [wz, -wx]; i.dodge = true; }
-    else if (foe) { way = null; if (d > 1.3) { const p = path(game.map, [h.x, h.z], [foe.x, foe.z]); const n = p?.[Math.min(p.length - 1, 1)] ?? [foe.x, foe.z]; wx = n[0] - h.x; wz = n[1] - h.z; if (d < 7) i.wave = true; } else { i.attack = true; if (foe.open > 0 || foe.stun > 0) i.heavy = true; i.storm = true; i.ult = true; } }
+    if (danger && danger.saw === undefined) danger.saw = Math.random() < skill; if (danger && danger.st !== undefined) { if (danger.st < (danger.last ?? 9)) danger.saw = Math.random() < skill; danger.last = danger.st; }
+    if (danger?.saw && game.dodge.cd <= 0) { wx = h.x - danger.x; wz = h.z - danger.z; if (danger.act === 'charge') [wx, wz] = [wz, -wx]; i.dodge = true; }
+    else if (foe) { way = null; if (d > 1.3) { const p = path(game.map, [h.x, h.z], [foe.x, foe.z]); const n = p?.[Math.min(p.length - 1, 1)] ?? [foe.x, foe.z]; wx = n[0] - h.x; wz = n[1] - h.z; if (d < 7) i.wave = true; } else { i.attack = true; if (foe.open > 0 || foe.stun > 0) i.heavy = true; i.storm = true; i.ult = true; i.cls = true; } }
     else { think -= dt; if (!way || think <= 0) { think = 1.5; const rest = game.map.rooms.filter(r => r.type !== 'secret' && r.type !== 'treasure' && (!r.seen || game.foes().some(f => f.room === r))); goal = rest.find(r => r.type !== 'boss') ?? rest[0]; way = goal ? path(game.map, [h.x, h.z], [goal.x, goal.z]) : null; } while (way?.length && Math.hypot(way[0][0] - h.x, way[0][1] - h.z) < 0.5) way.shift(); if (way?.length) { wx = way[0][0] - h.x; wz = way[0][1] - h.z; } }
     const l = Math.hypot(wx, wz); if (l > 0.05) { i.x = (wx * CAMR[0] + wz * CAMR[2]) / l; i.y = (wx * CAMF[0] + wz * CAMF[2]) / l; }
     stuck = Math.hypot(h.x - was[0], h.z - was[1]) < 0.02 && !foe ? stuck + dt : 0; was = [h.x, h.z]; if (stuck > 1) { i.x = Math.random() * 2 - 1; i.y = Math.random() * 2 - 1; way = null; }

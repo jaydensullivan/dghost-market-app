@@ -9,9 +9,11 @@ import { inPuddle } from '../world.js';
 import { T, clamp, mix } from '../math.js';
 import { yardMap, dungeonMap, GATE } from './maps.js';
 import { buildModels, pose } from './models.js';
-import { FOES, BOSSES, DUNGEONS, SKILLS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
+import { FOES, BOSSES, DUNGEONS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
+import { FOE_HP, FOE_ATK, BOSS_HP, TRIAL_TIME, CAPS } from './balance.js';
+import { castClass, arrow } from './classes.js';
 
-const R = Math.random, hyp = Math.hypot, turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, SH = [0.5, 0.32, 1];
+const R = () => Math.random(), hyp = Math.hypot, turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, SH = [0.5, 0.32, 1];
 const GRADE = [{ hp: 1, atk: 1, xp: 1, sc: 1 }, { hp: 4, atk: 1.4, xp: 4, sc: 1.28 }, { hp: 30, atk: 1.7, xp: 14, sc: 1 }];
 const CH = i => (i + 0.5) / 8;
 
@@ -19,7 +21,7 @@ class Unit {
   constructor(K, kind, lvl, x, z, { grade = 0, side = 'foe', room = null, rank = 0 } = {}) {
     const g = GRADE[grade];
     Object.assign(this, { K, kind, lvl, x, z, y: 0, grade, side, room, rank, yaw: R() * 6.28, scale: K.scale * g.sc, t: R() * 9, step: 0, run: 0, wind: 0, hit: 0, down: 0, state: 'idle', st: 0, cd: 0.6 + R(), stun: 0, open: 0, flash: 0, bleed: 0, poise: 0, kx: 0, kz: 0, move: 0, fade: 0 });
-    this.r = (K.boss ? 0.42 : 0.34) * this.scale; this.max = Math.round((66 + 24 * lvl) * K.hp * g.hp); this.atk = (11 + 3.1 * lvl) * K.atk * g.atk; this.hp = this.max;
+    this.r = (K.boss ? 0.42 : 0.34) * this.scale; const foe = side === 'foe'; this.max = Math.round((66 + 24 * lvl) * K.hp * g.hp * (foe ? K.boss ? BOSS_HP[rank] : FOE_HP[rank] : 1)); this.atk = (11 + 3.1 * lvl) * K.atk * g.atk * (foe ? FOE_ATK[rank] : 1); this.hp = this.max;
     if (K.model === 'serpent') this.trail = Array.from({ length: 13 }, (_, i) => [x, z - i * 0.5]);
   }
 }
@@ -35,7 +37,7 @@ export class Game {
   renew() { const q = this.gfx?.quality ?? 1; this.gfx = new Renderer(this.canvas, this.pack, 700, { skirt: 2, mode: this.map.mode, models: buildModels() }); this.gfx.quality = q; }
   // --- Смена карт ---
   enter(map) {
-    Object.assign(this, { map, units: [], shots: [], zones: [], texts: [], chests: [], run: null, exit: null, freeze: 0, slow: 0, dead: 0, action: null });
+    Object.assign(this, { map, units: [], shots: [], zones: [], texts: [], chests: [], run: null, exit: null, freeze: 0, slow: 0, dead: 0, action: null, shield: null, later: [] });
     [this.hero.x, this.hero.z] = map.start; this.vel = [0, 0]; this.cam = [map.start[0], 0.9, map.start[1]]; this.hero.lag = [0, 0]; this.hero.slash = null; this.fx.list = []; this.blade = null;
     if (map.dummies) for (const [x, z] of map.dummies) { const d = new Unit({ name: 'Чучело', model: 'dummy', hp: 1, atk: 0, scale: 1, speed: 0 }, 'dummy', 1, x, z); d.dummy = true; d.max = d.hp = 1e9; d.r = 0.35; this.units.push(d); }
     this.summon();
@@ -49,9 +51,10 @@ export class Game {
     const left = this.S.s.siege; for (let i = 7 - left; i < 7; i++) { let x, z; do { x = -9 + R() * 21; z = -1.8 + R() * 6; } while (!this.map.open(x, z) || hyp(x - this.hero.x, z - this.hero.z) < 4); const u = this.spawn(kinds[i % kinds.length], RANK_LEVEL[rank] + 1, x, z, { grade: i === 6 ? 1 : 0, rank }); u.state = 'chase'; }
     this.ui.banner('ПРОРЫВ', `Монстры ранга ${RANKS[rank]} во дворе. Отбейте их`); this.sound.roar();
   }
-  start(rank) {
-    const map = dungeonMap(rank), b = new Builder(map.lightAt); map.build(b); this.pack = b.pack(); this.gfx.setWorld(this.pack, 2); this.enter(map); this.sound.ambient('dungeon'); this.siege = null;
-    this.run = { rank, t: 300 + rank * 45, max: 300 + rank * 45, kills: 0, xp: 0, gold: 0, items: [], done: false, hurt: 0, boss: null };
+  // trial — испытание ранга: одна комната, страж, время и ни одной тени рядом
+  start(rank, trial = false) {
+    const map = dungeonMap(rank, trial), b = new Builder(map.lightAt); map.build(b); this.pack = b.pack(); this.gfx.setWorld(this.pack, 2); this.enter(map); this.sound.ambient('dungeon'); this.siege = null;
+    const time = trial ? TRIAL_TIME : 300 + rank * 45; if (trial) this.units = []; this.run = { rank, trial, breath: this.S.d.last > 0, t: time, max: time, kills: 0, xp: 0, gold: 0, items: [], done: false, hurt: 0, boss: null };
     const D = DUNGEONS[rank], L = RANK_LEVEL[rank];
     map.rooms.forEach((r, i) => {
       const add = (k, grade, dl = 0) => this.spawn(k, L + dl + Math.floor(R() * 2), ...map.spot(r), { grade, room: r, rank });
@@ -62,7 +65,7 @@ export class Game {
       if (r.type === 'treasure' || r.type === 'secret') this.chests.push({ x: r.x, z: r.z - 1, lid: 0, open: false, rich: r.type === 'secret', guard: null });
       if (r.type === 'elite') this.chests.push({ x: r.x, z: r.z - r.hh + 1, lid: 0, open: false, guard: r });
     });
-    this.ui.banner(`ПОРТАЛ ${RANKS[rank]}`, D.name); this.sound.system();
+    this.ui.banner(trial ? 'ИСПЫТАНИЕ' : `ПОРТАЛ ${RANKS[rank]}`, trial ? `Ранг ${RANKS[rank + 1]}: вы и страж один на один` : D.name); this.sound.system();
   }
   spawn(kind, lvl, x, z, o) { const u = new Unit(FOES[kind], kind, lvl, x, z, o); this.units.push(u); return u; }
   summon() { // выставляет отряд теней рядом с героем
@@ -72,7 +75,7 @@ export class Game {
   addAlly(t, i = 0) {
     const K = t.boss !== null ? { ...BOSSES[t.boss], scale: BOSSES[t.boss].scale * 0.68, range: 2.1, boss: false } : FOES[t.kind]; if (!K) return null;
     const a = i * 2.4 + 2, u = new Unit(K, t.kind, t.lvl, this.hero.x + Math.sin(a) * 1.3, this.hero.z + Math.cos(a) * 1.3, { side: 'ally' });
-    u.shadow = t; u.scale = K.scale * [1, 1.15, 1][t.grade]; u.max = u.hp = Math.round((110 + 24 * t.lvl) * K.hp * [1, 1.8, 3][t.grade]); u.fade = 1; this.units.push(u); return u;
+    u.shadow = t; u.scale = K.scale * [1, 1.15, 1][t.grade]; u.max = u.hp = Math.round((110 + 24 * t.lvl) * K.hp * [1, 1.8, 3][t.grade] * this.S.d.armyHp); u.fade = 1; this.units.push(u); return u;
   }
 
   // --- Урон ---
@@ -83,6 +86,7 @@ export class Game {
     if (u.hp <= 0) return; const d = this.S.d; let dmg = base * (0.9 + R() * 0.2), c = false;
     if (!by) { c = this.sharp > 0 || R() < d.crit + crit; if (c) dmg *= d.critMul; if (u.open > 0) dmg *= 2; if (!magic && R() < d.bleed) u.bleed = 4; }
     dmg = Math.max(1, Math.round(dmg)); u.flash = 0.8;
+    if (!by && d.vamp && !u.dummy) this.S.s.hp = Math.min(d.hp, this.S.s.hp + Math.min(dmg * d.vamp, d.hp * CAPS.vampHit));
     if (!by) this.quiet = 0;
     if (u.dummy) { u.tilt = 0.45; }
     else { u.hp -= dmg; u.poise += heavy ? 3 : 1; if (u.state === 'idle') this.wake(u); }
@@ -93,23 +97,27 @@ export class Game {
     if (u.hp <= 0 && !u.dummy) this.kill(u, by);
   }
   wake(u) { u.state = 'chase'; for (const v of this.units) if (v.side === 'foe' && v.room && v.room === u.room && v.state === 'idle') v.state = 'chase'; }
-  hurt(dmg, x, z) {
+  hurt(dmg, x, z, by = null) {
     if (this.dead || this.freeze > 0) return false; const s = this.S.s, d = this.S.d;
     if (this.iframe > 0) { if (this.dodge.t > 0 && !this.dodge.perfect) { this.dodge.perfect = true; this.slow = 0.7; this.sharp = 2.5; s.count.perfect++; this.ui.flash('Точное уклонение: следующие удары критические'); this.sound.magic(); this.S.check(); } return false; }
-    dmg = Math.max(1, Math.round(dmg * (0.9 + R() * 0.2) * 100 / (100 + d.def))); s.hp -= dmg; this.iframe = 0.35; this.quiet = 0; if (this.run) this.run.hurt += dmg;
+    dmg = Math.max(1, Math.round(dmg * (0.9 + R() * 0.2) * 100 / (100 + d.def) * (1 - d.ward)));
+    if (by && d.thorn && by.hp > 0) this.strike(by, dmg * d.thorn, { magic: true });
+    if (this.shield) { const soak = Math.min(this.shield.hp, dmg); this.shield.hp -= soak; dmg -= soak; if (this.shield.hp <= 0) this.shield = null; if (!dmg) { this.iframe = 0.2; this.sound.swing(); return true; } }
+    s.hp -= dmg; this.iframe = 0.35; this.quiet = 0; if (this.run) this.run.hurt += dmg;
     this.text(this.hero.x, 2, this.hero.z, '-' + dmg, [1, 0.35, 0.3], 0.3); if (!this.calm) this.shake = 0.14; this.sound.hurt(); this.ui.pain();
     const l = hyp(this.hero.x - x, this.hero.z - z) || 1; this.vel[0] += (this.hero.x - x) / l * 3; this.vel[1] += (this.hero.z - z) / l * 3;
-    if (s.hp <= 0) { s.hp = 0; this.dead = 2.2; s.count.die++; this.lost = Math.round(s.gold * 0.1); s.gold -= this.lost; this.hero.slash = null; this.ui.banner('ПОРАЖЕНИЕ', `Система вернёт вас во двор. Потеряно золота: ${this.lost}`); }
+    if (s.hp <= 0 && this.run?.breath) { this.run.breath = false; s.hp = Math.round(d.hp * d.last); this.iframe = 1.5; this.ui.banner('ВТОРОЕ ДЫХАНИЕ', 'Смерть отступила. Раз за портал'); this.sound.level(); }
+    if (s.hp <= 0) { s.hp = 0; this.dead = 2.2; s.count.die++; this.lost = this.run?.trial ? 0 : Math.round(s.gold * 0.1); s.gold -= this.lost; this.hero.slash = null; this.ui.banner('ПОРАЖЕНИЕ', this.run?.trial ? 'Испытание можно пройти снова' : `Система вернёт вас во двор. Потеряно золота: ${this.lost}`); }
     return true;
   }
   kill(u, by) {
     const S = this.S, s = S.s, g = GRADE[u.grade]; u.hp = 0; u.state = 'dead'; u.st = 0; u.wind = u.hit = 0; u.bleed = 0;
-    const can = s.skills.call && !u.K.noShadow && !u.adds; u.corpse = can ? (u.K.boss ? 60 : 11) : 0.01;
-    const xp = (10 + u.lvl * 6) * g.xp * (u.adds ? 0.3 : 1), gold = Math.round((3 + u.lvl * 1.3) * g.xp * (0.7 + R() * 0.6) * (u.adds ? 0.3 : 1)); s.gold += gold; s.count.kill++; s.daily.kill++; if (this.run) { this.run.kills++; this.run.xp += xp; this.run.gold += gold; }
+    const can = s.skills.call && !u.K.noShadow && !u.adds && !this.run?.trial; u.corpse = can ? (u.K.boss ? 60 : 11) : 0.01;
+    const xp = Math.round((10 + u.lvl * 6) * g.xp * (u.adds ? 0.3 : 1) * S.d.xp), gold = Math.round((3 + u.lvl * 1.3) * g.xp * (0.7 + R() * 0.6) * (u.adds ? 0.3 : 1) * S.d.gold); s.gold += gold; s.count.kill++; s.daily.kill++; if (this.run) { this.run.kills++; this.run.xp += xp; this.run.gold += gold; }
     if (S.d.reap) s.hp = Math.min(S.d.hp, s.hp + S.d.hp * S.d.reap);
     for (let i = 0; i < 26; i++) this.fx.add([u.x + (R() - 0.5) * 0.5, 0.3 + R() * u.scale, u.z + (R() - 0.5) * 0.5], [(R() - 0.5) * 2, 0.6 + R() * 1.6, (R() - 0.5) * 2], 0.7 + R() * 0.8, ROW.rune, RANK_RGB[u.rank ?? 0], 0.12, { glow: 0.9 });
-    this.sound.hit(); S.gain(xp); for (const a of this.allies()) S.shadowXp(a.shadow, xp * (by === a ? 0.25 : 0.08));
-    if (u.grade === 1 && R() < 0.55 + S.d.luck) this.loot(u.rank); if (R() < 0.05 && s.potions < 5) { s.potions++; this.ui.toast('Найдено зелье'); }
+    this.sound.hit(); S.gain(xp); for (const a of this.allies()) if (!a.spirit) S.shadowXp(a.shadow, xp * (by === a ? 0.25 : 0.08));
+    if (u.grade === 1 && R() < 0.55 + S.d.luck) this.loot(u.rank); if (u.grade === 1) s.ore += 1 + (u.rank ?? 0); if (R() < 0.05 && s.potions < 5) { s.potions++; this.ui.toast('Найдено зелье'); }
     if (u.K.boss) this.bossDown(u);
     if (this.siege != null) { s.siege = Math.max(1, s.siege - 1); S.save(); } // убитые не возвращаются после перезапуска
     if (this.siege !== null && this.siege !== undefined && !this.foes().some(f => !f.dummy)) { const r = this.siege; this.siege = null; s.breach = null; s.siege = 7; s.count.broke++; const p = 150 * (r + 1); s.gold += p; this.ui.banner('ПРОРЫВ ОТБИТ', `+${p} золота`); }
@@ -120,7 +128,8 @@ export class Game {
     const S = this.S, s = S.s, run = this.run; this.stop = 0.12; this.slow = 1.4; if (!this.calm) this.shake = 0.3; this.sound.roar();
     for (const f of this.foes()) if (f.adds) { f.hp = 0; f.state = 'dead'; f.corpse = 0.01; f.st = 0; }
     if (!run) return; run.done = true; const extra = Math.round((run.t / run.max) * run.xp * 0.25); run.bonus = extra; S.gain(extra);
-    this.loot(run.rank, 0.18); if (run.rank > 1) this.loot(run.rank, 0.05); this.zones = [];
+    if (run.trial) { this.exit = { x: u.room.x, z: u.room.z + 2.5, t: 0 }; this.zones = []; S.passed(run.rank); return; }
+    s.ore += 3 + run.rank * 2; this.loot(run.rank, 0.18); if (run.rank > 1) this.loot(run.rank, 0.05); this.zones = [];
     this.exit = { x: u.room.x, z: u.room.z + 2.5, t: 0 };
     if (!s.skills.call) { s.skills.call = 1; u.corpse = 1e9; this.ui.system('Способность получена', ['Вы победили того, кто был сильнее вас.', 'Система признала вас достойным.', 'Новый навык: «Извлечение»', 'Подойдите к поверженному стражу и нажмите «Тени».']); this.sound.level(); }
     S.cleared(run.rank);
@@ -130,26 +139,28 @@ export class Game {
   near(range, foes = this.foes()) { let best = null, bd = range; for (const f of foes) { const d = hyp(f.x - this.hero.x, f.z - this.hero.z) - f.r - (f.dummy ? -1.2 : 0); if (d < bd) { bd = d; best = f; } } return best; }
   aim(range = 3.4) { const f = this.near(range); if (f) { this.hero.yaw = Math.atan2(f.x - this.hero.x, f.z - this.hero.z); const d = hyp(f.x - this.hero.x, f.z - this.hero.z) - f.r; if (d > 1.1) { this.vel[0] += Math.sin(this.hero.yaw) * Math.min(7, d * 4); this.vel[1] += Math.cos(this.hero.yaw) * Math.min(7, d * 4); } } return f; }
   slashHit() {
-    const h = this.hero, s = h.slash, heavy = s?.heavy, reach = heavy ? 2.5 : s?.spin ? 2.1 : 1.95, k = heavy ? 2.1 : s?.spin ? 1.5 : 1, fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); let any = false;
+    const h = this.hero, s = h.slash, heavy = s?.heavy, reach = (heavy ? 2.5 : s?.spin ? 2.1 : 1.95) * this.S.d.reach, k = heavy ? 2.1 * this.S.d.heavy : s?.spin ? 1.5 * this.S.d.combo : 1, fx = Math.sin(h.yaw), fz = Math.cos(h.yaw); let any = false;
+    if (heavy && this.S.s.cls === 'archer') arrow(this, h.yaw, this.S.d.atk * 1.5);
     for (const f of this.foes()) { const dx = f.x - h.x, dz = f.z - h.z, l = hyp(dx, dz) || 0.01; if (l - f.r > reach || (!s?.spin && (dx * fx + dz * fz) / l < 0.05)) continue; any = true; this.strike(f, this.S.d.atk * k, { kx: dx / l * (heavy ? 7 : 3), kz: dz / l * (heavy ? 7 : 3), heavy }); }
     for (const d of this.map.doors ?? []) if (d.hp > 0 && hyp(d.x - h.x, d.z - h.z) < 2.8) { d.hp -= heavy ? 2 : 1; any = true; for (let i = 0; i < 24; i++) this.fx.spark([d.x + (R() - 0.5) * 2, R() * 2, d.z + (R() - 0.5)], 2); if (d.hp <= 0) { this.S.s.count.secret++; this.ui.toast('Найдена секретная комната'); this.sound.level(); this.S.check(); } }
     if (any) { this.stop = heavy ? 0.09 : 0.045; if (!this.calm) this.shake = heavy ? 0.14 : 0.06; this.sound.hit(); this.S.s.mp = Math.min(this.S.d.mp, this.S.s.mp + 1.2); }
   }
   cast(id) {
-    const S = this.S, s = S.s, q = SKILLS[id], l = s.skills[id]; if (!l || this.dead) return; if ((this.cds[id] ?? 0) > 0) return; if (s.mp < q.mp) { this.ui.flash('Не хватает маны'); return; }
+    const S = this.S, s = S.s, q = S.skill(id), l = s.skills[id]; if (!l || this.dead) return; if ((this.cds[id] ?? 0) > 0) return; const mp = q.mp * (1 - S.d.save); if (id === 'call' && this.run?.trial) { this.ui.flash('В испытании тени молчат'); return; } if (s.mp < mp) { this.ui.flash('Не хватает маны'); return; }
     const h = this.hero, pow = 1 + 0.2 * (l - 1), mag = S.d.mag * pow; let ok = true;
     if (id === 'wave') { this.aim(9); this.vel = [0, 0]; h.attack(); h.combo = 0; this.shots.push({ side: 'hero', x: h.x, z: h.z, y: 1, vx: Math.sin(h.yaw) * 13, vz: Math.cos(h.yaw) * 13, life: 0.75, dmg: mag * 1.9, r: 1, wave: true, hits: new Set(), col: [0.6, 0.75, 1] }); }
     if (id === 'storm') { for (const f of this.foes()) { const dx = f.x - h.x, dz = f.z - h.z, d = hyp(dx, dz) || 0.01; if (d - f.r < 4.3) this.strike(f, mag * 2.2, { kx: dx / d * 9, kz: dz / d * 9, stun: 1, magic: true, heavy: true }); } for (let i = 0; i < 230; i++) { const a = R() * 6.28, v = 5 + R() * 7; this.fx.add([h.x, 0.2 + R() * 1.2, h.z], [Math.sin(a) * v, R() * 2, Math.cos(a) * v], 0.45 + R() * 0.4, ROW.rune, R() < 0.5 ? [0.5, 0.8, 1] : [0.8, 0.6, 1], 0.17, { drag: 2.5 }); } if (!this.calm) this.shake = 0.2; this.iframe = 0.3; }
     if (id === 'step') { const f = this.near(9), x0 = h.x, z0 = h.z; if (f) { const a = f.yaw + Math.PI, t = [f.x + Math.sin(a) * (f.r + 0.9), f.z + Math.cos(a) * (f.r + 0.9)]; if (this.map.open(...t)) [h.x, h.z] = t; else { const l2 = hyp(f.x - h.x, f.z - h.z) || 1, k = Math.max(0, l2 - f.r - 0.8) / l2; [h.x, h.z] = this.map.move(h.x + (f.x - h.x) * k, h.z + (f.z - h.z) * k, h.x, h.z); } h.yaw = Math.atan2(f.x - h.x, f.z - h.z); this.strike(f, S.d.atk * 2.3 * pow, { stun: 1.6, crit: 0.35, heavy: true }); h.start(true); h.struck = true; } else for (let i = 0; i < 16; i++) [h.x, h.z] = this.map.move(h.x + Math.sin(h.yaw) * 0.27, h.z + Math.cos(h.yaw) * 0.27, h.x, h.z); this.iframe = 0.45; for (let i = 0; i < 90; i++) { const k = i / 90; this.fx.add([mix(x0, h.x, k) + (R() - 0.5) * 0.4, R() * 1.7, mix(z0, h.z, k) + (R() - 0.5) * 0.4], [0, 0.5, 0], 0.35 + R() * 0.4, ROW.cloth, SH, 0.13); } }
     if (id === 'call') ok = this.call(l);
+    if (id === 'cls') { ok = castClass(this, l, { atk: S.d.atk * pow, mag }); if (!ok) this.ui.flash('Рядом нет врагов'); }
     if (id === 'ult') { const list = this.foes().filter(f => hyp(f.x - h.x, f.z - h.z) < 10); if (!list.length) { this.ui.flash('Рядом нет врагов'); return; } this.freeze = 1.5; this.ultHits = { n: 16, t: 0, list, dmg: (S.d.atk * 0.9 + mag * 0.5) * pow }; this.ui.banner('КОНЕЦ НОЧИ', ''); }
-    if (!ok) return; s.mp -= q.mp; this.cds[id] = q.cd * (1 - 0.04 * (l - 1)); this.sound[id === 'call' ? 'shadow' : 'magic']();
+    if (!ok) return; s.mp -= mp; this.cds[id] = q.cd * (1 - 0.04 * (l - 1)) * (1 - S.d.cdr); this.sound[id === 'call' ? 'shadow' : 'magic']();
   }
   call(l) {
     const h = this.hero, S = this.S, dead = this.units.filter(u => u.side === 'foe' && u.hp <= 0 && u.corpse > 0.1 && !u.taken && hyp(u.x - h.x, u.z - h.z) < 5);
     const purple = (x, z, n) => { for (let i = 0; i < n; i++) this.fx.add([x + (R() - 0.5), R() * 0.4, z + (R() - 0.5)], [(R() - 0.5) * 0.7, 1 + R() * 2.2, (R() - 0.5) * 0.7], 0.8 + R(), ROW.rune, SH, 0.16, { drag: 0.6 }); };
     if (dead.length) {
-      let got = 0; for (const u of dead.slice(0, 3 + l)) { u.taken = true; purple(u.x, u.z, 60); const p = u.K.boss ? 1 : (u.grade ? 0.4 : 0.55) + S.d.luck * 0.5 + l * 0.05; if (R() > p) { u.corpse = 0.01; continue; } const t = S.addShadow(u, u.grade); u.corpse = 0.01; if (t) { got++; if (S.s.squad.includes(t.id)) { const a = this.addAlly(t); a.x = u.x; a.z = u.z; } this.ui.toast(`Тень извлечена: ${t.name}`); if (u.K.boss) this.ui.banner('ВОССТАНЬ ИЗ ТЬМЫ', `${t.name} теперь служит вам`); } }
+      let got = 0; for (const u of dead.slice(0, 3 + l)) { u.taken = true; purple(u.x, u.z, 60); const p = u.K.boss ? 1 : (u.grade ? 0.4 : 0.55) + S.d.extract + l * 0.05; if (R() > p) { u.corpse = 0.01; continue; } const t = S.addShadow(u, u.grade); u.corpse = 0.01; if (t) { got++; if (S.s.squad.includes(t.id)) { const a = this.addAlly(t); a.x = u.x; a.z = u.z; } this.ui.toast(`Тень извлечена: ${t.name}`); if (u.K.boss) this.ui.banner('ВОССТАНЬ ИЗ ТЬМЫ', `${t.name} теперь служит вам`); } }
       if (!got) this.ui.flash('Тени ускользнули'); S.save(); return true;
     }
     const s = S.s; if (!s.squad.length) { this.ui.flash('Рядом нет павших'); return false; }
@@ -157,7 +168,7 @@ export class Game {
   }
   roll(x, z) {
     if (this.dodge.cd > 0 || this.dead) return; const h = this.hero; let dx = x, dz = z; if (hyp(dx, dz) < 0.2) { dx = Math.sin(h.yaw); dz = Math.cos(h.yaw); }
-    const l = hyp(dx, dz); this.dodge = { t: 0.24, cd: 0.75, dx: dx / l, dz: dz / l, perfect: false }; h.slash = null; h.yaw = Math.atan2(dx, dz); this.iframe = 0.32; this.sound.swing();
+    const l = hyp(dx, dz); this.dodge = { t: 0.24, cd: 0.75 * this.S.d.dodge, dx: dx / l, dz: dz / l, perfect: false }; h.slash = null; h.yaw = Math.atan2(dx, dz); this.iframe = 0.32; this.sound.swing();
   }
   potion() { const s = this.S.s; if (this.drink > 0 || s.potions < 1 || this.dead || s.hp >= this.S.d.hp) return; s.potions--; this.drink = 4; s.hp = Math.min(this.S.d.hp, s.hp + this.S.d.hp * 0.45); this.text(this.hero.x, 2.1, this.hero.z, '+' + Math.round(this.S.d.hp * 0.45), [0.4, 1, 0.5], 0.34); this.sound.coin(); }
 
@@ -165,6 +176,7 @@ export class Game {
   think(u, dt) {
     u.t += dt; u.flash = Math.max(0, u.flash - dt * 6); u.cd -= dt; u.open = Math.max(0, u.open - dt);
     if (u.state === 'dead') { u.st += dt; u.down = Math.min(1, u.down + dt * 3); u.corpse -= dt; if (u.corpse <= 0) { u.fade += dt * 1.3; if (u.fade >= 1) u.gone = true; } else if (R() < dt * 14 && !u.taken) this.fx.add([u.x + (R() - 0.5), 0.1, u.z + (R() - 0.5)], [0, 0.8, 0], 1, ROW.rune, SH, 0.13); return; }
+    if (u.expire && (u.expire -= dt) <= 0) { u.hp = 0; u.state = 'dead'; u.st = 0; u.corpse = 0.01; return; }
     if (u.side === 'ally') u.fade = Math.max(0, u.fade - dt * 1.6);
     if (u.dummy) { u.tilt = (u.tilt ?? 0) * Math.exp(-dt * 5) * Math.cos(dt * 14); return; }
     if (u.bleed > 0) { u.bleed -= dt; u.bt = (u.bt ?? 0) + dt; if (u.bt > 0.5) { u.bt = 0; const d = Math.max(1, Math.round(this.S.d.atk * 0.22)); u.hp -= d; this.text(u.x, 1.4 * u.scale, u.z, d, [1, 0.3, 0.35], 0.19); if (u.hp <= 0) return this.kill(u); } }
@@ -209,9 +221,9 @@ export class Game {
     if (u.trail) { const p = u.trail; p[0] = [u.x, u.z]; const seg = 0.42 * u.scale; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dz = p[i][1] - p[i - 1][1], l = hyp(dx, dz) || 0.01; p[i] = [p[i - 1][0] + dx / l * seg, p[i - 1][1] + dz / l * seg]; } }
   }
   give(u, t, dmg) { // удар существа по цели
-    if (t === this.hero) return this.hurt(dmg, u.x, u.z);
+    if (t === this.hero) return this.hurt(dmg, u.x, u.z, u.K ? u : null);
     if (t.side === 'foe') { this.strike(t, dmg, { by: u, kx: Math.sin(u.yaw) * 1.5, kz: Math.cos(u.yaw) * 1.5 }); return true; }
-    t.hp -= dmg * 0.5; t.flash = 0.6; if (t.hp <= 0) { t.state = 'dead'; t.st = 0; t.corpse = 0.01; const id = t.shadow.id; this.later = [...(this.later ?? []), { id, t: 12 }]; } return true;
+    t.hp -= dmg * 0.5; t.flash = 0.6; if (t.hp <= 0) { t.state = 'dead'; t.st = 0; t.corpse = 0.01; if (!t.spirit) this.later.push({ id: t.shadow.id, t: 12 }); } return true;
   }
   power(u) { return u.side === 'foe' ? u.atk : this.S.d.atk * 0.34 * u.K.atk * [1, 1.5, 2.3][u.shadow.grade] * (0.7 + u.lvl / Math.max(1, this.S.s.lvl) * 0.5) * this.S.d.army * (this.buff > 0 ? 1.5 : 1); }
   victims(u) { return u.side === 'foe' ? [...(this.dead ? [] : [this.hero]), ...this.allies()] : this.foes().filter(f => !f.dummy); }
@@ -235,14 +247,14 @@ export class Game {
     this.span *= Math.exp(Math.log(view / this.span) * (1 - Math.exp(-dt * (this.time < 3 ? 1.8 : 8))));
     this.time += dt; this.shake *= Math.exp(-dt * 11); this.slow = Math.max(0, this.slow - dt); this.stop = Math.max(0, this.stop - dt);
     if (this.stop > 0) dt *= 0.08; const heroDt = dt; if (this.slow > 0) dt *= 0.32; if (this.freeze > 0) dt = 0;
-    for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - heroDt); this.drink = Math.max(0, this.drink - heroDt); this.iframe -= heroDt; this.sharp -= heroDt; this.buff -= heroDt; this.dodge.cd -= heroDt; this.dodge.t -= heroDt; this.quiet += heroDt;
-    s.mp = Math.min(d.mp, s.mp + heroDt * d.mp * 0.028); if (this.quiet > 5 && !this.dead) s.hp = Math.min(d.hp, s.hp + heroDt * d.hp * 0.025);
+    for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - heroDt); this.drink = Math.max(0, this.drink - heroDt); this.iframe -= heroDt; this.sharp -= heroDt; this.buff -= heroDt; this.dodge.cd -= heroDt; this.dodge.t -= heroDt; if (this.shield && (this.shield.t -= heroDt) <= 0) this.shield = null; this.quiet += heroDt;
+    s.mp = Math.min(d.mp, s.mp + heroDt * d.mp * d.regen); if (this.quiet > 5 && !this.dead) s.hp = Math.min(d.hp, s.hp + heroDt * d.hp * 0.025);
     if (this.dead) { this.dead -= real; if (this.dead <= 0) { this.dead = 0; this.toYard(); return; } i = { x: 0, y: 0 }; }
 
     // Герой
     const wx = CAM.right[0] * i.x + CAM.fwd[0] * i.y, wz = CAM.right[2] * i.x + CAM.fwd[2] * i.y; h.rate = d.rate; h.dash = this.dodge.t;
     if (i.dodge) this.roll(wx, wz); if (i.heavy) { if (h.attack(true)) { this.aim(); this.sound.swing(); } } else if (i.attack) { if (h.attack()) { this.aim(); this.sound.swing(); } }
-    for (const id of ['wave', 'storm', 'step', 'call', 'ult']) if (i[id]) this.cast(id); if (i.potion) this.potion();
+    for (const id of ['wave', 'storm', 'step', 'call', 'ult', 'cls']) if (i[id]) this.cast(id); if (i.potion) this.potion();
     const pace = d.speed * (h.slash ? 0.32 : 1), k = 1 - Math.exp(-heroDt * 14); let vx = wx * pace, vz = wz * pace; this.vel = this.vel.map(v => v * Math.exp(-heroDt * 9));
     if (this.dodge.t > 0) { vx = this.dodge.dx * 11; vz = this.dodge.dz * 11; for (let q = 0; q < 4; q++) this.fx.add([h.x + (R() - 0.5) * 0.3, R() * 1.6, h.z + (R() - 0.5) * 0.3], [0, 0, 0], 0.3, ROW.cloth, [0.6, 0.62, 0.8], 0.09); }
     else if (hyp(vx, vz) > 0.1 && !h.slash) h.yaw = turn(h.yaw, Math.atan2(vx, vz), k);
@@ -255,7 +267,7 @@ export class Game {
     if (dt > 0) {
       for (const u of this.units) this.think(u, dt); this.units = this.units.filter(u => !u.gone);
       for (const u of this.units) if (u.hp > 0 && u.side === 'foe' && !u.dummy) { const dx = h.x - u.x, dz = h.z - u.z, l = hyp(dx, dz) || 0.01, m = u.r + 0.32; if (l < m && this.dodge.t <= 0) [h.x, h.z] = this.map.move(u.x + dx / l * m, u.z + dz / l * m, h.x, h.z); }
-      this.later = this.later?.filter(q => { q.t -= dt; if (q.t > 0) return true; const t = s.shadows.find(o => o.id === q.id); if (t && s.squad.includes(q.id) && !this.units.some(o => o.shadow === t && o.hp > 0)) this.addAlly(t); return false; });
+      this.later = this.later.filter(q => { q.t -= dt; if (q.t > 0) return true; const t = s.shadows.find(o => o.id === q.id); if (t && s.squad.includes(q.id) && !this.units.some(o => o.shadow === t && o.hp > 0)) this.addAlly(t); return false; });
       this.flight(dt);
     }
     this.world(real);
@@ -270,7 +282,7 @@ export class Game {
       if (R() < dt * 40) this.fx.add([p.x, p.y + (R() - 0.5) * 0.3, p.z], [0, 0.2, 0], 0.3, ROW.spark, p.col, 0.11);
     }
     this.shots = this.shots.filter(p => p.life > 0);
-    for (const q of this.zones) { if (q.own.hp <= 0) { q.over = true; continue; } q.t += dt; if (q.t < q.dur) continue; q.over = true; for (const v of this.victims({ side: 'foe' })) if (hyp(v.x - q.x, v.z - q.z) < q.r + 0.15) this.give({ x: q.x, z: q.z, yaw: 0, side: 'foe' }, v, q.dmg); for (let i = 0; i < 70; i++) { const a = R() * 6.28, l = Math.sqrt(R()) * q.r; this.fx.add([q.x + Math.sin(a) * l, 0.1, q.z + Math.cos(a) * l], [0, 1.5 + R() * 3, 0], 0.4 + R() * 0.4, ROW.spark, [1, 0.45, 0.2], 0.16, { g: 5 }); } if (!q.fire && !this.calm) this.shake = 0.25; this.sound.hit(); }
+    for (const q of this.zones) { if (q.own && q.own.hp <= 0) { q.over = true; continue; } q.t += dt; if (q.t < q.dur) continue; q.over = true; if (q.side === 'hero') { for (const f of this.foes()) if (hyp(f.x - q.x, f.z - q.z) < q.r + f.r) this.strike(f, q.dmg, { magic: true, heavy: true }); } else for (const v of this.victims({ side: 'foe' })) if (hyp(v.x - q.x, v.z - q.z) < q.r + 0.15) this.give({ x: q.x, z: q.z, yaw: 0, side: 'foe' }, v, q.dmg); for (let i = 0; i < 70; i++) { const a = R() * 6.28, l = Math.sqrt(R()) * q.r; this.fx.add([q.x + Math.sin(a) * l, 0.1, q.z + Math.cos(a) * l], [0, 1.5 + R() * 3, 0], 0.4 + R() * 0.4, ROW.spark, q.side === 'hero' ? [0.6, 0.75, 1] : [1, 0.45, 0.2], 0.16, { g: 5 }); } if (!q.fire && !this.calm) this.shake = 0.25; this.sound.hit(); }
     this.zones = this.zones.filter(q => !q.over);
     for (const t of this.texts) t.t += dt; this.texts = this.texts.filter(t => t.t < 0.9);
   }
@@ -279,7 +291,7 @@ export class Game {
     const room = this.map.roomAt(h.x, h.z); if (room) room.seen = true;
     for (const c of this.chests) { c.lid = Math.min(1, c.lid + (c.open ? dt * 3 : 0)); if (c.open || this.dead || hyp(c.x - h.x, c.z - h.z) > 1.3) continue; if (c.guard && this.foes().some(f => f.room === c.guard)) { this.ui.flash('Сначала победите стражу сундука'); continue; } c.open = true; const g = Math.round((25 + run.rank * 60) * (c.rich ? 3 : 1) * (0.8 + R() * 0.5)); s.gold += g; run.gold += g; this.ui.toast(`Сундук: +${g} золота`); this.loot(run.rank, c.rich ? 0.2 : 0.04); if (c.rich) this.loot(run.rank, 0.1); if (s.potions < 5) s.potions++; }
     if (run) {
-      if (!run.done && !this.dead) { run.t -= dt; if (run.t <= 0) { s.breach = run.rank; s.siege = 7; this.toYard(); return; } }
+      if (!run.done && !this.dead) { run.t -= dt; if (run.t <= 0 && run.trial) { this.ui.banner('ВРЕМЯ ВЫШЛО', 'Испытание можно пройти снова'); this.toYard(); return; } if (run.t <= 0) { s.breach = run.rank; s.siege = 7; this.toYard(); return; } }
       if (this.exit) { this.exit.t += dt; if (hyp(this.exit.x - h.x, this.exit.z - h.z) < 1.9) this.action = { id: 'leave', text: 'Выйти' }; }
     } else if (hyp(GATE[0] - h.x, GATE[1] - h.z) < 2.6 && this.siege == null) this.action = { id: 'gate', text: 'Портал' };
   }
@@ -301,12 +313,13 @@ export class Game {
       if (u.stun > 0 && u.hp > 0 && !u.K.boss) for (let i = 0; i < 5; i++) { const q = this.time * 5 + i * 1.26; put([u.x + Math.cos(q) * 0.3, top, u.z + Math.sin(q) * 0.3], ROW.spark, [1, 0.9, 0.4], 0.13, 1, 0.3); }
       if (u.state === 'wind' && u.act === 'charge') for (let i = 0; i < 44; i++) for (const w of [-1, 1]) { const l = i / 44 * 8 * Math.max(0.15, u.wind), a = u.yaw; put([u.x + Math.sin(a) * l + Math.cos(a) * w * u.r * 1.3, 0.05, u.z + Math.cos(a) * l - Math.sin(a) * w * u.r * 1.3], ROW.rune, [1, 0.3, 0.2], 0.16, 1, 0.4); }
     }
-    for (const q of this.zones) if (q.t > 0) { const k = q.t / q.dur; for (const [r, m] of [[q.r, Math.round(q.r * 24)], [q.r * k, Math.round(q.r * k * 18)]]) for (let i = 0; i < m; i++) { const a = i / m * 6.283; put([q.x + Math.sin(a) * r, 0.05, q.z + Math.cos(a) * r], ROW.rune, [1, 0.28 + k * 0.3, 0.15], 0.16, 1, (i % 8 + 0.5) / 8); } }
+    for (const q of this.zones) if (q.t > 0) { const k = q.t / q.dur; for (const [r, m] of [[q.r, Math.round(q.r * 24)], [q.r * k, Math.round(q.r * k * 18)]]) for (let i = 0; i < m; i++) { const a = i / m * 6.283; put([q.x + Math.sin(a) * r, 0.05, q.z + Math.cos(a) * r], ROW.rune, q.side === 'hero' ? [0.4, 0.6 + k * 0.3, 1] : [1, 0.28 + k * 0.3, 0.15], 0.16, 1, (i % 8 + 0.5) / 8); } }
     for (const p of this.shots) { if (p.wave) { const a = Math.atan2(p.vx, p.vz); for (let i = 0; i < 46; i++) { const q = (i / 45 - 0.5) * 2.5, r = 1.25; put([p.x + Math.sin(a + q) * r - Math.sin(a), p.y + (i % 3 - 1) * 0.07, p.z + Math.cos(a + q) * r - Math.cos(a)], ROW.blade, p.col, 0.19 * (1 - Math.abs(q) * 0.4), 1, (i * 0.37) % 1); } } else { for (let i = 0; i < 16; i++) { const y = 1 - i / 8, q = i * 2.4 + this.time * 8, r = Math.sqrt(Math.max(0, 1 - y * y)) * 0.17; put([p.x + Math.cos(q) * r, p.y + y * 0.17, p.z + Math.sin(q) * r], ROW.jelly, p.col, 0.12, 1, 0.6); } } put([p.x, p.y, p.z], ROW.halo, p.col.map(c => c * 0.25), 0.18, 1, 0.5); }
     for (const c of this.chests) { actors.push({ model: 'chest', bones: pose('chest', { ...c, yaw: 0, scale: 1.15, t: 0 }), lit: lit(c.x, c.z), tint: c.rich ? [0.75, 0.55, 1, 0.5] : null }); if (!c.open) put([c.x, 0.5, c.z], ROW.halo, [0.13, 0.1, 0.04], 0.16, 1, 0.5); }
     for (const d of this.map.doors ?? []) if (d.hp > 0) actors.push({ model: 'crack', bones: pose('crack', { x: d.x, z: d.z, yaw: d.side ? Math.PI / 2 : 0, scale: 1, t: 0 }), lit: lit(d.x, d.z) });
     const gate = (x, z, rank, t) => actors.push({ model: 'portal', bones: pose('portal', { x, y: 1.55, z, yaw: 0.25, scale: 1, t }), lit: [1, 1, 1], tint: [...RANK_RGB[rank], 1], fade: clamp(1 - t * 1.2, 0, 1) });
     if (!this.run) gate(...GATE, this.S.s.rank, this.time + 1); if (this.exit) gate(this.exit.x, this.exit.z, this.run.rank, this.exit.t);
+    if (this.shield) for (let i = 0; i < 40; i++) { const q = i * 2.4 + this.time * 2, y = i / 40 * 1.9, r = 0.62 * Math.sin((0.15 + i / 40 * 0.7) * Math.PI) + 0.1; put([h.x + Math.cos(q) * r, y, h.z + Math.sin(q) * r], ROW.rune, [1, 0.85, 0.45], 0.13, 1, 0.5); }
     if (this.sharp > 0) for (let i = 0; i < 12; i++) { const q = this.time * 4 + i * 0.52; put([h.x + Math.cos(q) * 0.55, 0.15, h.z + Math.sin(q) * 0.55], ROW.rune, [1, 0.82, 0.3], 0.14, 1, 0.4); }
     for (const t of this.texts) { const k = t.t / 0.9; word(t.x, t.y + k * 0.8, t.z, t.str, t.col, t.size * (1 + Math.max(0, 0.15 - t.t) * 4), 1 - k ** 3); }
     const far = this.run ? 0 : Math.max(0, this.span - 8) * 0.42, [b0, b1] = h.blade;
