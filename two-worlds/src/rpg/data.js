@@ -1,4 +1,4 @@
-// Все числа и тексты игры. Баланс настраивается здесь.
+// Тексты, враги, навыки, вещи и задания. Формулы и числа прогрессии — в balance.js.
 export const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'];
 export const RANK_LEVEL = [1, 8, 16, 26, 38, 50];
 export const RANK_COLOR = ['#9fb0c4', '#7fd48a', '#6fb7ff', '#c58bff', '#ffb44d', '#ff5d5d'];
@@ -40,24 +40,73 @@ export const DUNGEONS = [
   { name: 'Трон Стёртого мира', foes: ['demon', 'wraith', 'golem', 'knight'], rooms: 8, floor: [0.54, 0.44, 0.7], wall: [0.5, 0.4, 0.74], torch: [0.75, 0.4, 1] },
 ];
 
+// Дерево навыков. branch — ветка, req — какой навык и до какого уровня нужен раньше, mod — прибавка за каждый уровень
+export const BRANCHES = { body: 'Клинок', magic: 'Магия', guard: 'Защита', move: 'Движение', shade: 'Тени', mind: 'Путь охотника', ult: 'Предел силы' };
 export const SKILLS = {
-  wave: { name: 'Рассекающая волна', short: 'Волна', slot: 1, mp: 12, cd: 3, lvl: 1, text: 'Летящий разрез, пробивает всех на пути' },
-  storm: { name: 'Кольцо бури', short: 'Буря', slot: 2, mp: 22, cd: 8, lvl: 4, text: 'Взрыв вокруг вас, отбрасывает и оглушает' },
-  step: { name: 'Шаг сквозь тень', short: 'Шаг', slot: 3, mp: 16, cd: 7, lvl: 8, text: 'Мгновенно за спину врага, удар оглушает' },
-  call: { name: 'Извлечение', short: 'Тени', slot: 4, mp: 15, cd: 5, lvl: 1, locked: true, text: 'Поднимает тени из павших рядом. Без павших лечит и усиливает отряд' },
-  ult: { name: 'Конец ночи', short: 'Конец', slot: 5, mp: 50, cd: 40, lvl: 16, text: 'Время замирает, и на всех врагов рядом обрушиваются удары' },
+  wave: { name: 'Рассекающая волна', short: 'Волна', branch: 'magic', mp: 12, cd: 3, lvl: 1, text: 'Летящий разрез, пробивает всех на пути', scale: 'урон навыков' },
+  storm: { name: 'Кольцо бури', short: 'Буря', branch: 'magic', mp: 22, cd: 8, lvl: 4, req: ['wave', 1], text: 'Взрыв вокруг вас, отбрасывает и оглушает', scale: 'урон навыков' },
+  step: { name: 'Шаг сквозь тень', short: 'Шаг', branch: 'move', mp: 16, cd: 7, lvl: 8, text: 'Мгновенно за спину врага, удар оглушает', scale: 'урон' },
+  call: { name: 'Извлечение', short: 'Тени', branch: 'shade', mp: 15, cd: 5, lvl: 1, locked: 'Откроется после первого босса', text: 'Поднимает тени из павших рядом. Без павших лечит и усиливает отряд', scale: 'восприятие' },
+  ult: { name: 'Конец ночи', short: 'Конец', branch: 'ult', mp: 50, cd: 40, lvl: 16, text: 'Время замирает, и на всех врагов рядом обрушиваются удары', scale: 'урон и урон навыков' },
+  cls: { name: 'Навык класса', short: 'Класс', branch: 'ult', mp: 30, cd: 14, lvl: 10, locked: 'Откроется вместе с классом', text: 'Особое умение вашего класса' },
 };
 export const PASSIVES = {
-  bleed: { name: 'Рваная кромка', lvl: 3, text: '+6% шанс кровотечения за уровень' },
-  iron: { name: 'Железное тело', lvl: 2, text: '+8% здоровья за уровень' },
-  hunt: { name: 'Чутьё охотника', lvl: 5, text: '+15% урона критов за уровень' },
-  reap: { name: 'Жатва', lvl: 10, text: '+1,5% здоровья за победу' },
-  chief: { name: 'Полководец', lvl: 10, text: '+1 тень в отряде за два уровня, +6% урона теней' },
+  bleed: { name: 'Рваная кромка', branch: 'body', lvl: 3, text: '+6% шанс кровотечения', mod: { bleed: 0.06 } },
+  hunt: { name: 'Чутьё охотника', branch: 'body', lvl: 5, req: ['bleed', 1], text: '+15% урона критов', mod: { critMul: 0.15 } },
+  heavy: { name: 'Тяжёлая рука', branch: 'body', lvl: 7, text: '+10% урона сильного удара', mod: { heavy: 0.1 } },
+  combo: { name: 'Третий удар', branch: 'body', lvl: 12, req: ['heavy', 2], text: '+15% урона последнего удара серии', mod: { combo: 0.15 } },
+  charm: { name: 'Чары', branch: 'magic', lvl: 6, req: ['wave', 2], text: '+6% урона навыков', mod: { mag: 0.06 } },
+  focus: { name: 'Ясность', branch: 'magic', lvl: 11, req: ['charm', 1], text: '+12% восстановления маны, навыки на 4% дешевле', mod: { regen: 0.12, save: 0.04 } },
+  iron: { name: 'Железное тело', branch: 'guard', lvl: 2, text: '+8% здоровья', mod: { hp: 0.08 } },
+  guard: { name: 'Закалка', branch: 'guard', lvl: 9, req: ['iron', 2], text: '+8% защиты', mod: { def: 0.08 } },
+  last: { name: 'Второе дыхание', branch: 'guard', lvl: 18, req: ['guard', 2], text: 'Раз за портал смертельный удар оставит вас в живых: +10% здоровья', mod: { last: 0.1 } },
+  wind: { name: 'Лёгкий шаг', branch: 'move', lvl: 4, text: 'Рывок восстанавливается на 6% быстрее', mod: { dodge: 0.06 } },
+  fleet: { name: 'Бегун', branch: 'move', lvl: 10, req: ['wind', 2], text: '+3% скорости', mod: { speed: 0.03 } },
+  chief: { name: 'Полководец', branch: 'shade', lvl: 10, req: ['call', 1], text: '+6% урона теней и половина места в отряде', mod: { army: 0.06, squad: 0.5 } },
+  bond: { name: 'Узы', branch: 'shade', lvl: 13, req: ['call', 2], text: '+10% здоровья теней', mod: { armyHp: 0.1 } },
+  voice: { name: 'Голос бездны', branch: 'shade', lvl: 15, req: ['bond', 1], text: '+4% шанса извлечения', mod: { extract: 0.04 } },
+  reap: { name: 'Жатва', branch: 'mind', lvl: 10, text: '+1,5% здоровья за победу', mod: { reap: 0.015 } },
+  sage: { name: 'Ученик Системы', branch: 'mind', lvl: 6, text: '+4% опыта', mod: { xp: 0.04 } },
+  find: { name: 'Кладоискатель', branch: 'mind', lvl: 14, req: ['sage', 2], text: 'Выше шанс редких вещей, +5% золота', mod: { itemLuck: 0.012, gold: 0.05 } },
 };
+export const NODES = { ...SKILLS, ...PASSIVES };
 export const MAX_SKILL = 5;
 
-export const RARITY = [['Обычный', '#a9b2c0'], ['Необычный', '#7fd48a'], ['Редкий', '#6fb7ff'], ['Эпический', '#c58bff'], ['Легендарный', '#ffb44d']];
-export const WEAPONS = [{ name: 'Меч', atk: 1, rate: 1 }, { name: 'Кинжал', atk: 0.8, rate: 1.28 }, { name: 'Двуручник', atk: 1.32, rate: 0.8 }];
+// Классы: выбираются один раз после главы «Неизвестный класс». mod — прибавки, skill — кнопка «Класс» (логика в classes.js)
+export const CLASSES = {
+  assassin: { name: 'Ассассин', text: 'Скорость, уклонения и криты', perks: ['+8% шанса крита', 'Рывок на 20% чаще'], mod: { crit: 0.08, dodge: 0.2 }, skill: { name: 'Танец клинков', short: 'Танец', mp: 28, cd: 12, text: 'Проносится через ближайших врагов, каждый удар с повышенным шансом крита' } },
+  knight: { name: 'Рыцарь', text: 'Защита и ближний бой', perks: ['+18% здоровья', '+20% защиты'], mod: { hp: 0.18, def: 0.2 }, skill: { name: 'Несокрушимость', short: 'Щит', mp: 26, cd: 16, text: 'Щит поглощает урон 8 секунд, враги вокруг оглушены' } },
+  mage: { name: 'Маг', text: 'Заклинания и урон по площади', perks: ['+20% урона навыков', '+30% маны'], mod: { mag: 0.2, mp: 0.3 }, skill: { name: 'Звездопад', short: 'Звёзды', mp: 36, cd: 13, text: 'Звёзды падают на врагов вокруг' } },
+  archer: { name: 'Лучник', text: 'Дальний бой', perks: ['Сильный удар пускает стрелу', '+25% урона критов'], mod: { critMul: 0.25 }, skill: { name: 'Град стрел', short: 'Стрелы', mp: 26, cd: 10, text: 'Веер стрел, пробивающих насквозь' } },
+  summoner: { name: 'Призыватель', text: 'Призыв существ', perks: ['+15% урона теней', '+1 место в отряде'], mod: { army: 0.15, squad: 1 }, skill: { name: 'Зов стаи', short: 'Стая', mp: 34, cd: 24, text: 'Духи волков сражаются рядом 20 секунд' } },
+  reaper: { name: 'Жнец', text: 'Забирает жизненную силу', perks: ['Удары лечат на 3% урона', '+10% здоровья'], mod: { vamp: 0.03, hp: 0.1 }, skill: { name: 'Жатва душ', short: 'Жатва', mp: 30, cd: 14, text: 'Ранит всех вокруг и возвращает здоровье за каждого' } },
+};
+export const LORD = { name: 'Повелитель теней', text: 'Наследие Первого Охотника. Не заменяет ваш класс, а дополняет его', perks: ['+20% урона теней', '+2 места в отряде', '+10% к извлечению'], mod: { army: 0.2, squad: 2, extract: 0.1 } };
+
+export const RARITY = [['Обычный', '#a9b2c0'], ['Необычный', '#7fd48a'], ['Редкий', '#6fb7ff'], ['Эпический', '#c58bff'], ['Легендарный', '#ffb44d'], ['Мифический', '#ff5d8f'], ['Артефактный', '#7ff0ff']];
+// drop — как часто выпадает, def — доля защиты от нагрудника
+export const SLOTS = {
+  weapon: { name: 'Оружие', drop: 4 }, off: { name: 'Вторая рука', drop: 2 }, helm: { name: 'Шлем', drop: 2, def: 0.4 }, armor: { name: 'Нагрудник', drop: 3, def: 1 }, gloves: { name: 'Перчатки', drop: 2, def: 0.25 },
+  boots: { name: 'Обувь', drop: 2, def: 0.25 }, ring: { name: 'Кольцо', drop: 3 }, amulet: { name: 'Амулет', drop: 2 }, relic: { name: 'Артефакт', drop: 1 },
+};
+export const CELLS = { weapon: 'Оружие', off: 'Вторая рука', helm: 'Шлем', armor: 'Нагрудник', gloves: 'Перчатки', boots: 'Обувь', ring1: 'Кольцо 1', ring2: 'Кольцо 2', amulet: 'Амулет', relic: 'Артефакт' };
+export const NAMES = { helm: ['Шлем', 'Капюшон', 'Маска'], armor: ['Доспех', 'Плащ', 'Кольчуга'], gloves: ['Перчатки', 'Наручи'], boots: ['Сапоги', 'Поножи'], ring: ['Кольцо', 'Печать'], amulet: ['Амулет', 'Кулон'], relic: ['Реликвия', 'Осколок', 'Идол'] };
+// mag — сколько урона оружия идёт в навыки, reach — дальность; порядок не менять: номер хранится в сохранении
+export const WEAPONS = [{ name: 'Меч', hint: 'обычная скорость', atk: 1, rate: 1 }, { name: 'Кинжал', hint: 'быстрый', atk: 0.8, rate: 1.28 }, { name: 'Двуручник', hint: 'медленный', atk: 1.32, rate: 0.8 }, { name: 'Посох', hint: 'усиливает навыки', atk: 0.7, rate: 1, mag: 1.3 }, { name: 'Копьё', hint: 'длинное', atk: 0.95, rate: 0.95, reach: 1.3 }];
+export const OFFHANDS = [{ name: 'Щит', def: 0.5 }, { name: 'Дага', atk: 0.22 }];
+export const EFFECTS = {
+  vamp: { name: 'Жажда', text: 'удары лечат на 2% урона', mod: { vamp: 0.02 } }, thorn: { name: 'Шипы', text: 'возвращает врагу 12% урона', mod: { thorn: 0.12 } }, swift: { name: 'Спешка', text: 'навыки готовы на 7% раньше', mod: { cdr: 0.07 } },
+  ward: { name: 'Оберег', text: '−5% получаемого урона', mod: { ward: 0.05 } }, spring: { name: 'Родник', text: '+20% восстановления маны', mod: { regen: 0.2 } }, greed: { name: 'Алчность', text: '+12% золота', mod: { gold: 0.12 } },
+  edge: { name: 'Кромка', text: '+4% шанса крита', mod: { crit: 0.04 } }, dusk: { name: 'Сумрак', text: '+8% урона теней', mod: { army: 0.08 } },
+};
+// Уникальные вещи не выпадают случайно: каждая — один раз и за своё условие
+export const UNIQUES = {
+  fang: { name: 'Кровавый Клык', how: 'Закрыть портал ранга D три раза', test: s => s.cleared[1] >= 3, slot: 'weapon', type: 1, rank: 1, rar: 5, bon: { agi: 8, per: 6 }, fx: ['vamp', 'edge'] },
+  breaker: { name: 'Меч Разрушителя', how: 'Закрыть портал ранга C три раза', test: s => s.cleared[2] >= 3, slot: 'weapon', type: 2, rank: 2, rar: 5, bon: { str: 14, vit: 8 }, fx: ['thorn', 'edge'] },
+  shade: { name: 'Теневой Кинжал', how: 'Собрать 12 теней', test: s => s.shadows.length >= 12, slot: 'off', type: 1, rank: 3, rar: 5, bon: { int: 12, per: 10 }, fx: ['dusk', 'swift'] },
+  abyss: { name: 'Посох Бездны', how: 'Закрыть портал ранга A три раза', test: s => s.cleared[4] >= 3, slot: 'weapon', type: 3, rank: 4, rar: 6, bon: { int: 24, vit: 10 }, fx: ['swift', 'spring'] },
+  void: { name: 'Клинок Пустоты', how: 'Закрыть портал ранга S три раза', test: s => s.cleared[5] >= 3, slot: 'weapon', type: 0, rank: 5, rar: 6, bon: { str: 26, agi: 16, per: 12 }, fx: ['vamp', 'edge', 'dusk'] },
+};
 export const WEAPON_ATK = [6, 16, 32, 55, 85, 130], ARMOR_DEF = [4, 9, 16, 26, 38, 54];
 export const EPITHETS = [['странника', 'стражи', 'сумерек'], ['волчьей тропы', 'мха', 'гоблинов'], ['грома', 'орды', 'железной горы'], ['пепла', 'павшего ордена', 'алой луны'], ['Древних', 'глубины', 'каменных снов'], ['Первого Охотника', 'стёртых имён', 'последней строки']];
 export const GRADES = ['Солдат', 'Воин', 'Командир'];
@@ -66,9 +115,11 @@ export const STORY = [
   { name: 'Первый портал', text: 'Когда-то мир был одной книгой. Её разорвали, и из разрыва полезли те, кого вычеркнули. Закройте портал ранга E.', goal: s => [+(s.cleared[0] > 0), 1], xp: 150, gold: 80 },
   { name: 'Тот, кто поднимает', text: 'Система открыла вам то, чего нет ни у одного охотника. Извлеките свою первую тень.', goal: s => [Math.min(1, s.count.extract), 1], xp: 250, gold: 120 },
   { name: 'Логово', text: 'Охотники ранга D больше не возвращаются из логова. Закройте портал ранга D.', goal: s => [+(s.cleared[1] > 0), 1], xp: 700, gold: 250 },
+  { name: 'Неизвестный класс', text: 'Гильдия записала вас без класса: Система не даёт им ответа. Она ждёт, пока вы станете сильнее. Достигните 10 уровня.', goal: s => [Math.min(10, s.lvl), 10], xp: 600, gold: 250, gives: 'class' },
   { name: 'Отряд', text: 'Одного меча мало. Соберите трёх теней.', goal: s => [Math.min(3, s.shadows.length), 3], xp: 900, gold: 300 },
   { name: 'Гром за стеной', text: 'Орки помнят имя того, кто носил Систему до вас. Закройте портал ранга C.', goal: s => [+(s.cleared[2] > 0), 1], xp: 2200, gold: 600 },
   { name: 'Пепел ордена', text: 'Рыцари присягнули Первому Охотнику и пали вместе с ним. Закройте портал ранга B.', goal: s => [+(s.cleared[3] > 0), 1], xp: 5000, gold: 1200 },
+  { name: 'Наследие теней', text: 'Пепел ордена узнал вас. Тени кланяются не герою, а тому, кто займёт пустой трон. Извлеките 12 теней.', goal: s => [Math.min(12, s.count.extract), 12], xp: 7000, gold: 1800, gives: 'lord' },
   { name: 'Память Древних', text: 'Древние видели, как он разорвал мир, чтобы спасти свою половину. Закройте портал ранга A.', goal: s => [+(s.cleared[4] > 0), 1], xp: 10000, gold: 2500 },
   { name: 'Последняя строка', text: 'Он ждёт на троне Стёртого мира. Закройте портал ранга S.', goal: s => [+(s.cleared[5] > 0), 1], xp: 20000, gold: 8000 },
 ];

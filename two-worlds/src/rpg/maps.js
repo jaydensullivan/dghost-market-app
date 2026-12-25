@@ -14,8 +14,8 @@ export function yardMap() {
 }
 
 const CX = 17, CZ = 15, H = 2.3;
-export function dungeonMap(rank) {
-  const D = DUNGEONS[rank], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+export function dungeonMap(rank, trial = false) { // trial — только вход и комната стража
+  const D = trial ? { ...DUNGEONS[rank], name: 'Зал испытания', rooms: 2 } : DUNGEONS[rank], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
   // 1. Путь комнат без самопересечений, затем боковые и секретная
   let rooms, used;
   const key = (a, b) => a + ',' + b;
@@ -29,7 +29,7 @@ export function dungeonMap(rank) {
     }
   }
   const main = rooms.slice();
-  for (const type of ['treasure', 'secret']) {
+  for (const type of trial ? [] : ['treasure', 'secret']) {
     const spots = main.slice(0, -1).flatMap(p => dirs.map(([a, b]) => ({ gx: p.gx + a, gz: p.gz + b, from: p, type }))).filter(s => !used.has(key(s.gx, s.gz)));
     if (spots.length) { const s = spots[Math.floor(R() * spots.length)]; used.add(key(s.gx, s.gz)); rooms.push(s); }
   }

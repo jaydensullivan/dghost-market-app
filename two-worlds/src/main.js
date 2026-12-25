@@ -19,14 +19,14 @@ function boot() {
   const onPearl = i => { if (state.s.pearls.includes(i)) return; state.s.pearls.push(i); const g = 40 + state.s.rank * 40; state.s.gold += g; state.gain(60 + state.s.lvl * 25); ui.toast(`Жемчужина: +${g} золота`); state.check(); state.save(); };
   const intro = () => ui.system('Система подключена', ['Обнаружен уникальный пользователь.', 'Имя: неизвестный охотник. Уровень 1, ранг E.', 'Вы слабы. Это поправимо.'], 'Принять', () => { state.s.awake = true; state.save(); ui.system('Первое задание', ['Слева во дворе открылся портал ранга E.', 'Победите его стража раньше, чем монстры вырвутся наружу.', 'На чучелах можно потренироваться.'], 'Начать'); });
   const act = {
-    sound, game: () => game, summon: () => game.summon(), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, reef: () => fade(() => swim(true)), retreat: () => fade(() => game.toYard()),
-    reload: fresh => { game.toYard(); if (fresh) intro(); }, mute: () => { muted = sound.toggle(); }, muted: () => muted, cloud: () => cloud ? 'Прогресс хранится в вашем аккаунте Telegram.' : 'Прогресс хранится в этом браузере.',
+    sound, game: () => game, summon: () => game.summon(), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, trial: () => { if (state.rankUp()?.ready && !game.run && game.siege == null) fade(() => game.start(state.s.rank, true)); }, reef: () => fade(() => swim(true)), retreat: () => fade(() => game.toYard()),
+    reload: fresh => { ui.tint(); game.toYard(); if (fresh) intro(); }, mute: () => { muted = sound.toggle(); state.s.mute = muted; }, muted: () => muted, cloud: () => cloud ? 'Прогресс хранится в вашем аккаунте Telegram.' : 'Прогресс хранится в этом браузере.',
   };
-  ui = new UI(state, act); game = new Game({ canvas, sound, calm, state, ui }); sound.ambient('night');
+  ui = new UI(state, act); game = new Game({ canvas, sound, calm, state, ui }); sound.ambient('night'); if (state.s.mute) act.mute();
   if (state.s.breach !== null) game.breach(state.s.breach);
   const local = state.save.bind(state); state.save = () => { const ok = local(); cloud?.save(JSON.stringify(state.s)); return ok; };
   if (!state.s.awake) intro();
-  connect().then(async c => { if (!c) return; try { const text = await c.load(); if (text && JSON.parse(text).count.kill >= state.s.count.kill) { state.read(text); cloud = c; state.daily(); state.refresh(); local(); game.toYard(); if (state.s.awake) { ui.queue = []; $('system').hidden = true; } } else { cloud = c; state.save(); } } catch (e) { console.error(e); ui.toast('Облако недоступно, прогресс хранится на устройстве'); } });
+  connect().then(async c => { if (!c) return; try { const text = await c.load(); if (text && JSON.parse(text).count.kill >= state.s.count.kill) { state.read(text); cloud = c; state.daily(); state.refresh(); local(); ui.tint(); game.toYard(); if (state.s.awake) { ui.queue = []; $('system').hidden = true; } } else { cloud = c; state.save(); } } catch (e) { console.error(e); ui.toast('Облако недоступно, прогресс хранится на устройстве'); } });
 
   for (const e of ['pointerup', 'keydown']) addEventListener(e, sound.start);
   document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) state.save(); });
