@@ -20,7 +20,7 @@ function boot() {
   const onPearl = i => { if (state.s.pearls.includes(i)) return; state.s.pearls.push(i); const g = 40 + state.s.rank * 40; state.s.gold += g; state.gain(60 + state.s.lvl * 25); ui.toast(`Жемчужина: +${g} золота`); state.check(); state.save(); };
   const intro = () => ui.system('Система подключена', ['Обнаружен уникальный пользователь.', 'Имя: неизвестный охотник. Уровень 1, ранг E.', 'Вы слабы. Это поправимо.'], 'Принять', () => { state.s.awake = true; state.save(); ui.system('Первое задание', ['Слева во дворе открылся портал ранга E.', 'Победите его стража раньше, чем монстры вырвутся наружу.', 'На чучелах можно потренироваться.'], 'Начать'); });
   const act = {
-    sound, game: () => game, summon: () => game.summon(), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, red: () => { if (state.s.red !== null && !game.run && game.siege == null) fade(() => game.start(state.s.red, false, true)); }, trial: () => { if (state.rankUp()?.ready && !game.run && game.siege == null) fade(() => game.start(state.s.rank, true)); }, reef: () => fade(() => swim(true)), retreat: () => { if (!trapped(game.run)) fade(() => game.toYard()); },
+    sound, game: () => game, summon: () => { if (!game.run?.trial) game.summon(true); }, order: k => game.command(k), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, red: () => { if (state.s.red !== null && !game.run && game.siege == null) fade(() => game.start(state.s.red, false, true)); }, trial: () => { if (state.rankUp()?.ready && !game.run && game.siege == null) fade(() => game.start(state.s.rank, true)); }, reef: () => fade(() => swim(true)), retreat: () => { if (!trapped(game.run)) fade(() => game.toYard()); },
     reload: fresh => { ui.tint(); game.toYard(); if (fresh) intro(); }, mute: () => { muted = sound.toggle(); state.s.mute = muted; }, muted: () => muted, cloud: () => cloud ? 'Прогресс хранится в вашем аккаунте Telegram.' : 'Прогресс хранится в этом браузере.',
   };
   ui = new UI(state, act); game = new Game({ canvas, sound, calm, state, ui }); sound.ambient('night'); if (state.s.mute) act.mute();
@@ -40,7 +40,7 @@ function boot() {
     const scene = reef ? deep : game; slow = raw > 0.026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && scene.gfx.quality > 0.5) { scene.gfx.quality *= 0.8; slow = 0; } // телефон не успевает — снижаем чёткость
     const i = input.read(), dt = clamp(raw, 0.001, 0.05);
     if (reef) { deep.step(dt, { ...i, attack: i.attack || i.dodge }); const t = deep.status(); if ($('pearls').textContent !== t) $('pearls').textContent = t; return; }
-    if (i.menu && $('system').hidden) ui.toggle(); if (!ui.paused) { if (i.use) use(); game.tick(dt, i); }
+    if (i.menu && $('system').hidden) ui.toggle(); if (!ui.paused) { if (i.order) ui.orders(); if (i.cycle) ui.cycle(); } if (!ui.paused) { if (i.use) use(); game.tick(dt, i); }
     if (ui.open) return; // меню закрывает сцену, рисовать её незачем
      if (!busy) game.draw(); ui.frame(game);
   }

@@ -34,6 +34,16 @@ export const RED = { every: 4, lvl: 2, time: 90, hard: { hp: 1.2, atk: 1.15 }, l
 export const GRADE = { time: 30, pace: 1.7, hurt: 40, bars: 3, kill: 30, marks: [['S', 90], ['A', 78], ['B', 62], ['C', 44], ['D', 0]], gold: { S: 0.5, A: 0.3, B: 0.15, C: 0.05, D: 0 } };
 export const AI = { flee: 0.3, fury: 0.35, sidestep: 0.45, calls: 2, shield: 0.25, broken: 1.1, wardEvery: 8, wardTime: 2, mend: 0.03, mendWait: 2.5, stone: 0.62, haste: 1.3, blastR: 2.2, blast: 1.3, burstR: 2.1, hideFrom: 3.4, runner: 25 };
 
+// Тени. Массивы — по ступеням: солдат, воин, командир, генерал, легенда
+export const SHADOW = {
+  common: 0.55, elite: 0.4, perSkill: 0.05, perRank: 0.02, perLvl: 0.015, min: 0.08, max: 0.95, rarUp: [0.3, 0.18, 0.1, 0.05], // извлечение и редкость
+  hp: [1, 1.8, 3, 3.8, 4.7], atk: [1, 1.5, 2.3, 2.7, 3.2], def: [0, 0.05, 0.1, 0.16, 0.22], defMax: 0.4, speed: 0.04, scale: [1, 1.12, 1.2, 1.3, 1.4], rar: 0.06, rank: 0.03,
+  lvl: [0, 12, 26, 42, 56], ess: [0, 15, 40, 110, 260], core: [0, 0, 2, 5, 10], kills: [0, 0, 15, 60, 150], wins: [0, 0, 0, 3, 8], // условия эволюции
+  train: 3, ahead: 5, store: 24, failEss: 1, eliteEss: 2, bossEss: 6, bossEssRank: 3, bossCore: 1, redCore: 3,
+  chief: [0, 0, 0.08, 0.12, 0.16], skill: [0.7, 1, 1.3, 1.6, 2], skillCd: [1, 1, 0.85, 0.75, 0.65], back: [12, 12, 10, 8, 6], // командир, сила навыка, его перезарядка, возвращение после гибели
+  heal: 0.04, healHero: 0.035, healSquad: 0.12, rally: 5, rallyUp: 0.25, lazy: 6, lazyHit: 0.2, // lazy: герой не бьёт столько секунд — урон теней по стражу падает
+};
+
 // Вещи
 export const DROP = [null, [0.33, 0.35, 0.36, 0.36, 0.36, 0.36], [0.17, 0.19, 0.21, 0.22, 0.23, 0.24], [0.05, 0.065, 0.08, 0.095, 0.11, 0.125], [0.012, 0.018, 0.024, 0.03, 0.036, 0.042], [0, 0.002, 0.005, 0.008, 0.012, 0.017], [0, 0, 0, 0.002, 0.004, 0.006]];
 export const ITEM = { rarMul: 0.17, bonBase: 1.5, bonRank: 1.3, upStep: 0.1, awake: 0.15 };
