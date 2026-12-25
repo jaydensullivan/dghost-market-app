@@ -10,13 +10,15 @@ import { clamp, mix } from '../math.js';
 import { yardMap, dungeonMap, GATE } from './maps.js';
 import { buildModels, pose } from './models.js';
 import { FOES, BOSSES, MOODS, OMENS, DUNGEONS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
-import { FOE_HP, FOE_ATK, BOSS_HP, CAPS, FIGHT, AI, RED } from './balance.js';
+import { FOE_HP, FOE_ATK, BOSS_HP, CAPS, FIGHT, AI, RED, SHADOW } from './balance.js';
 import { castClass, arrow } from './classes.js';
 import * as fight from './combat.js';
 import * as ai from './ai.js';
 import * as bosses from './bosses.js';
 import * as zones from './zones.js';
 import * as rooms from './rooms.js';
+import * as army from './army.js';
+import * as shadows from './shadows.js';
 
 const R = () => Math.random(), hyp = Math.hypot, turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, SH = [0.5, 0.32, 1];
 const GRADE = [{ hp: 1, atk: 1, xp: 1, sc: 1 }, { hp: 4, atk: 1.4, xp: 4, sc: 1.28 }, { hp: 30, atk: 1.7, xp: 14, sc: 1 }];
@@ -43,7 +45,7 @@ export class Game {
   renew() { const q = this.gfx?.quality ?? 1; this.gfx = new Renderer(this.canvas, this.pack, 700, { skirt: 2, mode: this.map.mode, models: buildModels() }); this.gfx.quality = q; }
   // --- Смена карт ---
   enter(map) {
-    Object.assign(this, { map, units: [], shots: [], zones: [], texts: [], chests: [], props: null, run: null, exit: null, freeze: 0, slow: 0, dead: 0, action: null, shield: null, later: [] });
+    Object.assign(this, { map, units: [], shots: [], zones: [], texts: [], chests: [], props: null, run: null, exit: null, freeze: 0, slow: 0, dead: 0, action: null, shield: null, later: [], rest: new Map(), mark: null, post: null, rally: 0, lazy: 0 }); if (this.S.s.order === 'hold') this.S.s.order = 'guard';
     [this.hero.x, this.hero.z] = map.start; this.vel = [0, 0]; this.cam = [map.start[0], 0.9, map.start[1]]; this.hero.lag = [0, 0]; this.hero.slash = null; this.fx.list = []; this.blade = null; fight.reset(this);
     if (map.dummies) for (const [x, z] of map.dummies) { const d = new Unit({ name: 'Чучело', model: 'dummy', hp: 1, atk: 0, scale: 1, speed: 0 }, 'dummy', 1, x, z); d.dummy = true; d.max = d.hp = 1e9; d.r = 0.35; this.units.push(d); }
     this.summon();
@@ -68,15 +70,16 @@ export class Game {
   }
   spawn(kind, lvl, x, z, o) { return this.place(FOES[kind], kind, lvl, x, z, o); }
   place(K, kind, lvl, x, z, o) { const u = new Unit(K, kind, lvl, x, z, o), hard = this.run?.hard; if (hard) { u.max = u.hp = Math.round(u.max * hard.hp); u.atk *= hard.atk; } this.units.push(u); return u; }
-  summon() { // выставляет отряд теней рядом с героем
-    this.units = this.units.filter(u => u.side !== 'ally'); const s = this.S.s;
-    s.squad.forEach((id, i) => { const t = s.shadows.find(q => q.id === id); if (t) this.addAlly(t, i); });
+  summon(keep = false) { // выставляет отряд рядом с героем; keep — раны и гибель остаются
+    if (keep) army.stash(this); else { this.rest.clear(); this.later = []; } const s = this.S.s, gone = new Set(this.later.map(q => q.id)); this.units = this.units.filter(u => u.side !== 'ally' || keep && u.spirit); if (s.order === 'back') return;
+    s.squad.forEach((id, i) => { const t = this.S.shade(id); if (!t || gone.has(id)) return; const u = this.addAlly(t, i); if (u) u.hp = Math.max(1, Math.round(u.max * army.wounded(this, id))); });
   }
   addAlly(t, i = 0) {
-    const K = t.boss !== null ? { ...BOSSES[t.boss], scale: BOSSES[t.boss].scale * 0.68, range: 2.1, boss: false } : FOES[t.kind]; if (!K) return null;
+    const K = shadows.body(t); if (!K) return null;
     const a = i * 2.4 + 2, u = new Unit(K, t.kind, t.lvl, this.hero.x + Math.sin(a) * 1.3, this.hero.z + Math.cos(a) * 1.3, { side: 'ally' });
-    u.shadow = t; u.scale = K.scale * [1, 1.15, 1][t.grade]; u.max = u.hp = Math.round((110 + 24 * t.lvl) * K.hp * [1, 1.8, 3][t.grade] * this.S.d.armyHp); u.fade = 1; this.units.push(u); return u;
+    u.shadow = t; u.scale = K.scale * (t.boss === null ? SHADOW.scale[t.grade] : 1 + (t.grade - 2) * 0.1); u.trait = shadows.traits(t, this.S.d, this.S.s.lvl, K); u.max = u.hp = u.trait.hp; u.fade = 1; this.units.push(u); return u;
   }
+  command(k) { return army.command(this, k); }
 
   // --- Урон ---
   foes() { return this.units.filter(u => u.side === 'foe' && u.hp > 0); }
@@ -88,7 +91,7 @@ export class Game {
     if (!u.dummy && u.side === 'foe') { dmg = (u.K.boss ? bosses : ai).soften(this, u, dmg, { by, heavy, magic, answer }); if (!dmg) { this.text(u.x, 1.5 * u.scale + 0.4, u.z, '0', [0.5, 0.7, 0.8], 0.22); return; } }
     dmg = Math.max(1, Math.round(dmg)); u.flash = 0.8;
     if (!by && d.vamp && !u.dummy) this.S.s.hp = Math.min(d.hp, this.S.s.hp + Math.min(dmg * d.vamp, d.hp * CAPS.vampHit));
-    if (!by) this.quiet = 0;
+    if (!by) { this.quiet = this.lazy = 0; if (!u.dummy) this.mark = u; } else if (u.K.boss) dmg = Math.max(1, Math.round(dmg * army.lazy(this, by)));
     if (u.dummy) { u.tilt = 0.45; }
     else { u.hp -= dmg; u.poise += heavy ? 3 : 1; if (u.state === 'idle') this.wake(u); }
     const k = u.K.boss ? 0.12 : 1; u.kx += kx * k; u.kz += kz * k;
@@ -123,8 +126,8 @@ export class Game {
     // остались только спрятавшиеся — выходят сами, иначе комнату не зачистить
     if (u.room) { const left = this.foes().filter(f => f.room === u.room && f !== u); if (left.length && left.every(ai.hidden)) for (const f of left) f.state = 'chase'; }
     if (u.room && !u.K.boss && !u.adds && u.room.type !== 'boss' && !this.foes().some(f => f.room === u.room)) this.ui.toast('Комната зачищена', '#aef3e6');
-    this.sound.hit(); S.gain(xp); for (const a of this.allies()) if (!a.spirit) S.shadowXp(a.shadow, xp * (by === a ? 0.25 : 0.08));
-    if (u.grade === 1 && R() < 0.55 + S.d.luck) this.loot(u.rank); if (u.grade === 1) s.ore += 1 + (u.rank ?? 0); if (R() < 0.05 && s.potions < 5) { s.potions++; this.ui.toast('Найдено зелье'); }
+    this.sound.hit(); S.gain(xp); if (by?.shadow && !by.spirit) by.shadow.kills++; for (const a of this.allies()) if (!a.spirit) S.shadowXp(a.shadow, xp * (by === a ? 0.25 : 0.08));
+    if (u.grade === 1 && R() < 0.55 + S.d.luck) this.loot(u.rank); if (u.grade === 1) { s.ore += 1 + (u.rank ?? 0); if (s.skills.call) s.ess += SHADOW.eliteEss + (u.rank ?? 0); } if (R() < 0.05 && s.potions < 5) { s.potions++; this.ui.toast('Найдено зелье'); }
     rooms.slain(this, u); if (u.K.boss) this.bossDown(u);
     if (this.siege != null) { s.siege = Math.max(1, s.siege - 1); S.save(); } // убитые не возвращаются после перезапуска
     if (this.siege !== null && this.siege !== undefined && !this.foes().some(f => !f.dummy)) { const r = this.siege; this.siege = null; s.breach = null; s.siege = 7; s.count.broke++; const p = 150 * (r + 1); s.gold += p; this.ui.banner('ПРОРЫВ ОТБИТ', `+${p} золота`); }
@@ -140,6 +143,7 @@ export class Game {
     s.ore += 3 + run.rank * 2; this.loot(run.rank, 0.18); if (run.rank > 1) this.loot(run.rank, 0.05); this.zones = [];
     this.exit = { x: u.room.x, z: u.room.z + 2.5, t: 0 };
     if (!s.skills.call) { s.skills.call = 1; u.corpse = 1e9; this.ui.system('Способность получена', ['Вы победили того, кто был сильнее вас.', 'Система признала вас достойным.', 'Новый навык: «Извлечение»', 'Подойдите к поверженному стражу и нажмите «Тени».']); this.sound.level(); }
+    s.cores += run.red ? SHADOW.redCore : SHADOW.bossCore; s.ess += SHADOW.bossEss + SHADOW.bossEssRank * run.rank; for (const a of this.allies()) if (!a.spirit) a.shadow.wins++; if (u.K.noShadow) this.ui.toast('Эту тень не подчинить', '#c9a6ff');
     S.cleared(run.rank, run.red);
   }
 
@@ -169,11 +173,11 @@ export class Game {
     const h = this.hero, S = this.S, dead = this.units.filter(u => u.side === 'foe' && u.hp <= 0 && u.corpse > 0.1 && !u.taken && hyp(u.x - h.x, u.z - h.z) < 5);
     const purple = (x, z, n) => { for (let i = 0; i < n; i++) this.fx.add([x + (R() - 0.5), R() * 0.4, z + (R() - 0.5)], [(R() - 0.5) * 0.7, 1 + R() * 2.2, (R() - 0.5) * 0.7], 0.8 + R(), ROW.rune, SH, 0.16, { drag: 0.6 }); };
     if (dead.length) {
-      let got = 0; for (const u of dead.slice(0, 3 + l)) { u.taken = true; purple(u.x, u.z, 60); const p = u.K.boss ? 1 : (u.grade ? 0.4 : 0.55) + S.d.extract + l * 0.05; if (R() > p) { u.corpse = 0.01; continue; } const t = S.addShadow(u, u.grade); u.corpse = 0.01; if (t) { got++; if (this.run) this.run.raised++; if (S.s.squad.includes(t.id)) { const a = this.addAlly(t); a.x = u.x; a.z = u.z; } this.ui.toast(`Тень извлечена: ${t.name}`); if (u.K.boss) this.ui.banner('ВОССТАНЬ ИЗ ТЬМЫ', `${t.name} теперь служит вам`); } }
-      if (!got) this.ui.flash('Тени ускользнули'); S.save(); return true;
+      let got = 0, lost = 0; for (const u of dead.slice(0, 3 + l)) { u.taken = true; purple(u.x, u.z, 60); const p = shadows.chance(u, S.d, l, S.s.lvl); if (R() > p) { if (u.grade && !u.tried) { u.tried = true; u.taken = false; u.corpse = Math.max(u.corpse, 8); this.ui.toast(`${u.K.name} сопротивляется, шанс ${Math.round(p * 100)}%. Можно попробовать ещё раз`, '#c9a6ff'); lost--; } else u.corpse = 0.01; lost++; S.s.ess += SHADOW.failEss; continue; } const t = S.addShadow(u, u.grade, !!this.run?.red); u.corpse = 0.01; if (t) { got++; if (this.run) this.run.raised++; if (S.s.squad.includes(t.id) && S.s.order !== 'back') { const a = this.addAlly(t); a.x = u.x; a.z = u.z; } this.ui.toast(`Тень извлечена: ${t.name}`); if (u.K.boss) this.ui.banner('ВОССТАНЬ ИЗ ТЬМЫ', `${t.name} теперь служит вам`); } }
+      if (lost) this.ui.toast(`${lost > 1 ? `Тени ускользнули: ${lost}` : 'Тень ускользнула'}. Осталась эссенция`, '#c9a6ff'); S.save(); return true;
     }
     const s = S.s; if (!s.squad.length) { this.ui.flash('Рядом нет павших'); return false; }
-    this.summon(); this.buff = 8 + l; for (const a of this.allies()) purple(a.x, a.z, 24); this.ui.flash('Отряд усилен'); return true;
+    if (s.order === 'back') s.order = 'free'; this.summon(); this.buff = 8 + l; for (const a of this.allies()) purple(a.x, a.z, 24); this.ui.flash('Отряд усилен'); return true;
   }
   roll(x, z) {
     if (this.dodge.cd > 0 || this.dead || !fight.spend(this, FIGHT.dodgeCost)) return; const h = this.hero; this.dash = 0.24 + FIGHT.rushTime; this.guard.t = 0; let dx = x, dz = z; if (hyp(dx, dz) < 0.2) { dx = Math.sin(h.yaw); dz = Math.cos(h.yaw); }
@@ -189,7 +193,7 @@ export class Game {
     if (u.side === 'ally') u.fade = Math.max(0, u.fade - dt * 1.6);
     if (u.dummy) { u.tilt = (u.tilt ?? 0) * Math.exp(-dt * 5) * Math.cos(dt * 14); return; }
     if (u.bleed > 0) { u.bleed -= dt; u.bt = (u.bt ?? 0) + dt; if (u.bt > 0.5) { u.bt = 0; const d = Math.max(1, Math.round(this.S.d.atk * 0.22)); u.hp -= d; this.text(u.x, 1.4 * u.scale, u.z, d, [1, 0.3, 0.35], 0.19); if (u.hp <= 0) return this.kill(u); } }
-    if (u.side === 'foe') ai.live(this, u, dt); if (u.hp <= 0) return; if (u.K.still) return;
+    if (u.side === 'foe') ai.live(this, u, dt); else army.live(this, u, dt); if (u.hp <= 0) return; if (u.K.still) return;
     let mx = u.kx * dt, mz = u.kz * dt; const damp = Math.exp(-dt * 7); u.kx *= damp; u.kz *= damp;
     const h = this.hero, foe = u.side === 'foe', K = u.K;
     if (K.boss && foe && bosses.live(this, u, dt)) return this.shift(u, mx, mz);
@@ -197,16 +201,15 @@ export class Game {
     // Выбор цели
     u.pick = (u.pick ?? 0) - dt;
     if (u.pick <= 0 || (u.target && u.target !== h && u.target.hp <= 0)) {
-      u.pick = 0.4; u.target = null; let bd = foe ? (u.state === 'idle' ? 6.5 : 30) : this.S.s.hold ? 4 : 9;
-      const pool = foe ? [...(this.dead ? [] : [h]), ...this.allies()] : this.foes().filter(f => !f.dummy && (f.state !== 'idle' || hyp(f.x - h.x, f.z - h.z) < 5));
-      for (const c of pool) { const from = foe || !this.S.s.hold ? u : h, d = hyp(c.x - from.x, c.z - from.z) + (foe && c !== h ? 1.5 : 0); if (d < bd) { bd = d; u.target = c; } }
+      u.pick = 0.4; u.target = null; if (!foe) u.target = army.target(this, u);
+      else { let bd = u.state === 'idle' ? 6.5 : 30; for (const c of [...(this.dead ? [] : [h]), ...this.allies()]) { const l = hyp(c.x - u.x, c.z - u.z) + (c !== h ? 1.5 : 0); if (l < bd) { bd = l; u.target = c; } } }
     }
     const tg = u.target;
     if (foe && u.state === 'idle') { const r = this.map.roomAt(h.x, h.z); if (tg && (!u.room || r === u.room) && (!ai.hidden(u) || hyp(tg.x - u.x, tg.z - u.z) < AI.hideFrom)) { this.wake(u); if (K.boss) { this.ui.banner(K.name.toUpperCase(), this.run?.red ? 'Хозяин красного портала' : `Страж портала ранга ${RANKS[u.rank]}`); this.sound.roar(); this.sound.ambient('boss'); u.cd = 1.4; } } u.run = 0; return this.shift(u, mx, mz); }
-    const spd = K.speed * (u.quick ?? 1) * (u.rage ? 1.1 : 1) * (foe ? 1 : 1.35 * (this.buff > 0 ? 1.2 : 1));
+    const spd = K.speed * (u.quick ?? 1) * (u.rage ? 1.1 : 1) * (foe ? 1 : 1.35 * (1 + (u.shadow?.grade ?? 0) * SHADOW.speed) * (this.buff > 0 ? 1.2 : 1));
     if (!tg) { // тени идут за героем
-      const d = hyp(h.x - u.x, h.z - u.z), rest = 1.5 + u.scale * 0.5; if (!foe && d > 12) { u.x = h.x - 0.8 + R() * 1.6; u.z = h.z + 0.8; u.fade = 1; }
-      if (!foe && d > rest) { const v = Math.min(spd * 1.3, d * 1.8); u.yaw = turn(u.yaw, Math.atan2(h.x - u.x, h.z - u.z), 1 - Math.exp(-dt * 8)); mx += Math.sin(u.yaw) * v * dt; mz += Math.cos(u.yaw) * v * dt; u.run = Math.min(1, v / 2.5); } else u.run = 0;
+      const c = foe ? h : army.anchor(this, u), d = hyp(c.x - u.x, c.z - u.z), rest = 1.5 + u.scale * 0.5; if (!foe && d > 12 && !c.stay) { u.x = h.x - 0.8 + R() * 1.6; u.z = h.z + 0.8; u.fade = 1; }
+      if (!foe && d > rest) { const v = Math.min(spd * 1.3, d * 1.8); u.yaw = turn(u.yaw, Math.atan2(c.x - u.x, c.z - u.z), 1 - Math.exp(-dt * 8)); mx += Math.sin(u.yaw) * v * dt; mz += Math.cos(u.yaw) * v * dt; u.run = Math.min(1, v / 2.5); } else u.run = 0;
       return this.shift(u, mx, mz);
     }
     const dx = tg.x - u.x, dz = tg.z - u.z, d = hyp(dx, dz) || 0.01, gap = d - u.r - (tg.r ?? 0.3), face = Math.atan2(dx, dz);
@@ -236,9 +239,9 @@ export class Game {
   give(u, t, dmg, act = u.act) { // удар существа по цели
     if (t === this.hero) return this.hurt(dmg, u.x, u.z, u.K ? u : null, act);
     if (t.side === 'foe') { this.strike(t, dmg, { by: u, kx: Math.sin(u.yaw) * 1.5, kz: Math.cos(u.yaw) * 1.5 }); return true; }
-    t.hp -= dmg * 0.5; t.flash = 0.6; if (t.hp <= 0) { t.state = 'dead'; t.st = 0; t.corpse = 0.01; if (!t.spirit) this.later.push({ id: t.shadow.id, t: 12 }); } return true;
+    t.hp -= dmg * 0.5 * army.guarded(t); t.flash = 0.6; if (t.hp <= 0) { t.state = 'dead'; t.st = 0; t.corpse = 0.01; if (!t.spirit) this.later.push({ id: t.shadow.id, t: SHADOW.back[t.shadow.grade] }); } return true;
   }
-  power(u) { return u.side === 'foe' ? u.atk : this.S.d.atk * 0.34 * u.K.atk * [1, 1.5, 2.3][u.shadow.grade] * (0.7 + u.lvl / Math.max(1, this.S.s.lvl) * 0.5) * this.S.d.army * (this.buff > 0 ? 1.5 : 1); }
+  power(u) { return u.side === 'foe' ? u.atk : army.power(this, u); }
   victims(u) { return u.side === 'foe' ? [...(this.dead ? [] : [this.hero]), ...this.allies()] : this.foes().filter(f => !f.dummy); }
   release(u, tg) {
     const p = this.power(u), a = u.act; u.state = 'hit'; u.st = 0; u.hitT = 0.4; u.cd = u.K.cd * (0.8 + R() * 0.5) * (u.rage ? 0.7 : 1) / (u.quick ?? 1); u.dash = 0; u.bumped = new Set(); u.after = 0;
@@ -259,7 +262,7 @@ export class Game {
     this.span *= Math.exp(Math.log(view / this.span) * (1 - Math.exp(-dt * (this.time < 3 ? 1.8 : 8))));
     this.time += dt; this.shake *= Math.exp(-dt * 11); this.slow = Math.max(0, this.slow - dt); this.stop = Math.max(0, this.stop - dt);
     if (this.stop > 0) dt *= 0.08; const heroDt = dt; if (this.slow > 0) dt *= 0.32; if (this.freeze > 0) dt = 0;
-    for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - heroDt); this.drink = Math.max(0, this.drink - heroDt); this.iframe -= heroDt; this.sharp -= heroDt; this.buff -= heroDt; this.dodge.cd -= heroDt; this.dodge.t -= heroDt; fight.tick(this, heroDt); h.block = this.guard.t; if (this.shield && (this.shield.t -= heroDt) <= 0) this.shield = null; this.quiet += heroDt;
+    for (const k in this.cds) this.cds[k] = Math.max(0, this.cds[k] - heroDt); this.drink = Math.max(0, this.drink - heroDt); this.iframe -= heroDt; this.sharp -= heroDt; this.buff -= heroDt; this.rally -= heroDt; this.lazy += heroDt; this.dodge.cd -= heroDt; this.dodge.t -= heroDt; fight.tick(this, heroDt); h.block = this.guard.t; if (this.shield && (this.shield.t -= heroDt) <= 0) this.shield = null; this.quiet += heroDt;
     s.mp = Math.min(d.mp, s.mp + heroDt * d.mp * d.regen); if (this.quiet > 5 && !this.dead) s.hp = Math.min(d.hp, s.hp + heroDt * d.hp * 0.025);
     if (this.dead) { this.dead -= real; if (this.dead <= 0) { this.dead = 0; this.toYard(); return; } i = { x: 0, y: 0 }; }
 
@@ -279,7 +282,7 @@ export class Game {
     if (dt > 0) {
       for (const u of this.units) this.think(u, dt); this.units = this.units.filter(u => !u.gone);
       for (const u of this.units) if (u.hp > 0 && u.side === 'foe' && !u.dummy) { const dx = h.x - u.x, dz = h.z - u.z, l = hyp(dx, dz) || 0.01, m = u.r + 0.32; if (l < m && this.dodge.t <= 0) [h.x, h.z] = this.map.move(u.x + dx / l * m, u.z + dz / l * m, h.x, h.z); }
-      this.later = this.later.filter(q => { q.t -= dt; if (q.t > 0) return true; const t = s.shadows.find(o => o.id === q.id); if (t && s.squad.includes(q.id) && !this.units.some(o => o.shadow === t && o.hp > 0)) this.addAlly(t); return false; });
+      this.later = this.later.filter(q => { q.t -= dt; if (q.t > 0) return true; const t = s.shadows.find(o => o.id === q.id); if (t && s.squad.includes(q.id) && s.order !== 'back' && !this.units.some(o => o.shadow === t && o.hp > 0)) this.addAlly(t); return false; });
       this.flight(dt);
     }
     this.world(real);
@@ -324,9 +327,10 @@ export class Game {
     const word = (x, y, z, str, col, size, a = 1) => { const w = size * 0.62, x0 = -(str.length - 1) / 2 * w; [...str].forEach((c, i) => { const q = '01234567'.indexOf(c), m = '89!=+-x.'.indexOf(c), o = x0 + i * w; put([x + CAM.right[0] * o, y, z + CAM.right[2] * o], q < 0 ? ROW.sym : ROW.num, col.map(v => v * a), size, 1, CH(q < 0 ? m : q)); }); };
     for (const u of this.units) {
       if (hyp(u.x - this.cam[0], u.z - this.cam[2]) > seen) continue; const ally = u.side === 'ally', hide = !ally && ai.hidden(u) && u.hp > 0;
-      actors.push({ model: u.K.model, bones: pose(u.K.model, u), lit: lit(u.x, u.z), flash: Math.max(0, u.flash), fade: clamp(Math.max(u.fade, hide ? 0.72 : 0, u.pale ?? 0), 0, 1), tint: ally ? [...SH.map(c => c * 1.1), 0.8] : u.hp <= 0 ? [0.35, 0.22, 0.6, 0.5] : u.open > 0 ? [1, 0.85, 0.3, 0.45] : u.shield && !u.stun ? [0.7, 0.8, 1, 0.3] : u.ward ? [0.4, 0.9, 1, 0.75] : u.K.still ? [...u.K.col, 0.5] : u.echo ? [0.6, 0.35, 1, 0.6] : u.K.gold ? [1, 0.82, 0.25, 0.8] : u.mood ? [...MOODS[u.mood].tint, 0.35] : u.K.boss && (u.phase || this.run?.red) ? [...u.K.col, 0.15 + 0.12 * (u.phase ?? 0)] : null });
+      actors.push({ model: u.K.model, bones: pose(u.K.model, u), lit: lit(u.x, u.z), flash: Math.max(0, u.flash), fade: clamp(Math.max(u.fade, hide ? 0.72 : 0, u.pale ?? 0), 0, 1), tint: ally ? [...army.HUES[u.spirit ? 0 : u.shadow.grade].map(c => c * (u.shadow.grade > 1 ? 1.25 : 1.1)), 0.8] : u.hp <= 0 ? [0.35, 0.22, 0.6, 0.5] : u.open > 0 ? [1, 0.85, 0.3, 0.45] : u.shield && !u.stun ? [0.7, 0.8, 1, 0.3] : u.ward ? [0.4, 0.9, 1, 0.75] : u.K.still ? [...u.K.col, 0.5] : u.echo ? [0.6, 0.35, 1, 0.6] : u.K.gold ? [1, 0.82, 0.25, 0.8] : u.mood ? [...MOODS[u.mood].tint, 0.35] : u.K.boss && (u.phase || this.run?.red) ? [...u.K.col, 0.15 + 0.12 * (u.phase ?? 0)] : null });
       const top = (u.K.model === 'beast' || u.K.model === 'wolf' ? 1.2 : u.K.model === 'slime' ? 0.95 : 1.75) * u.scale + 0.3;
       if (!ally && u.hp > 0 && !u.dummy && !u.K.boss && u.hp < u.max) for (let i = 0; i < 9; i++) { const o = (i - 4) * 0.085; put([u.x + CAM.right[0] * o, top, u.z + CAM.right[2] * o], ROW.sym, i / 9 < u.hp / u.max ? [1, 0.32, 0.28] : [0.25, 0.14, 0.16], 0.15, 1, CH(3)); }
+      if (ally && u.hp > 0 && !u.spirit) army.draw(this, u, put);
       if (!ally && u.state === 'wind') { const no = fight.UNPARRY.has(u.act); word(u.x, top + (u.K.boss ? 0.5 : 0.2), u.z, no ? 'x' : '!', no ? [1, 0.2, 0.15] : [1, 0.85, 0.25], u.K.boss ? 0.7 : 0.4); } // жёлтый ! — можно отразить, красный x — нет
       if (u.shield && !u.stun) for (let i = 0; i < 18; i++) { const a = u.yaw + ((i % 6) / 5 - 0.5) * 1.5, y = 0.45 + Math.floor(i / 6) * 0.35; put([u.x + Math.sin(a) * (u.r + 0.32), y * u.scale, u.z + Math.cos(a) * (u.r + 0.32)], ROW.stone, [0.6, 0.75, 1], 0.17, 0.8, 0.7); }
       if (u.stun > 0 && u.hp > 0 && !u.K.boss) for (let i = 0; i < 5; i++) { const q = this.time * 5 + i * 1.26; put([u.x + Math.cos(q) * 0.3, top, u.z + Math.sin(q) * 0.3], ROW.spark, [1, 0.9, 0.4], 0.13, 1, 0.3); }

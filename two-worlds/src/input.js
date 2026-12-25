@@ -2,7 +2,7 @@
 import { clamp } from './math.js';
 
 const MOVE = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-const KEYS = { KeyJ: 'attack', KeyK: 'heavy', Space: 'dodge', ShiftLeft: 'dodge', Digit1: 'wave', Digit2: 'storm', Digit3: 'step', Digit4: 'call', Digit5: 'ult', Digit6: 'cls', KeyF: 'cls', KeyR: 'ult', KeyQ: 'potion', KeyL: 'parry', KeyC: 'parry', KeyE: 'use', KeyI: 'menu', Tab: 'menu', Escape: 'menu' };
+const KEYS = { KeyJ: 'attack', KeyK: 'heavy', Space: 'dodge', ShiftLeft: 'dodge', Digit1: 'wave', Digit2: 'storm', Digit3: 'step', Digit4: 'call', Digit5: 'ult', Digit6: 'cls', KeyF: 'cls', KeyR: 'ult', KeyQ: 'potion', KeyL: 'parry', KeyC: 'parry', KeyE: 'use', KeyT: 'cycle', KeyI: 'menu', Tab: 'menu', Escape: 'menu' };
 
 export function createInput(canvas, { stick, knob, buttons }) {
   const keys = new Set(), touches = new Map(), fire = new Set(), s = { zoom: 1, used: false };

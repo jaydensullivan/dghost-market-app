@@ -282,9 +282,51 @@ run('извлечение: из одного павшего — одна тен�
   for (let i = 0; i < 40; i++) S.addShadow(u, 0); assert.equal(S.s.shadows.length, 24); assert.equal(S.s.squad.length, S.d.squad); assert.equal(new Set(S.s.shadows.map(t => t.id)).size, 24);
   S.toggleSquad(S.s.shadows.at(-1).id); assert.equal(S.s.squad.length, S.d.squad);
 });
-run('тень растёт, возвышается на 15 уровне и не обгоняет героя больше чем на 5', ({ make, hero }) => {
-  const { game: g, state: S } = make(hero(12)); const t = S.addShadow(foe(g), 0); S.shadowXp(t, 1e7); assert.deepEqual([t.lvl, t.grade], [17, 1]);
+run('тень растёт, сама не возвышается и не обгоняет героя больше чем на 5', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(12)); const t = S.addShadow(foe(g), 0); S.shadowXp(t, 1e7); assert.deepEqual([t.lvl, t.grade], [17, 0]);
   const n = S.s.shadows.length; S.dissolve(t.id); S.dissolve(t.id); assert.equal(S.s.shadows.length, n - 1); assert.equal(S.s.squad.length, 0);
+});
+
+const ripe = (S, t, BAL) => { const A = BAL.SHADOW, g = t.grade + 1; S.s.lvl = Math.max(S.s.lvl, 60); t.lvl = A.lvl[g]; S.s.ess = A.ess[g]; S.s.cores = A.core[g]; t.kills = A.kills[g]; t.wins = A.wins[g]; };
+run('эволюция: нужны все условия сразу, цена списывается один раз, ступеней пять', ({ make, hero, shadows, BAL, DATA }) => {
+  const { game: g, state: S } = make(hero(20, 2)), t = S.addShadow(foe(g), 0); assert.equal(DATA.GRADES.length, 5);
+  for (let k = 1; k < 5; k++) { ripe(S, t, BAL); const list = shadows.needs(S.s, t); for (const [obj, key] of [[t, 'lvl'], [S.s, 'ess'], [S.s, 'cores'], [t, 'kills'], [t, 'wins']]) { if (!obj[key]) continue; obj[key]--; assert.equal(S.evolve(t.id), false, `${k} ${key}`); obj[key]++; } assert.ok(list.length >= 2); const was = shadows.traits(t, S.d, S.s.lvl); assert.equal(S.evolve(t.id), true); assert.deepEqual([t.grade, S.s.ess, S.s.cores], [k, 0, 0]); const now = shadows.traits(t, S.d, S.s.lvl); assert.ok(now.hp > was.hp && now.atk > was.atk && now.def > was.def && now.speed > was.speed); assert.equal(S.evolve(t.id), false); }
+  assert.equal(shadows.needs(S.s, t), null); assert.equal(S.s.count.evolve, 4); assert.ok(S.s.titles.includes('legion')); assert.ok(t.rank <= 5);
+});
+run('извлечение: шанс зависит от ранга, уровня, навыка и восприятия; особых не подчинить', ({ make, hero, shadows, DATA }) => {
+  const { state: S } = make(hero(20, 2)), f = (o = {}) => ({ K: DATA.FOES.orc, grade: 0, rank: 1, lvl: 20, ...o }), c = (o, d = S.d, l = 1) => shadows.chance(f(o), d, l, 20);
+  assert.ok(c({ rank: 5 }) < c({})); assert.ok(c({ lvl: 30 }) < c({})); assert.ok(c({ grade: 1 }) < c({})); assert.ok(c({}, S.d, 4) > c({})); assert.ok(c({}, { ...S.d, extract: 0.3 }) > c({})); assert.ok(c({ lvl: 900 }) > 0 && c({}, { ...S.d, extract: 9 }) < 1);
+  for (const K of [DATA.FOES.mimic, DATA.FOES.golden, DATA.BOSSES[5], DATA.BOSSES[6]]) assert.equal(c({ K }), 0); assert.equal(c({ K: DATA.BOSSES[0] }), 1);
+});
+run('неудачное извлечение оставляет эссенцию, элитного можно попробовать дважды', ({ make, hero, BAL }) => {
+  const { game: g, state: S } = make(hero(20, 2)); S.s.shadows = []; S.s.squad = []; S.d.extract = -9; const real = Math.random, u = g.spawn('goblin', 20, g.hero.x + 1, g.hero.z, { rank: 2, grade: 1 }); u.mood = 'haste'; g.strike(u, 1e9); const e = S.s.ess; Math.random = () => 0.999; g.call(1); assert.equal(S.s.ess, e + BAL.SHADOW.failEss); assert.ok(u.corpse > 1); g.call(1); assert.ok(u.corpse < 0.1); assert.equal(S.s.ess, e + 2); g.call(1); assert.equal(S.s.ess, e + 2); Math.random = real; assert.equal(S.s.shadows.length, 0);
+});
+run('развитие за эссенцию, растворение, хранилище больше отряда и растёт от навыка', ({ make, hero, shadows, BAL }) => {
+  const { game: g, state: S } = make(hero(20, 2)), t = S.addShadow(foe(g), 0), lvl = t.lvl; S.s.ess = 0; assert.equal(S.train(t.id), false); S.s.ess = 100; assert.equal(S.train(t.id), true); assert.equal(t.lvl, lvl + 1); assert.ok(S.s.ess < 100); t.lvl = S.s.lvl + BAL.SHADOW.ahead; assert.equal(S.train(t.id), false);
+  const e = S.s.ess, m = shadows.melt(t); S.dissolve(t.id); assert.equal(S.s.ess, e + m); const n = S.d.store; assert.ok(n > S.d.squad); S.s.skills.store = 5; S.refresh(); assert.equal(S.d.store, n + 20);
+});
+run('командир: только со ступени «Командир» и только из отряда, усиливает всех', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)), t = S.addShadow(foe(g), 1); assert.equal(S.lead(t.id), false); t.grade = 2; const was = S.d.army; assert.equal(S.lead(t.id), true); assert.ok(S.d.army > was); S.toggleSquad(t.id); assert.equal(S.s.chief, null); assert.equal(S.d.army, was); assert.equal(S.lead(t.id), false);
+});
+const troop = ({ make, hero, DATA }, kinds, lvl = 20, grade = 1) => { const { game: g, state: S } = make(hero(lvl, 2)); S.s.shadows = []; S.s.squad = []; S.d.squad = 8; const list = kinds.map(k => { const b = k.startsWith('boss'), t = S.addShadow({ kind: k, lvl: lvl * 1.4, K: b ? DATA.BOSSES[+k.slice(4)] : DATA.FOES[k] }, grade); if (!S.s.squad.includes(t.id)) S.s.squad.push(t.id); return t; }); g.start(2); g.props.traps = []; const r = g.map.rooms.find(q => q.type === 'boss'); g.units = g.units.filter(u => u.side === 'ally'); g.run.boss = null; [g.hero.x, g.hero.z] = [r.x, r.z]; for (const a of g.allies()) { a.x = r.x + 1; a.z = r.z; } S.s.hp = S.d.hp = 1e9; const enemy = (x, z, kind = 'orc') => { const u = g.spawn(kind, 20, r.x + x, r.z + z, { room: r, rank: 2 }); u.max = u.hp = 1e7; u.state = 'chase'; u.stun = 99; return u; }; return { g, S, r, list, enemy }; };
+run('приказы: каждый меняет поведение отряда', t => {
+  const { g, S, r, enemy } = troop(t, ['wolf', 'orc']), a = g.allies()[0], near = enemy(2, 0), far = enemy(-5, 3); const aim = k => { g.command(k); assert.equal(S.s.order, k); for (const u of g.allies()) { u.state = 'chase'; u.pick = 0; } step(g, 0.05); return g.allies().map(u => u.target); };
+  assert.ok(aim('free').every(Boolean)); g.strike(far, 1); assert.ok(aim('focus').every(q => q === far)); near.target = g.hero; assert.ok(aim('guard').every(q => q === near)); assert.ok(aim('follow').every(q => q === null));
+  g.command('hold'); const post = [...g.post]; near.hp = far.hp = 0; near.gone = far.gone = true; g.hero.x = r.x - 5; step(g, 3); assert.ok(Math.hypot(a.x - post[0], a.z - post[1]) < 3); g.command('follow'); step(g, 3); assert.ok(Math.hypot(a.x - g.hero.x, a.z - g.hero.z) < 3); assert.equal(g.command('нет'), false);
+});
+run('отступление прячет отряд и не лечит мгновенно; погибшие не возвращаются раньше срока', t => {
+  const { g, S } = troop(t, ['wolf', 'orc']), [a, b] = g.allies(), id = a.shadow.id; a.hp = a.max * 0.2; g.give({ x: 0, z: 0, yaw: 0, side: 'foe' }, b, 1e9); g.command('back'); assert.equal(g.allies().length, 0); step(g, 1); g.command('free'); assert.equal(g.allies().length, 1); const c = g.allies()[0]; assert.equal(c.shadow.id, id); assert.ok(c.hp < c.max * 0.35 && c.hp > c.max * 0.15); g.command('back'); step(g, 13); assert.equal(g.allies().length, 0); g.command('free'); assert.equal(g.allies().length, 2); assert.ok(S.s.squad.length === 2);
+});
+run('у каждой тени есть навык и история, навыки срабатывают без сбоев', t => {
+  const { DATA, shadows, army } = t, kinds = [...new Set(DATA.DUNGEONS.flatMap(D => D.foes)), ...DATA.BOSSES.map((b, i) => b.noShadow ? null : 'boss' + i).filter(Boolean)]; assert.ok(kinds.length >= 17);
+  for (const k of kinds) { t.storage(); const { g, S, list, enemy } = troop(t, [k], 20, 2), q = shadows.skillOf(list[0]); assert.ok(DATA.SHADE_SKILLS[k], k); assert.ok(DATA.SHADE_LORE[k], k); assert.ok(shadows.origin(list[0]).length > 30); const u = g.allies()[0], e = enemy(2, 0); S.s.hp = S.d.hp * 0.5; u.sk = 0; let cast = false; for (let i = 0; i < 240 && !cast; i++) { step(g, 1 / 30); if (u.sk > 2) cast = true; } assert.ok(cast, `${k}: ${q.name}`); step(g, 1); assert.ok([u.x, u.z, e.hp].every(Number.isFinite)); }
+  assert.ok(army.guarded({ trait: { def: 0.2 }, tough: 1 }) < army.guarded({ trait: { def: 0.2 } }));
+});
+run('армия не побеждает стража за стоящего героя', t => {
+  const { BAL } = t; for (const [lvl, rank] of [[20, 2], [52, 5]]) { t.storage(); const { g, S } = troop(t, ['boss1', 'boss2', 'boss3', 'golem', 'orc', 'demon', 'wolf', 'knight'], lvl, rank > 3 ? 4 : 2); g.start(rank); const b = g.run.boss; g.units = g.units.filter(u => u === b || u.side === 'ally'); g.props.traps = []; [g.hero.x, g.hero.z] = [b.room.x, b.room.z + 3]; for (const a of g.allies()) { a.x = b.room.x + 1; a.z = b.room.z + 2; } b.state = 'chase'; let time = 0; for (; time < 60 && b.hp > 0 && g.run; time += 0.5) { S.s.hp = S.d.hp; step(g, 0.5); } assert.ok(b.hp > b.max * 0.3, `ранг ${rank}: осталось ${b.hp / b.max}`); } assert.ok(BAL.SHADOW.lazyHit < 1);
+});
+run('в испытании ранга приказы не вызывают теней', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)); S.addShadow(foe(g), 0); g.start(2, true); assert.equal(g.command('back'), false); assert.equal(g.command('free'), false); assert.equal(g.allies().length, 0);
 });
 
 // ---------- сохранение ----------
@@ -298,8 +340,9 @@ const v1 = (o = {}) => ({ v: 1, awake: true, lvl: 22, xp: 40, pts: 3, sp: 2, sta
   skills: { wave: 3, call: 1, chief: 1 }, shadows: [{ id: 3, kind: 'wolf', boss: null, name: 'Волк', grade: 0, lvl: 9, xp: 4 }], squad: [3], hold: true, rank: 2, cleared: [3, 2, 0, 0, 0, 0], story: 4, daily: { date: '2026-12-25', kill: 2, clear: 0, stat: 0, done: false }, titles: ['wake'], title: 'wake', count: { kill: 80, clear: 5, extract: 1, perfect: 3, secret: 1, broke: 0, die: 2 }, pearls: [1, 4], breach: null, id: 4, ...o });
 run('перенос v1 → v2: весь прогресс на месте, старое сохранение не тронуто', ({ State, storage }) => {
   const text = JSON.stringify(v1()), db = storage({ [OLD]: text }); const S = new State(() => {}), s = S.s, o = v1();
-  for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'shadows', 'squad', 'hold', 'rank', 'cleared', 'titles', 'title', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
-  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0 });
+  for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'squad', 'rank', 'cleared', 'titles', 'title', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
+  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0, evolve: 0 });
+  for (const [i, t] of o.shadows.entries()) for (const k in t) assert.deepEqual(s.shadows[i][k], t[k], k); assert.equal(s.order, 'guard'); assert.deepEqual([s.shadows[0].rar, s.shadows[0].rank], [0, 1]);
   assert.deepEqual([s.v, s.eq.weapon, s.eq.ring1, s.eq.ring2, s.cls, s.lord, s.ore], [2, 1, 2, null, null, false, 0]); assert.equal(s.inv[0].val, 60); S.save(); assert.equal(db.data[OLD], text); assert.equal(new State(() => {}).s.lvl, 22);
 });
 run('перенос v1 → v2: награды глав не выдаются второй раз, пройденные главы не теряются', ({ State, storage, DATA }) => {
@@ -319,7 +362,7 @@ run('подделанный код приводится к допустимом�
     shadows: [{ id: 1, kind: 'goblin', boss: null, grade: 9, lvl: -3 }, { id: 1, kind: 'goblin', boss: null }, { id: 2, kind: 'никто', boss: null }, { id: 3, kind: 'boss5', boss: 5 }], squad: [1, 1, 2, 99], rank: 50, cleared: 'да', titles: ['king', 'king', 'бог'], pearls: [1, 1, 500], breach: 9, count: { kill: -1 } })), true);
   const s = S.s; assert.deepEqual([s.lvl, s.gold, s.stats.str, s.stats.vit, s.potions, s.rank, s.breach], [999, 0, 10, 10, 5, 5, null]);
   assert.deepEqual(s.inv, [{ id: 5, slot: 'weapon', type: 4, rar: 6, rank: 5, up: 15, val: 0, bon: {}, name: 'bМеч/b', fx: [], aw: false, uq: null }]); assert.deepEqual(Object.values(s.eq).filter(Boolean), [5]); assert.deepEqual([s.cls, s.lord], [null, false]);
-  assert.deepEqual(s.skills, { wave: 1, ult: 5 }); assert.deepEqual(s.shadows.map(t => [t.id, t.grade, t.lvl]), [[1, 2, 1]]); assert.deepEqual([s.squad, s.titles, s.pearls, s.cleared, s.count.kill], [[1], ['king'], [1], [0, 0, 0, 0, 0, 0], 0]);
+  assert.deepEqual(s.skills, { wave: 1, ult: 5 }); assert.deepEqual(s.shadows.map(t => [t.id, t.grade, t.lvl]), [[1, 4, 1]]); assert.deepEqual([s.squad, s.titles, s.pearls, s.cleared, s.count.kill], [[1], ['king'], [1], [0, 0, 0, 0, 0, 0], 0]);
   assert.ok(s.id > 5 && s.xp < S.need()); g.toYard(); step(g, 1);
 });
 run('перед «Начать заново» и загрузкой кода прошлое сохранение откладывается', ({ make, hero }) => {

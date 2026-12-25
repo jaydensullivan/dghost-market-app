@@ -1,8 +1,9 @@
 // Прогресс игрока: характеристики, опыт, вещи, тени, задания и сохранение.
-import { RANKS, RANK_LEVEL, STATS, SKILLS, NODES, MAX_SKILL, BOSSES, CLASSES, UNIQUES, CELLS, STORY, TITLES } from './data.js';
-import { XP, LEVEL_UP, RANK_UP, RED } from './balance.js';
+import { RANKS, RANK_LEVEL, STATS, SKILLS, NODES, MAX_SKILL, CLASSES, UNIQUES, CELLS, GRADES, STORY, TITLES } from './data.js';
+import { XP, LEVEL_UP, RANK_UP, RED, SHADOW } from './balance.js';
 import { derive, stat, might } from './stats.js';
 import * as items from './items.js';
+import * as shadows from './shadows.js';
 import { parse, migrate, clean, LIMITS, VERSION } from './save.js';
 
 // На одном телефоне бывает несколько аккаунтов Telegram — у каждого своё сохранение.
@@ -11,8 +12,8 @@ const WHO = player() ? '.' + player() : '', KEY = 'two-worlds.save.v2' + WHO, OL
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = () => ({
   v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
-  inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], hold: false, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
-  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
+  inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], order: 'free', chief: null, ess: 0, cores: 0, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
+  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0, evolve: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
 });
 
 export class State {
@@ -83,14 +84,18 @@ export class State {
   buyPotion() { const s = this.s; if (s.potions < LIMITS.potions && s.gold >= this.potionCost()) { s.gold -= this.potionCost(); s.potions++; } }
 
   // Тени
-  addShadow(foe, grade) {
-    const s = this.s; if (s.shadows.length >= LIMITS.shadows) { this.notify('info', 'Тени не помещаются. Растворите лишние в меню'); return null; }
-    const t = { id: s.id++, kind: foe.kind, boss: foe.K.boss ? BOSSES.indexOf(foe.K) : null, name: foe.K.name, grade, lvl: Math.max(1, Math.round(foe.lvl * 0.7)), xp: 0 };
-    s.shadows.push(t); s.count.extract++; if (s.squad.length < this.d.squad) s.squad.push(t.id); this.check(); return t;
+  addShadow(foe, grade, red = false) {
+    const s = this.s; if (s.shadows.length >= this.d.store) { this.notify('info', 'Тени не помещаются. Растворите лишние в меню'); return null; }
+    const t = shadows.born(s, foe, grade, this.d.luck, red); s.shadows.push(t); s.count.extract++; if (s.squad.length < this.d.squad) s.squad.push(t.id); this.check(); return t;
   }
-  shadowXp(t, xp) { t.xp += xp; while (t.xp >= 40 + t.lvl * 30 && t.lvl < this.s.lvl + 5) { t.xp -= 40 + t.lvl * 30; t.lvl++; if (t.lvl % 15 === 0 && t.grade < 2) { t.grade++; this.notify('info', `Тень «${t.name}» возвысилась`); } } }
-  toggleSquad(id) { const s = this.s; if (s.squad.includes(id)) s.squad = s.squad.filter(i => i !== id); else if (s.squad.length < this.d.squad) s.squad.push(id); }
-  dissolve(id) { const s = this.s, t = s.shadows.find(q => q.id === id); if (!t) return; s.shadows = s.shadows.filter(q => q !== t); s.squad = s.squad.filter(q => q !== id); const team = s.shadows.filter(q => s.squad.includes(q.id)); for (const q of team) this.shadowXp(q, (60 + t.lvl * 40) * (1 + t.grade) / team.length); }
+  shade(id) { return this.s.shadows.find(q => q.id === id); }
+  shadowXp(t, xp) { shadows.grow(t, xp, this.s.lvl + SHADOW.ahead, () => { if (t.lvl === SHADOW.lvl[t.grade + 1]) this.notify('info', `Тень «${t.name}» созрела для эволюции: проверьте условия`); }); }
+  toggleSquad(id) { const s = this.s; if (s.squad.includes(id)) s.squad = s.squad.filter(i => i !== id); else if (s.squad.length < this.d.squad && this.shade(id)) s.squad.push(id); if (!s.squad.includes(s.chief)) s.chief = null; this.refresh(); }
+  best() { const s = this.s; s.squad = [...s.shadows].sort((a, b) => shadows.might(b, this.d, s.lvl) - shadows.might(a, this.d, s.lvl)).slice(0, this.d.squad).map(t => t.id); if (!s.squad.includes(s.chief)) s.chief = null; this.refresh(); }
+  lead(id) { const s = this.s, t = this.shade(id); if (!t || t.grade < 2 || !s.squad.includes(id)) return false; s.chief = s.chief === id ? null : id; this.refresh(); return true; }
+  train(id) { const t = this.shade(id); return !!t && shadows.train(this.s, t); }
+  evolve(id) { const t = this.shade(id); if (!t || !shadows.evolve(this.s, t)) return false; this.refresh(); this.notify('evolve', [t.name, GRADES[t.grade], shadows.skillOf(t).name]); this.check(); this.save(); return true; }
+  dissolve(id) { const s = this.s, t = this.shade(id); if (!t) return; s.shadows = s.shadows.filter(q => q !== t); s.squad = s.squad.filter(q => q !== id); if (s.chief === id) s.chief = null; s.ess += shadows.melt(t); const team = s.shadows.filter(q => s.squad.includes(q.id)); for (const q of team) this.shadowXp(q, (60 + t.lvl * 40) * (1 + t.grade) / team.length); this.refresh(); }
 
   // Задания
   daily() { const s = this.s; if (s.daily?.date !== today()) s.daily = { date: today(), kill: 0, clear: 0, stat: 0, done: false }; }
