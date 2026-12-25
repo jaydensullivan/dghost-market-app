@@ -26,6 +26,7 @@ const PROFILE = {
   blast: (g, u, q) => ({ f: q.gap > 0.5 ? 1 : 0, act: q.gap < 2.2 && (R() < 0.5 ? 'burst' : q.gap < reach(u) && 'arc') }), // бьёт по земле вокруг себя
   ambush(g, u, q) { if (u.sprung === undefined) { u.sprung = true; u.cd = 0; } return u.cd > 0.5 && q.gap < 2 ? { f: -0.7, s: u.turn * 0.5 } : { f: 1, act: q.gap < reach(u) + 1 && 'lunge' }; },
 };
+PROFILE.runner = (g, u, q) => { u.expire ??= AI.runner; return { f: -1, s: u.turn * 0.9 }; }; // убегает и через время исчезает
 export const plan = (g, u, q) => { const p = PROFILE[u.K.ai](g, u, q); return { f: 0, s: 0, k: 1, act: false, ...p }; };
 export const hidden = u => u.K.ai === 'ambush' && u.state === 'idle';
 

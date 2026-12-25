@@ -168,10 +168,10 @@ run('элитный враг: у каждой особенности есть д
 });
 
 // ---------- подземелья ----------
-run('300 карт: до каждой комнаты можно дойти, секретная — за треснувшей стеной', ({ dungeonMap, path, seed }) => {
-  for (let i = 0; i < 300; i++) {
-    seed(i); const m = dungeonMap(i % 6); assert.equal(m.rooms.filter(r => r.type === 'boss').length, 1); assert.equal(m.rooms[0].type, 'start');
-    for (const r of m.rooms) { const free = path(m, m.start, [r.x, r.z]), all = path(m, m.start, [r.x, r.z], true); assert.ok(all, `карта ${i}: ${r.type}`); assert.equal(!!free, r.type !== 'secret', `карта ${i}: ${r.type}`); }
+run('600 карт, красные тоже: до каждой комнаты можно дойти, закрыты только тайники, хранилище и страж за печатью', ({ dungeonMap, path, seed }) => {
+  for (let i = 0; i < 600; i++) {
+    seed(i); const m = dungeonMap(i % 6, false, i % 5 === 0); assert.equal(m.rooms.filter(r => r.type === 'boss').length, 1); assert.equal(m.rooms[0].type, 'start');
+    for (const r of m.rooms) { const free = path(m, m.start, [r.x, r.z]), all = path(m, m.start, [r.x, r.z], true); assert.ok(all, `карта ${i}: ${r.type}`); assert.equal(!!free, !['secret', 'vault'].includes(r.type) && !(m.red && r.type === 'boss'), `карта ${i}: ${r.type}`); }
   }
 });
 run('автоигрок проходит все шесть рангов, награда — одна', ({ storage, make, hero, play, seed, DATA }) => {
@@ -182,6 +182,85 @@ run('автоигрок проходит все шесть рангов, наг�
     const gold = S.s.gold; step(g, 2); assert.equal(S.s.cleared[rank], 1); assert.ok(S.s.gold >= gold);
   }
 });
+// ---------- боссы и подземелья 2.0 ----------
+const lair = (n, red = false) => ({ make, hero, DATA }) => { const { game: g, state: S } = make(hero(DATA.RANK_LEVEL[n] + 2, n)); g.start(n, false, red); const b = g.run.boss; g.units = [b]; g.props.traps = []; [g.hero.x, g.hero.z] = [b.room.x, b.room.z + 3]; b.state = 'chase'; S.s.hp = S.d.hp = 1e9; S.d.crit = 0; return { g, S, b }; };
+const calm = u => { u.cd = 99; u.state = 'chase'; };
+run('боссы: у каждого не меньше трёх фаз, свой набор приёмов, все приёмы существуют', ({ DATA, bosses }) => {
+  assert.equal(DATA.BOSSES.length, 9); const sets = new Set(), ends = new Set(['burst', 'spiral', 'column']);
+  DATA.BOSSES.forEach((b, i) => { assert.ok(b.phases.length >= (i === 5 ? 4 : 3), b.name); assert.ok(ends.has(b.end)); b.phases.forEach((p, j) => { assert.equal(p.moves.every(m => m in bosses.MOVES), true, b.name); if (j) { assert.ok(p.at < b.phases[j - 1].at); assert.ok(p.name && p.text); } }); sets.add(JSON.stringify(b.phases.map(p => p.moves))); }); assert.equal(sets.size, 9);
+});
+run('фазу нельзя проскочить одним ударом: переход, краткая неуязвимость, новая фаза', t => {
+  for (const [n, red] of [[0], [1], [2], [3], [4], [5], [0, true], [2, true], [4, true]]) {
+    const { g, b } = lair(n, red)(t), seen = [0]; let guard = 0;
+    while (b.hp > 0 && guard++ < 400) { calm(b); for (const v of g.foes()) if (v !== b) g.strike(v, 1e12, { magic: true }); g.strike(b, 1e12, { heavy: true }); if (b.hp > 0) { step(g, 0.1); if (b.phase && !seen.includes(b.phase)) { seen.push(b.phase); const was = b.hp; assert.ok(b.ward, b.K.name); g.strike(b, 1e12); assert.equal(b.hp, was); } } }
+    assert.equal(b.hp, 0, b.K.name); assert.deepEqual(seen, b.K.phases.map((_, i) => i), b.K.name); assert.equal(g.run.done, true); assert.equal(g.foes().filter(f => f.adds).length, 0);
+  }
+});
+run('каждый приём каждого босса отрабатывает без сбоев и заканчивается', t => {
+  t.DATA.BOSSES.forEach((B, n) => { const red = n > 5, { g, S, b } = lair(red ? (n - 6) * 2 : n, red)(t); assert.equal(b.K, B);
+    B.phases.forEach((p, i) => { for (const m of new Set(p.moves)) { g.units = [b]; g.zones = []; g.shots = []; Object.assign(b, { phase: i, ward: false, sealed: false, turnT: 0, hp: b.max * p.at * 0.95, state: 'chase', stun: 0, open: 0, cd: 0, chain: undefined, move: p.moves.indexOf(m), spray: null, dash: 0, after: 0 }); [g.hero.x, g.hero.z] = [b.x, b.z + b.r + 0.6]; S.s.hp = 1e9;
+      step(g, 0.1); assert.equal(b.act, m, `${B.name}: ${m}`); let end = false, hit = false; for (let k = 0; k < 300 && !end; k++) { step(g, 1 / 30); if (b.state === 'hit' || b.state === 'dive') hit = true; if (hit && b.state === 'chase' && !b.chain) end = true; assert.ok([b.x, b.z, b.hp, S.s.hp].every(Number.isFinite)); } assert.ok(end, `${B.name}: ${m} не закончился`); assert.ok(g.map.roomAt(b.x, b.z) === b.room); } }); });
+});
+run('зоны: кольцо не бьёт в середине, прилив не бьёт в светлом круге, метка замирает перед ударом', t => {
+  const { zones, BAL } = t, { inside } = zones; assert.equal(inside({ x: 0, z: 0, r: 5, r0: 2 }, 1, 0), false); assert.equal(inside({ x: 0, z: 0, r: 5, r0: 2 }, 3, 0), true); const room = { x: 0, z: 0, hw: 7, hh: 6 }, q = { safe: [[2, 2, 1.5]], room }; assert.equal(inside(q, 2, 2), false); assert.equal(inside(q, -3, 0), true); assert.equal(inside(q, 30, 0), false);
+  const { g, S, b } = lair(4)(t); calm(b); for (const [x, hit] of [[0, false], [3, true]]) { g.zones = [{ side: 'foe', act: 'tide', x: 0, z: 0, r: 9, room: b.room, safe: [[g.hero.x + x, g.hero.z, 1.5]], t: 0, dur: 0.5, dmg: 50 }]; const was = S.s.hp; g.iframe = 0; step(g, 0.6); assert.equal(S.s.hp < was, hit); }
+  g.zones = [{ side: 'foe', act: 'mark', x: 0, z: 0, r: 1.7, t: 0, dur: 1.2, dmg: 50, follow: true }]; const z = g.zones[0], x0 = g.hero.x; step(g, 1.2 - BAL.ZONE.lock - 0.1); assert.ok(Math.abs(z.x - g.hero.x) < 0.1); g.hero.x = x0 - 3; step(g, 0.2); const fixed = z.x; g.hero.x = x0 + 1; step(g, 0.1); assert.equal(z.x, fixed);
+});
+run('барабан лечит вождя, пока цел; печати Первого Охотника открывают его, когда разбиты', t => {
+  { const { g, b } = lair(2)(t); b.hp = b.max * 0.66; step(g, 0.1); const drum = g.foes().find(f => f.kind === 'drum'); assert.ok(drum); step(g, 1.2); b.hp = b.max * 0.5; calm(b); step(g, 2); assert.ok(b.hp > b.max * 0.5); g.strike(drum, 1e12); const was = b.hp; calm(b); step(g, 1); assert.ok(b.hp <= was); }
+  const { g, b } = lair(5)(t); b.phase = 2; b.hp = b.max * 0.2; step(g, 0.1); assert.equal(g.foes().filter(f => f.kind === 'seal').length, 3); step(g, 2); g.foes().filter(f => f !== b && f.kind !== 'seal').forEach(f => g.strike(f, 1e12)); const was = b.hp; g.strike(b, 1e12); assert.equal(b.hp, was); for (const f of g.foes()) if (f.kind === 'seal') g.strike(f, 1e12); step(g, 0.1); assert.ok(b.open > 3); g.strike(b, 1e12); assert.equal(b.hp, 0);
+});
+run('щит Рыцаря Пепла: спереди слабо, сзади полностью, сильный удар пробивает', t => {
+  const { g, b } = lair(3)(t); b.phase = 1; b.hp = b.max * 0.6; b.shield = 1; const hit = (back, how = {}) => { b.ward = false; b.open = 0; b.yaw = back ? Math.PI : 0; [g.hero.x, g.hero.z] = [b.x, b.z + 2]; const was = b.hp; g.strike(b, 100, how); return was - b.hp; };
+  assert.ok(hit(false) < hit(true) * 0.6); assert.ok(b.shield); hit(false, { heavy: true }); assert.equal(b.shield, 0); assert.ok(b.open > 1);
+});
+run('ловушки: шипы щёлкают заранее, бьют героя и врагов, взводятся снова', ({ make, hero, BAL }) => {
+  const { game: g, state: S } = make(hero(20, 2)); g.start(2); S.s.hp = S.d.hp = 1e6; const r = g.map.rooms.find(q => q.type === 'fight'); g.units = []; g.props.traps = [{ k: 'spikes', x: r.x, z: r.z, r: 0.9, s: 0, t: 0, room: r }]; [g.hero.x, g.hero.z] = [r.x, r.z]; const u = g.spawn('orc', 20, r.x + 0.5, r.z + 0.3, { room: r, rank: 2 }); u.stun = 99; const was = S.s.hp, foe = u.hp;
+  step(g, BAL.DUNGEON.spikes[0] - 0.1); assert.equal(S.s.hp, was); step(g, 0.3); assert.ok(S.s.hp < was); assert.ok(u.hp < foe); const hp = S.s.hp; g.hero.x = r.x + 3; g.units = []; step(g, 6); assert.ok(S.s.hp >= hp);
+  g.props.traps = [{ k: 'dart', x: r.x - r.hw + 0.3, z: r.z, room: r, t: 0.1 }]; [g.hero.x, g.hero.z] = [r.x - r.hw + 2.5, r.z]; const b4 = S.s.hp; step(g, 1); assert.ok(S.s.hp < b4);
+});
+run('ключ даёт элитный враг, дверь хранилища открывается один раз и только с ключом', ({ make, hero, seed }) => {
+  let g, S; for (let i = 0; i < 40; i++) { seed(i); ({ game: g, state: S } = make(hero(10, 1))); g.start(1); if (g.map.doors.some(d => d.kind === 'lock')) break; } S.s.hp = S.d.hp = 1e9; const d = g.map.doors.find(q => q.kind === 'lock'), p = d.room.from; g.props.traps = []; g.units = g.units.filter(u => u.bearer);
+  [g.hero.x, g.hero.z] = [d.x + Math.sign(p.x - d.x) * (d.side ? 1.2 : 0), d.z + Math.sign(p.z - d.z) * (d.side ? 0 : 1.2)]; g.slashHit(); step(g, 0.1); assert.ok(d.hp > 0); const e = g.units[0]; e.mood = 'haste'; g.strike(e, 1e9); assert.equal(g.run.key, true); step(g, 0.1); assert.deepEqual([d.hp, g.run.key], [0, false]);
+});
+run('бочки: золото один раз, красная взрывается и ранит врагов', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)); g.start(2); g.units = []; g.props.traps = []; const h = g.hero; g.props.urns = [{ x: h.x + 1, z: h.z, boom: false }]; const gold = S.s.gold; g.slashHit(); assert.ok(S.s.gold > gold); assert.equal(g.props.urns.length, 0); const now = S.s.gold; g.slashHit(); assert.equal(S.s.gold, now);
+  const u = g.spawn('orc', 20, h.x + 2.5, h.z, { rank: 2 }); u.stun = 9; g.props.urns = [{ x: h.x + 1.5, z: h.z, boom: true }]; h.yaw = -Math.PI / 2; const hp = u.hp, mine = S.s.hp; g.slashHit(); step(g, 0.7); assert.ok(u.hp < hp); assert.equal(S.s.hp, mine);
+});
+run('алтари: жертва берёт здоровье и действует до конца захода, источник лечит, каждый — один раз', ({ make, hero, DATA }) => {
+  for (const kind of Object.keys(DATA.SHRINES)) { const { game: g, state: S } = make(hero(20, 2)); g.start(2); g.units = []; g.run.mod = { atk: 1, def: 1, gold: 1, xp: 1 }; g.props.altars = [{ x: g.hero.x, z: g.hero.z, kind, room: g.map.rooms[0] }]; const q = DATA.SHRINES[kind], hp = S.s.hp = q.heal ? 5 : S.d.hp; step(g, 0.02); assert.equal(g.action.id, 'altar'); g.use(); assert.equal(q.heal ? S.s.hp === S.d.hp : S.s.hp < hp && S.s.hp > hp * 0.7, true); for (const k in q.mod) assert.equal(g.run.mod[k], q.mod[k]); const was = S.s.hp; g.use(); assert.equal(S.s.hp, was); g.toYard(); g.start(2); assert.equal(g.props.altars.some(a => a.used), false); }
+  const { game: g, state: S } = make(hero(20, 2)); g.start(2); g.props.altars = [{ x: g.hero.x, z: g.hero.z, kind: 'fury' }]; S.s.hp = 3; g.use(); assert.equal(S.s.hp, 3); assert.equal(g.run.mod.atk <= 1.0001, true);
+});
+run('особое испытание: две волны и сундук; не успел — враги исчезают', ({ make, hero, BAL }) => {
+  for (const win of [true, false]) { const { game: g, state: S } = make(hero(20, 2)); g.start(2); S.s.hp = S.d.hp = 1e9; const r = g.map.rooms.find(q => q.type === 'fight'); g.units = []; g.props.traps = []; g.chests = []; [g.hero.x, g.hero.z] = [r.x, r.z]; g.props.altars = [{ x: r.x, z: r.z, room: r, kind: 'trial', wave: 0 }]; g.use(); const mine = () => g.foes().filter(f => f.altar); assert.equal(mine().length, 3);
+    if (win) { for (let k = 0; k < 2; k++) { for (const u of mine()) { u.mood = 'haste'; g.strike(u, 1e9); } step(g, 0.1); } assert.equal(g.chests.length, 1); assert.equal(g.chests[0].rich, true); } else { S.d.atk = 0; g.props.altars[0].t = 0.1; step(g, 0.3); assert.equal(mine().length, 0); assert.equal(g.chests.length, 0); } g.use(); assert.equal(mine().length, 0); }
+});
+run('мимик и золотой падальщик: награда за победу, теней не оставляют', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)); g.start(2); g.units = []; g.chests = [{ x: g.hero.x, z: g.hero.z, lid: 0, open: false, mimic: true }]; step(g, 0.05); assert.equal(g.chests.length, 0); const m = g.foes().find(f => f.kind === 'mimic'); assert.ok(m); const items = g.run.items.length; g.strike(m, 1e9); assert.equal(g.run.items.length, items + 2); assert.ok(m.corpse < 0.1);
+  const u = g.spawn('golden', 20, g.hero.x + 1, g.hero.z, { rank: 2 }); u.state = 'chase'; const gold = S.s.gold; g.strike(u, 1e9); assert.ok(S.s.gold > gold + 300); const v = g.spawn('golden', 20, g.hero.x + 1, g.hero.z, { rank: 2 }); v.state = 'chase'; const now = S.s.gold; g.hero.x -= 1; S.s.hp = S.d.hp = 1e9; step(g, 27); assert.ok(!g.units.includes(v)); assert.equal(S.s.gold, now);
+});
+run('красный портал: появляется после четвёртого портала, не выпускает до снятия печатей, победа его закрывает', ({ make, hero, rooms, State }) => {
+  const { game: g, state: S } = make(hero(20, 2)); for (let i = 0; i < 3; i++) S.cleared(2); assert.equal(S.s.red, null); S.cleared(2); assert.equal(S.s.red, 2); S.save(); assert.equal(new State(() => {}).s.red, 2);
+  g.start(2, false, true); const run = g.run; assert.equal(run.boss.K.name, 'Багровый Палач'); assert.ok(run.seals >= 2); assert.equal(rooms.trapped(run), true); const seal = g.map.doors.find(d => d.kind === 'seal'); assert.ok(seal.hp > 0); for (const u of g.foes().filter(f => f.bearer)) { u.mood = 'haste'; g.strike(u, 1e9); } assert.equal(seal.hp, 0); assert.equal(rooms.trapped(run), false);
+  const items = run.items.length; for (let i = 0; i < 60 && run.boss.hp > 0; i++) { run.boss.state = 'chase'; run.boss.cd = 9; g.strike(run.boss, 1e12, { heavy: true }); S.s.hp = S.d.hp; step(g, 0.1); } assert.equal(run.done, true); assert.equal(S.s.red, null); assert.equal(S.s.count.red, 1); assert.ok(run.items.length >= items + 4); assert.ok(S.s.titles.includes('red'));
+});
+run('поражение в красном портале забирает половину добычи захода и ничего кроме', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)); S.s.red = 2; S.s.gold = 1000; const before = S.s.inv.map(i => i.id), lvl = S.s.lvl; g.start(2, false, true); S.s.gold += 400; g.run.gold = 400; for (let i = 0; i < 4; i++) g.loot(2); g.hurt(1e9, 0, 0); assert.equal(S.s.gold, 1200); assert.ok(before.every(id => S.item(id))); assert.ok(S.s.inv.length >= before.length + 2); step(g, 3); assert.deepEqual([g.run, S.s.red, S.s.lvl], [null, 2, lvl]);
+});
+run('оценка: от S до D, премия и рекорд — один раз', ({ make, hero, rooms }) => {
+  const run = o => rooms.score({ t: 300, max: 400, hurt: 0, slain: 10, total: 10, ...o }, 100); assert.equal(run({}), 'S'); assert.equal(run({ t: 0, hurt: 1000, slain: 0 }), 'D'); assert.ok(run({ hurt: 150 }) > 'A' || run({ hurt: 150 }) === 'A');
+  const { game: g, state: S, log } = make(hero(10, 1)); g.start(1); S.check(); Object.assign(g.run, { done: true, gold: 1000, slain: 99, total: 1 }); const gold = S.s.gold; g.toYard(); assert.equal(S.s.gold, gold + 500); assert.equal(S.s.best[1], 5); assert.equal(log.filter(q => q[0] === 'result').length, 1); g.toYard(); assert.equal(S.s.gold, gold + 500); g.start(1); g.toYard(); assert.equal(log.filter(q => q[0] === 'result').length, 1);
+});
+run('старое сохранение без оценок и красного портала открывается, чужие значения отбрасываются', ({ State, storage }) => {
+  storage(); const a = new State(() => {}); a.s.lvl = 9; a.s.rank = 1; delete a.s.best; delete a.s.red; delete a.s.count.red; a.save(); const b = new State(() => {}).s; assert.deepEqual([b.lvl, b.best, b.red, b.count.red], [9, [0, 0, 0, 0, 0, 0], null, 0]); a.s.best = [9, -2, 'x']; a.s.red = 4; a.save(); const c = new State(() => {}).s; assert.deepEqual([c.best, c.red], [[5, 0, 0, 0, 0, 0], null]);
+});
+run('тень хозяина красного портала сохраняется и встаёт в строй', ({ make, hero, State, DATA }) => {
+  const { game: g, state: S } = make(hero(20, 2)); const t = S.addShadow({ kind: 'boss7', lvl: 20, K: DATA.BOSSES[7] }, 2); assert.equal(t.boss, 7); S.s.squad = [t.id]; S.save(); assert.equal(new State(() => {}).s.shadows.find(q => q.boss === 7).name, 'Багровый Палач'); g.summon(); assert.equal(g.allies()[0].K.name, 'Багровый Палач'); step(g, 1);
+});
+run('автоигрок проходит красные порталы всех рангов', ({ storage, make, hero, play, seed, DATA }) => {
+  for (let rank = 0; rank < 6; rank++) { storage(); seed(300 + rank); const { game: g, state: S } = make(hero(DATA.RANK_LEVEL[rank] + 5, rank, { shades: rank && 2 + rank })); S.s.red = rank; g.start(rank, false, true); assert.equal(play(g).end, 'clear', `ранг ${rank}`); assert.equal(S.s.red, null); }
+});
+
 run('испытание: без теней и добычи, победа поднимает ранг, поражение и время ничего не отнимают', ({ storage, make, hero, play, seed }) => {
   for (let rank = 0; rank < 5; rank++) {
     storage(); seed(rank); const { game: g, state: S } = make(hero([7, 15, 25, 37, 49][rank], rank, { shades: rank && 3 })); S.s.cleared[rank] = 3; S.s.uniq = ['fang', 'breaker', 'abyss']; g.start(rank, true); assert.equal(g.units.length, 1); g.cast('call'); assert.equal(g.allies().length, 0);
@@ -220,7 +299,7 @@ const v1 = (o = {}) => ({ v: 1, awake: true, lvl: 22, xp: 40, pts: 3, sp: 2, sta
 run('перенос v1 → v2: весь прогресс на месте, старое сохранение не тронуто', ({ State, storage }) => {
   const text = JSON.stringify(v1()), db = storage({ [OLD]: text }); const S = new State(() => {}), s = S.s, o = v1();
   for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'shadows', 'squad', 'hold', 'rank', 'cleared', 'titles', 'title', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
-  assert.deepEqual(s.count, { ...o.count, parry: 0 });
+  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0 });
   assert.deepEqual([s.v, s.eq.weapon, s.eq.ring1, s.eq.ring2, s.cls, s.lord, s.ore], [2, 1, 2, null, null, false, 0]); assert.equal(s.inv[0].val, 60); S.save(); assert.equal(db.data[OLD], text); assert.equal(new State(() => {}).s.lvl, 22);
 });
 run('перенос v1 → v2: награды глав не выдаются второй раз, пройденные главы не теряются', ({ State, storage, DATA }) => {

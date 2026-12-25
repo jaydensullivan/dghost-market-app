@@ -1,6 +1,6 @@
 // Прогресс игрока: характеристики, опыт, вещи, тени, задания и сохранение.
-import { RANKS, RANK_LEVEL, STATS, SKILLS, NODES, MAX_SKILL, CLASSES, UNIQUES, CELLS, STORY, TITLES } from './data.js';
-import { XP, LEVEL_UP, RANK_UP } from './balance.js';
+import { RANKS, RANK_LEVEL, STATS, SKILLS, NODES, MAX_SKILL, BOSSES, CLASSES, UNIQUES, CELLS, STORY, TITLES } from './data.js';
+import { XP, LEVEL_UP, RANK_UP, RED } from './balance.js';
 import { derive, stat, might } from './stats.js';
 import * as items from './items.js';
 import { parse, migrate, clean, LIMITS, VERSION } from './save.js';
@@ -11,8 +11,8 @@ const WHO = player() ? '.' + player() : '', KEY = 'two-worlds.save.v2' + WHO, OL
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = () => ({
   v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
-  inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], hold: false, rank: 0, cleared: [0, 0, 0, 0, 0, 0],
-  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
+  inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], hold: false, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
+  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
 });
 
 export class State {
@@ -85,7 +85,7 @@ export class State {
   // Тени
   addShadow(foe, grade) {
     const s = this.s; if (s.shadows.length >= LIMITS.shadows) { this.notify('info', 'Тени не помещаются. Растворите лишние в меню'); return null; }
-    const t = { id: s.id++, kind: foe.kind, boss: foe.K.boss ? foe.rank : null, name: foe.K.name, grade, lvl: Math.max(1, Math.round(foe.lvl * 0.7)), xp: 0 };
+    const t = { id: s.id++, kind: foe.kind, boss: foe.K.boss ? BOSSES.indexOf(foe.K) : null, name: foe.K.name, grade, lvl: Math.max(1, Math.round(foe.lvl * 0.7)), xp: 0 };
     s.shadows.push(t); s.count.extract++; if (s.squad.length < this.d.squad) s.squad.push(t.id); this.check(); return t;
   }
   shadowXp(t, xp) { t.xp += xp; while (t.xp >= 40 + t.lvl * 30 && t.lvl < this.s.lvl + 5) { t.xp -= 40 + t.lvl * 30; t.lvl++; if (t.lvl % 15 === 0 && t.grade < 2) { t.grade++; this.notify('info', `Тень «${t.name}» возвысилась`); } } }
@@ -103,8 +103,9 @@ export class State {
     for (const t of TITLES) if (!s.titles.includes(t.id) && t.test(s)) { s.titles.push(t.id); s.title = t.id; this.refresh(); this.notify('quest', `Получен титул «${t.name}»`); }
     for (const k in UNIQUES) if (!s.uniq.includes(k) && UNIQUES[k].test(s)) { s.uniq.push(k); this.take(items.unique(s, k)); this.notify('unique', UNIQUES[k].name); }
   }
-  cleared(rank) {
+  cleared(rank, red = false) {
     const s = this.s; s.cleared[rank]++; s.count.clear++; s.daily.clear++;
+    if (red) { s.red = null; s.count.red++; } else if (s.red === null && s.count.clear % RED.every === 0) { s.red = s.rank; this.notify('red', s.rank); }
     const up = this.rankUp(); if (rank === s.rank && up?.ready && s.cleared[rank] >= up.clears[1]) this.notify('trial', RANKS[rank + 1]);
     this.check(); this.save();
   }

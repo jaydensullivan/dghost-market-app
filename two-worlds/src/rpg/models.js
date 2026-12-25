@@ -79,9 +79,16 @@ const crack = b => { // треснувшая стена перед тайник�
   b.sheet([-1.5, 2.12, 0.4], [3, 0, 0], [0, 0, -0.8], [0, 1, 0], 0.14, 0.2, paint); b.glyph = old;
 };
 
+const urn = b => { b.lathe(1, 0, 0.72, t => 0.2 + 0.1 * Math.sin(t * Math.PI), t => 0.2 + 0.1 * Math.sin(t * Math.PI), ROW.fence, t => t < 0.12 || t > 0.86 || Math.abs(t - 0.5) < 0.06 ? [0.85, 0.7, 0.45] : [0.62, 0.44, 0.3], 0.085); };
+const altar = b => { b.lathe(1, 0, 0.3, t => 0.62 - 0.12 * t, t => 0.62 - 0.12 * t, ROW.stone, [0.6, 0.6, 0.7], 0.1); b.lathe(1, 0.28, 0.85, t => 0.24 + 0.1 * t, t => 0.24 + 0.1 * t, ROW.stone, (t, q) => Math.sin(q * 6) > 0.6 ? [0.95, 0.9, 0.7] : [0.55, 0.55, 0.65], 0.085); for (let i = 0; i < 40; i++) { const q = i * 2.4, l = Math.sqrt(i / 40) * 0.34; b.glyph([Math.cos(q) * l, 0.87, Math.sin(q) * l], [0, 1, 0], [0.9, 0.95, 1], ROW.rune, 0.12, { bone: 1, glow: 0.7 }); } };
+const totem = b => { // столб с горящими рунами: барабан, печать
+  b.lathe(1, 0, 1.35, t => 0.32 - 0.08 * Math.sin(t * 9), t => 0.32 - 0.08 * Math.sin(t * 9), ROW.stone, (t, q) => Math.sin(t * 18) > 0.3 ? [0.9, 0.85, 0.75] : [0.5, 0.46, 0.5], 0.09);
+  for (let i = 0; i < 70; i++) { const y = 1 - i / 35, q = i * 2.4, r = Math.sqrt(Math.max(0, 1 - y * y)) * 0.24; b.glyph([Math.cos(q) * r, 1.65 + y * 0.24, Math.sin(q) * r], [0, 1, 0], [1, 1, 1], ROW.rune, 0.12, { bone: 2, glow: 1 }); }
+};
+
 export function buildModels() {
   const list = {
-    hero: buildHero, dummy: buildDummy, slime, mage, serpent, chest, portal, crack,
+    hero: buildHero, dummy: buildDummy, slime, mage, serpent, chest, portal, crack, urn, altar, totem,
     beast: beast({ fur: [0.62, 0.5, 0.44], eye: [1, 0.3, 0.2], bulk: 0.95, tail: 0.03 }), wolf: beast({ fur: [0.62, 0.68, 0.8], eye: [1, 0.85, 0.2], bulk: 1, tail: 0.16 }),
     goblin: humanoid({ skin: [0.45, 0.8, 0.35], cloth: [0.6, 0.42, 0.28], belt: [0.8, 0.6, 0.3], eye: [1, 0.9, 0.2], ears: true, headSize: 1.25, weapon: 'club' }),
     orc: humanoid({ skin: [0.5, 0.68, 0.42], cloth: [0.55, 0.36, 0.28], belt: [0.85, 0.7, 0.4], eye: [1, 0.35, 0.15], horns: true, bulk: 1.45, weapon: 'axe' }),
@@ -99,8 +106,9 @@ export function buildModels() {
 // Поза существа: a — замах 0..1, hit — удар 0..1, run — 0..1, t — время
 export function pose(model, u) {
   const root = chain(T(u.x, u.y ?? 0, u.z), RY(u.yaw), S(u.scale)), { t, run = 0, wind = 0, hit = 0, down = 0 } = u, s = Math.sin(u.step ?? 0), strike = hit > 0 ? smooth(hit * 2.2) : 0;
-  if (model === 'dummy' || model === 'crack') return [null, chain(root, RX(u.tilt ?? 0))];
-  if (model === 'chest') return [null, root, chain(root, T(0, 0.35, -0.25), RX(-1.9 * (u.lid ?? 0)))];
+  if (model === 'totem') return [null, chain(root, RX(down * 1.2)), chain(root, T(0, Math.sin(t * 3) * 0.06 - down * 1.4, 0))];
+  if (model === 'dummy' || model === 'crack' || model === 'urn' || model === 'altar') return [null, chain(root, RX(u.tilt ?? 0))];
+  if (model === 'chest') return [null, root, chain(root, T(0, 0.35, -0.25), RX(-1.9 * (u.lid ?? (0.12 + wind * 0.45 - strike * 0.1 + Math.abs(s) * 0.12 * run))))];
   if (model === 'portal') return [null, chain(root, RZ(t * 0.15)), chain(root, RZ(-t * 0.8))];
   if (model === 'slime') { const q = Math.sin(t * 4 + run * 3) * 0.08 + wind * 0.35 - strike * 0.3; const m = chain(root, T(0, hit * (1 - hit) * 2.2, 0)); for (let i = 0; i < 3; i++) { m[i] *= 1 + q; m[4 + i] *= (1 - q) * (1 - down * 0.8); m[8 + i] *= 1 + q; } return [null, m]; }
   if (model === 'mage') { const b = chain(root, T(0, 0.25 + Math.sin(t * 2) * 0.08 - down * 0.25, 0), RX(run * 0.2 - wind * 0.25 + strike * 0.4 + down * 1.4)); return [null, b, chain(b, T(0, 0.85, 0)), chain(b, T(0.35 * Math.cos(t * 2), 0.75 + wind * 0.6, 0.35 + strike * 0.5), S(1 + wind * 0.9))]; }

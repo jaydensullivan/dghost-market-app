@@ -4,6 +4,7 @@ import { CAM } from '../camera.js';
 import { clamp } from '../math.js';
 import { buildWorld, lightAt as yardLight, pointLight as yardGlow, collide as yardCollide, DUMMIES } from '../world.js';
 import { DUNGEONS } from './data.js';
+import { DUNGEON } from './balance.js';
 
 export const GATE = [-8.2, 0.2];
 export function yardMap() {
@@ -14,8 +15,8 @@ export function yardMap() {
 }
 
 const CX = 17, CZ = 15, H = 2.3;
-export function dungeonMap(rank, trial = false) { // trial — только вход и комната стража
-  const D = trial ? { ...DUNGEONS[rank], name: 'Зал испытания', rooms: 2 } : DUNGEONS[rank], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+export function dungeonMap(rank, trial = false, red = false) { // trial — только вход и комната стража
+  const D = trial ? { ...DUNGEONS[rank], name: 'Зал испытания', rooms: 2 } : red ? { ...DUNGEONS[rank], name: 'Красный портал', rooms: DUNGEONS[rank].rooms + 1, floor: [0.6, 0.34, 0.36], wall: [0.66, 0.24, 0.28], torch: [1, 0.2, 0.15] } : DUNGEONS[rank], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
   // 1. Путь комнат без самопересечений, затем боковые и секретная
   let rooms, used;
   const key = (a, b) => a + ',' + b;
@@ -29,11 +30,13 @@ export function dungeonMap(rank, trial = false) { // trial — только вх
     }
   }
   const main = rooms.slice();
-  for (const type of trial ? [] : ['treasure', 'secret']) {
+  // Боковые: чем выше ранг, тем их больше. vault — за дверью с ключом, shrine и trial — алтари, rare — редкая сокровищница
+  const side = trial ? [] : ['treasure', 'secret', R() < 0.5 ? 'shrine' : 'trial', ...rank > 0 ? ['vault'] : [], ...rank > 2 ? ['secret', 'shrine'] : [], ...R() < DUNGEON.rare ? ['rare'] : []];
+  for (const type of side) {
     const spots = main.slice(0, -1).flatMap(p => dirs.map(([a, b]) => ({ gx: p.gx + a, gz: p.gz + b, from: p, type }))).filter(s => !used.has(key(s.gx, s.gz)));
     if (spots.length) { const s = spots[Math.floor(R() * spots.length)]; used.add(key(s.gx, s.gz)); rooms.push(s); }
   }
-  main.slice(1, -1).sort(() => R() - 0.5).slice(0, 1 + (rank > 2 ? 1 : 0)).forEach(r => { r.type = 'elite'; });
+  main.slice(1, -1).sort(() => R() - 0.5).slice(0, 1 + (rank > 2 ? 1 : 0) + (red ? 1 : 0)).forEach(r => { r.type = 'elite'; });
 
   // 2. Клетки пола
   const x0 = Math.min(...rooms.map(r => r.gx)) * CX - 10, z0 = Math.min(...rooms.map(r => r.gz)) * CZ - 10;
@@ -43,18 +46,18 @@ export function dungeonMap(rank, trial = false) { // trial — только вх
   const doors = [], blocks = [];
   rooms.forEach((r, n) => {
     r.id = n; r.x = r.gx * CX; r.z = r.gz * CZ; r.seen = false;
-    [r.hw, r.hh] = r.type === 'boss' ? [7, 6] : r.type === 'secret' || r.type === 'treasure' ? [3, 3] : r.type === 'start' ? [4, 4] : [ri(5, 6), ri(4, 5)];
+    [r.hw, r.hh] = r.type === 'boss' ? [7, 6] : ['secret', 'treasure', 'vault', 'rare'].includes(r.type) ? [3, 3] : r.type === 'shrine' ? [3, 3] : r.type === 'start' ? [4, 4] : [ri(5, 6), ri(4, 5)];
     carve(r.x - r.hw, r.z - r.hh, r.x + r.hw, r.z + r.hh);
     if (!r.from) return;
     const p = r.from, a = [Math.min(p.x, r.x), Math.max(p.x, r.x)], b = [Math.min(p.z, r.z), Math.max(p.z, r.z)];
     if (p.x !== r.x) carve(a[0], p.z - 1, a[1], p.z + 2); else carve(p.x - 1, b[0], p.x + 2, b[1]);
-    if (r.type === 'secret') { const sx = Math.sign(r.x - p.x), sz = Math.sign(r.z - p.z); doors.push({ x: p.x + sx * (p.hw + 0.5) + (sz ? 0.5 : 0), z: p.z + sz * (p.hh + 0.5) + (sx ? 0.5 : 0), side: !!sx, hp: 3, room: r }); }
+    const kind = r.type === 'vault' ? 'lock' : red && r.type === 'boss' ? 'seal' : ''; if (r.type === 'secret' || kind) { const sx = Math.sign(r.x - p.x), sz = Math.sign(r.z - p.z); doors.push({ x: p.x + sx * (p.hw + 0.5) + (sz ? 0.5 : 0), z: p.z + sz * (p.hh + 0.5) + (sx ? 0.5 : 0), side: !!sx, hp: 3, room: r, kind }); }
   });
   for (const r of rooms) if (['fight', 'elite', 'boss'].includes(r.type) && R() < 0.8) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) blocks.push([r.x + a * (r.hw - 2.2), r.z + b * (r.hh - 1.9), 0.42]);
 
   // 3. Факелы на дальних стенах
   const lights = [];
-  for (const r of rooms) for (let x = r.x - r.hw + 1.5; x < r.x + r.hw; x += r.type === 'boss' ? 3.6 : 4.2) if (!tile(Math.floor(x), r.z - r.hh - 1)) lights.push({ p: [x, 1.55, r.z - r.hh + 0.2], c: r.type === 'boss' ? [1, 0.3, 0.25] : r.type === 'secret' ? [0.6, 0.5, 1] : D.torch, k: 1.5 });
+  for (const r of rooms) for (let x = r.x - r.hw + 1.5; x < r.x + r.hw; x += r.type === 'boss' ? 3.6 : 4.2) if (!tile(Math.floor(x), r.z - r.hh - 1)) lights.push({ p: [x, 1.55, r.z - r.hh + 0.2], c: r.type === 'boss' ? [1, 0.3, 0.25] : r.type === 'vault' || r.type === 'rare' ? [1, 0.8, 0.3] : r.type === 'shrine' ? [0.4, 0.9, 0.8] : r.type === 'secret' ? [0.6, 0.5, 1] : D.torch, k: 1.5 });
   const glow = (p, n) => {
     const o = [0, 0, 0];
     for (const l of lights) {
@@ -102,5 +105,5 @@ export function dungeonMap(rank, trial = false) { // trial — только вх
   }
   const roomAt = (x, z) => rooms.find(r => Math.abs(x - r.x) <= r.hw && Math.abs(z - r.z) <= r.hh) ?? null;
   const spot = (r, m = 1.2) => { for (let i = 0; i < 40; i++) { const x = r.x + (R() * 2 - 1) * (r.hw - m), z = r.z + (R() * 2 - 1) * (r.hh - m); if (blocks.every(q => Math.hypot(q[0] - x, q[1] - z) > 1)) return [x, z]; } return [r.x, r.z]; };
-  return { mode: 2, rank, name: D.name, start: [0, 1], rooms, doors, blocks, lightAt, glow, build, move, open: (x, z) => free(x, z, 0.3), roomAt, spot, bounds: [x0, z0, W, L], clampTo: (r, x, z) => [clamp(x, r.x - r.hw + 0.8, r.x + r.hw - 0.8), clamp(z, r.z - r.hh + 0.8, r.z + r.hh - 0.8)] };
+  return { mode: 2, rank, red, name: D.name, start: [0, 1], rooms, doors, blocks, lightAt, glow, build, move, open: (x, z) => free(x, z, 0.3), roomAt, spot, bounds: [x0, z0, W, L], clampTo: (r, x, z) => [clamp(x, r.x - r.hw + 0.8, r.x + r.hw - 0.8), clamp(z, r.z - r.hh + 0.8, r.z + r.hh - 0.8)] };
 }

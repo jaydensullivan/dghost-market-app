@@ -1,6 +1,7 @@
 // Общая оболочка: RPG, риф, игровой цикл, звук и сохранение.
 import { Game } from './rpg/game.js';
 import { State } from './rpg/state.js';
+import { trapped } from './rpg/rooms.js';
 import { UI } from './rpg/ui.js';
 import { createDeep } from './deep.js';
 import { createSound } from './sound.js';
@@ -19,7 +20,7 @@ function boot() {
   const onPearl = i => { if (state.s.pearls.includes(i)) return; state.s.pearls.push(i); const g = 40 + state.s.rank * 40; state.s.gold += g; state.gain(60 + state.s.lvl * 25); ui.toast(`Жемчужина: +${g} золота`); state.check(); state.save(); };
   const intro = () => ui.system('Система подключена', ['Обнаружен уникальный пользователь.', 'Имя: неизвестный охотник. Уровень 1, ранг E.', 'Вы слабы. Это поправимо.'], 'Принять', () => { state.s.awake = true; state.save(); ui.system('Первое задание', ['Слева во дворе открылся портал ранга E.', 'Победите его стража раньше, чем монстры вырвутся наружу.', 'На чучелах можно потренироваться.'], 'Начать'); });
   const act = {
-    sound, game: () => game, summon: () => game.summon(), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, trial: () => { if (state.rankUp()?.ready && !game.run && game.siege == null) fade(() => game.start(state.s.rank, true)); }, reef: () => fade(() => swim(true)), retreat: () => fade(() => game.toYard()),
+    sound, game: () => game, summon: () => game.summon(), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, red: () => { if (state.s.red !== null && !game.run && game.siege == null) fade(() => game.start(state.s.red, false, true)); }, trial: () => { if (state.rankUp()?.ready && !game.run && game.siege == null) fade(() => game.start(state.s.rank, true)); }, reef: () => fade(() => swim(true)), retreat: () => { if (!trapped(game.run)) fade(() => game.toYard()); },
     reload: fresh => { ui.tint(); game.toYard(); if (fresh) intro(); }, mute: () => { muted = sound.toggle(); state.s.mute = muted; }, muted: () => muted, cloud: () => cloud ? 'Прогресс хранится в вашем аккаунте Telegram.' : 'Прогресс хранится в этом браузере.',
   };
   ui = new UI(state, act); game = new Game({ canvas, sound, calm, state, ui }); sound.ambient('night'); if (state.s.mute) act.mute();
@@ -31,7 +32,7 @@ function boot() {
   for (const e of ['pointerup', 'keydown']) addEventListener(e, sound.start);
   document.addEventListener('visibilitychange', () => { sound.pause(document.hidden); if (document.hidden) state.save(); });
   $('back').addEventListener('click', () => fade(() => swim(false)));
-  function use() { const a = game.action?.id; if (a === 'gate') ui.show('gate'); if (a === 'leave') { const r = game.run; fade(() => { game.toYard(); ui.result(r); }); } }
+  function use() { const a = game.action?.id; if (a === 'gate') ui.show('gate'); if (a === 'leave') fade(() => game.toYard()); if (a === 'altar') game.use(); }
   $('do').addEventListener('click', use);
 
   function frame(now) {

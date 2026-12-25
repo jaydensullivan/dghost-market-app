@@ -41,7 +41,7 @@ export function clean(o, fresh) {
   return {
     v: VERSION, cls, lord: !!o.lord && story > 7, ore: int(o.ore), uniq: uniq(list(o.uniq)).filter(k => k in UNIQUES), mute: !!o.mute, tips: int(o.tips, 0, 99), awake: !!o.awake, lvl: int(o.lvl, 1, LIMITS.lvl), xp: int(o.xp), pts: int(o.pts), sp: int(o.sp), stats: table(obj(o.stats), Object.keys(STATS), LIMITS.stat, 10),
     hp: int(o.hp, 1), mp: int(o.mp), gold: int(o.gold), potions: int(o.potions, 0, LIMITS.potions), inv, eq, skills, shadows, squad: uniq(list(o.squad)).filter(id => shadows.some(t => t.id === id)).slice(0, LIMITS.squad), hold: !!o.hold,
-    rank, cleared: f.cleared.map((_, i) => int(list(o.cleared)[i])), story,
+    rank, cleared: f.cleared.map((_, i) => int(list(o.cleared)[i])), best: f.best.map((_, i) => int(list(o.best)[i], 0, 5)), red: Number.isInteger(o.red) && o.red >= 0 && o.red <= rank ? o.red : null, story,
     daily: typeof d.date === 'string' ? { date: word(d.date), kill: int(d.kill), clear: int(d.clear), stat: int(d.stat), done: !!d.done } : null,
     titles, title: titles.includes(o.title) ? o.title : null, count: table(obj(o.count), Object.keys(f.count)), pearls: uniq(list(o.pearls)).filter(i => Number.isInteger(i) && i >= 0 && i < LIMITS.pearls),
     breach: Number.isInteger(o.breach) && o.breach >= 0 && o.breach <= rank ? o.breach : null, siege: int(o.siege, 1, LIMITS.siege, LIMITS.siege),

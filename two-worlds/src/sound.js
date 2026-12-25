@@ -2,8 +2,9 @@
 export function createSound() {
   let ac = null, out, noise, muted = false, place = 'night', beds = [];
   // Фон: ночью дождь, под водой глухой гул.
-  const BEDS = { night: [['lowpass', 520, 0.07], ['highpass', 4200, 0.012]], dungeon: [['lowpass', 110, 0.34], ['bandpass', 260, 0.02]], deep: [['lowpass', 150, 0.3], ['bandpass', 420, 0.012]] };
+  const BEDS = { night: [['lowpass', 520, 0.07], ['highpass', 4200, 0.012]], dungeon: [['lowpass', 110, 0.34], ['bandpass', 260, 0.02]], boss: [['lowpass', 90, 0.5], ['bandpass', 180, 0.06], ['bandpass', 620, 0.012]], deep: [['lowpass', 150, 0.3], ['bandpass', 420, 0.012]] };
   const ambient = name => {
+    if (name === place && beds.length) return;
     place = name; if (!ac) return;
     for (const b of beds) { b.g.gain.cancelScheduledValues(ac.currentTime); b.g.gain.setTargetAtTime(0, ac.currentTime, 0.4); b.s.stop(ac.currentTime + 3); }
     beds = BEDS[name].map(([type, f, v]) => play(type, f, f, v, 0, true));
