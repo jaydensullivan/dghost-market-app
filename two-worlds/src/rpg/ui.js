@@ -1,6 +1,7 @@
 // Экран Системы: полоски, кнопки, меню, уведомления, миникарта.
 import { RANKS, RANK_COLOR, RANK_LEVEL, STATS, SKILLS, NODES, BRANCHES, MAX_SKILL, RARITY, WEAPONS, SLOTS, CELLS, EFFECTS, UNIQUES, CLASSES, LORD, GRADES, DUNGEONS, BOSSES, STORY, TITLES } from './data.js';
 import { power } from './stats.js';
+import { FIGHT } from './balance.js';
 import { cost, can, chance, oreOf } from './items.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), N = v => Math.max(0, Math.ceil(v)).toLocaleString('ru-RU');
@@ -45,7 +46,8 @@ export class UI {
   set(id, v, f) { if (this.last[id] !== v) { this.last[id] = v; f($(id), v); } }
   frame(g) {
     const s = this.S.s, d = this.S.d, html = (e, v) => { e.innerHTML = v; }, text = (e, v) => { e.textContent = v; };
-    this.set('hud', `<b style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><span>Ур. ${s.lvl}${s.pts + s.sp ? ' <em>+</em>' : ''}</span><span>${N(s.hp)} / ${N(d.hp)}</span>${bar(s.hp, d.hp, 'hp')}${g.shield ? bar(g.shield.hp, g.shield.max, 'sh') : ''}${bar(s.mp, d.mp, 'mp')}${bar(s.xp, this.S.need(), 'xp')}</div>`, html);
+    this.set('hud', `<b style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><span>Ур. ${s.lvl}${s.pts + s.sp ? ' <em>+</em>' : ''}</span><span>${N(s.hp)} / ${N(d.hp)}</span>${bar(s.hp, d.hp, 'hp')}${g.shield ? bar(g.shield.hp, g.shield.max, 'sh') : ''}${bar(s.mp, d.mp, 'mp')}${bar(Math.round(g.st / d.st * 25), 25, 'st')}${bar(s.xp, this.S.need(), 'xp')}</div>`, html);
+    this.set('parry', g.st < FIGHT.parryCost || g.dodge.t > 0, (e, v) => e.classList.toggle('dim', v)); this.set('dodge', g.st < FIGHT.dodgeCost || g.dodge.cd > 0, (e, v) => e.classList.toggle('dim', v)); this.set('chain', g.chain.n > 2 ? `Серия ×${g.chain.n}` : '', text); this.set('atk', g.counter > 0 || g.dash > 0 && g.dodge.t <= 0, (e, v) => e.classList.toggle('hotkey', v));
     const r = g.run, st = STORY[s.story]; let goal = '';
     if (r) goal = r.done ? (r.trial ? 'Пройдено. Выход открыт' : 'Портал закрыт. Выход открыт') : r.trial ? `Испытание: ${clock(r.t)}` : `Прорыв через ${clock(r.t)}`; else if (g.siege != null) goal = `Врагов во дворе: ${g.foes().filter(f => !f.dummy).length}`; else if (st) { const [a, b] = st.goal(s); goal = `${st.name}: ${a} из ${b}`; }
     this.set('status', goal, text); this.set('status2', r && !r.done && r.t < 60, (_, v) => $('status').classList.toggle('hot', v));
@@ -94,7 +96,7 @@ export class UI {
     <h3>Характеристики${s.pts ? `: свободно ${s.pts}` : ''}</h3>${Object.entries(STATS).map(([k, [n, h]]) => `<div class="row"><div><b>${n}</b><small>${h}</small></div><strong>${S.stat(k)}</strong><button data-do="stat" data-v="${k}" ${s.pts ? '' : 'disabled'} aria-label="Улучшить: ${n}">+</button></div>`).join('')}
     ${up ? `<h3>Путь к рангу ${RANKS[s.rank + 1]}</h3>${done('Уровень', up.lvl)}${done(`Порталы ранга ${RANKS[s.rank]}`, up.clears)}${up.ready ? `<button class="wide" data-do="trial" ${this.act.game().run || this.act.game().siege != null ? 'disabled' : ''}>Пройти испытание</button>` : `<p class="hint">Затем испытание: страж портала один на один, без теней.</p>`}` : ''}
     ${C ? `<h3>Класс</h3>${card(C.name, C.text, C.perks, 'on')}</section>` : ''}${s.lord ? `${card(LORD.name, LORD.text, LORD.perks, 'on')}</section>` : ''}
-    <h3>В бою</h3><dl>${[['Урон', N(d.atk)], ['Урон навыков', N(d.mag)], ['Защита', N(d.def)], ['Шанс крита', P(d.crit)], ['Урон крита', '×' + d.critMul.toFixed(2)], ['Скорость', d.speed.toFixed(1)], ['Мана в секунду', (d.mp * d.regen).toFixed(1)], d.vamp && ['Лечение от ударов', P(d.vamp)], d.thorn && ['Шипы', P(d.thorn)], d.ward && ['Меньше урона', P(d.ward)], d.cdr && ['Навыки быстрее', P(d.cdr)], ['Шанс редких вещей', '×' + (1 + d.itemLuck * 6).toFixed(2)]].filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+    <h3>В бою</h3><dl>${[['Урон', N(d.atk)], ['Выносливость', N(d.st)], ['Урон навыков', N(d.mag)], ['Защита', N(d.def)], ['Шанс крита', P(d.crit)], ['Урон крита', '×' + d.critMul.toFixed(2)], ['Скорость', d.speed.toFixed(1)], ['Мана в секунду', (d.mp * d.regen).toFixed(1)], d.vamp && ['Лечение от ударов', P(d.vamp)], d.thorn && ['Шипы', P(d.thorn)], d.ward && ['Меньше урона', P(d.ward)], d.cdr && ['Навыки быстрее', P(d.cdr)], ['Шанс редких вещей', '×' + (1 + d.itemLuck * 6).toFixed(2)]].filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
   }
   // Вещь: строка, а по нажатию — все действия кузнеца
   thing(i) {
@@ -138,8 +140,8 @@ export class UI {
     <section class="card"><h2>Риф</h2><p>Тихое место без врагов. Жемчужин найдено: ${s.pearls.length} из 10. Каждая даёт опыт и золото.</p><button class="wide" data-do="reef">Нырнуть</button></section>`;
   }
   more() {
-    return `<h3>Управление</h3><dl><dt>Идти</dt><dd>палец или WASD</dd><dt>Удар</dt><dd>кнопка, J, клик</dd><dt>Сильный удар</dt><dd>K, правый клик</dd><dt>Рывок</dt><dd>пробел, Shift</dd><dt>Навыки</dt><dd>1, 2, 3, 4, 5</dd><dt>Умение класса</dt><dd>6, F</dd><dt>Зелье</dt><dd>Q</dd><dt>Действие</dt><dd>E</dd><dt>Меню</dt><dd>I, Tab</dd><dt>Масштаб</dt><dd>два пальца, колесо</dd></dl>
-    <p class="hint">Рывок в момент удара врага замедляет время. После рывка или удара о землю босс уязвим и получает двойной урон.</p><button class="wide" data-do="mute">Звук: ${this.act.muted() ? 'выключен' : 'включён'}</button>
+    return `<h3>Управление</h3><dl><dt>Идти</dt><dd>палец или WASD</dd><dt>Удар</dt><dd>кнопка, J, клик</dd><dt>Сильный удар</dt><dd>K, правый клик</dd><dt>Блок</dt><dd>L, C</dd><dt>Рывок</dt><dd>пробел, Shift</dd><dt>Навыки</dt><dd>1, 2, 3, 4, 5</dd><dt>Умение класса</dt><dd>6, F</dd><dt>Зелье</dt><dd>Q</dd><dt>Действие</dt><dd>E</dd><dt>Меню</dt><dd>I, Tab</dd><dt>Масштаб</dt><dd>два пальца, колесо</dd></dl>
+    <p class="hint">Блок перед самым ударом отражает его и снаряды, ответ после этого сильнее. Красный x над врагом — блок не поможет. Два лёгких удара и сильный — завершающий; следующий удар, нажатый в конце текущего, бьёт на 15% сильнее. Щит рыцаря пробивает сильный удар. Рывок в момент удара врага замедляет время. После рывка или удара о землю босс уязвим и получает двойной урон.</p><button class="wide" data-do="mute">Звук: ${this.act.muted() ? 'выключен' : 'включён'}</button>
     <h3>Сохранение</h3><p>${this.act.cloud()} Код переносит прогресс на другое устройство.</p><textarea id="code" rows="3" aria-label="Код сохранения" placeholder="Вставьте код сюда" spellcheck="false"></textarea><div class="acts"><button data-do="code">Получить код</button><button data-do="load">Загрузить код</button></div>${this.S.backup ? '<button class="wide" data-do="back">Вернуть прошлое сохранение</button> ' : ''}<button class="wide danger" data-do="wipe">${this.sure ? 'Точно стереть весь прогресс?' : 'Начать заново'}</button>`;
   }
 }

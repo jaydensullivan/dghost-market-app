@@ -39,20 +39,27 @@ const SLASHES = [
   { a: -1.7, b: -0.4, lift: 0.05, dur: 0.56, spin: Math.PI * 2 },
 ];
 
+// Завершающий после серии лёгких и удар из рывка
+const FINISH = { a: -2.6, b: 1.2, lift: 0.5, dur: 0.74, spin: Math.PI * 2, heavy: true, finish: true }, RUSH = { a: -2.2, b: 2, lift: 0.1, dur: 0.34, spin: 0, rush: true };
 const HEAVY = { a: -2.5, b: 2.2, lift: 0.55, dur: 0.66, spin: 0, heavy: true };
 
 export class Hero {
   constructor(x, z) {
-    Object.assign(this, { x, z, yaw: 0.5, speed: 0, phase: 0, t: 0, combo: 0, slash: null, st: 0, queued: false, weight: 0, struck: false, lag: [0, 0], lagV: [0, 0] });
+    Object.assign(this, { x, z, yaw: 0.5, speed: 0, phase: 0, t: 0, combo: 0, slash: null, st: 0, queued: false, weight: 0, struck: false, lights: 0, exact: false, beat: [0.6, 0.92], lag: [0, 0], lagV: [0, 0] });
     this.bones = Array.from({ length: HERO_BONES }, () => S(1));
     this.blade = [[0, 1, 0], [0, 1, 0]];
   }
   attack(heavy = false) {
-    if (this.slash) { if (this.st > this.slash.dur * 0.4) this.queued = heavy ? 'heavy' : 'light'; return false; }
+    if (this.slash) { const p = this.st / this.slash.dur; if (p > 0.4 && (!this.queued || heavy)) { this.queued = heavy ? 'heavy' : 'light'; this.exact = p >= this.beat[0] && p <= this.beat[1]; } return false; }
+    if (this.t - (this.lastEnd ?? -9) >= 0.5) this.lights = 0; this.exact = false;
     this.combo = this.t - (this.lastEnd ?? -9) < 0.5 ? (this.combo + 1) % 3 : 0;
     this.start(heavy); return true;
   }
-  start(heavy) { this.slash = heavy ? HEAVY : SLASHES[this.combo]; this.st = 0; this.struck = false; this.queued = false; }
+  // Серия: лёгкие удары копятся, сильный после двух и больше становится завершающим
+  start(heavy, rush = false) {
+    const base = rush ? RUSH : heavy ? this.lights > 1 ? FINISH : HEAVY : SLASHES[this.combo]; this.lights = heavy ? 0 : this.lights + 1;
+    this.slash = { ...base, exact: this.exact, light: this.lights }; this.exact = false; this.st = 0; this.struck = false; this.queued = false;
+  }
   get cutting() { const p = this.slash ? this.st / this.slash.dur : 0; return p > 0.2 && p < 0.85; }
 
   // Возвращает 'hit' в момент, когда клинок проходит цель, и 'swing' при новом ударе серии.
@@ -101,7 +108,7 @@ export class Hero {
     arm(-1, sweep * 0.68 * w, mix(sn * 0.5 * run - 0.12, -1.35 + lift, w), mix(-0.35 - 0.3 * run, -0.15, w), B.armR, B.foreR, -0.14 * (1 - w));
     arm(1, 0.5 * w, mix(-sn * 0.5 * run - 0.1, -0.5, w), mix(-0.3 - 0.4 * run, -1.1, w), B.armL, B.foreL, 0.14 + 0.35 * w);
     B0[B.blade] = chain(B0[B.foreR], T(0, -0.31, 0.02), RX(mix(0.95 + 0.25 * run, 1.35, w)));
-    const lunge = 0.45 * w;
+    const lunge = 0.45 * w; if (this.block > 0) { arm(-1, 0.9, -1.5, -0.9, B.armR, B.foreR, 0); B0[B.blade] = chain(B0[B.foreR], T(0, -0.31, 0.02), RX(-0.2), RZ(1.2)); }
     B0[B.legL] = chain(root, T(0.09, 0, 0), RX(-sn * 0.62 * run - lunge));
     B0[B.legR] = chain(root, T(-0.09, 0, 0), RX(sn * 0.62 * run + lunge));
     this.blade = [apply(B0[B.blade], 0, 0, 0.1), apply(B0[B.blade], 0, 0.05, BLADE)];

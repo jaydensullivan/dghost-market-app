@@ -39,7 +39,7 @@ export function clean(o, fresh) {
   const skills = {}; for (const k of Object.keys(NODES)) { const l = int(obj(o.skills)[k], 0, MAX_SKILL); if (l) skills[k] = l; } skills.wave ??= 1;
   const titles = uniq(list(o.titles)).filter(id => TITLES.some(t => t.id === id)), d = obj(o.daily), rank = int(o.rank, 0, 5), story = int(o.story, 0, STORY.length), cls = o.cls in CLASSES && story > 3 ? o.cls : null; if (!cls) delete skills.cls; else skills.cls ??= 1;
   return {
-    v: VERSION, cls, lord: !!o.lord && story > 7, ore: int(o.ore), uniq: uniq(list(o.uniq)).filter(k => k in UNIQUES), mute: !!o.mute, awake: !!o.awake, lvl: int(o.lvl, 1, LIMITS.lvl), xp: int(o.xp), pts: int(o.pts), sp: int(o.sp), stats: table(obj(o.stats), Object.keys(STATS), LIMITS.stat, 10),
+    v: VERSION, cls, lord: !!o.lord && story > 7, ore: int(o.ore), uniq: uniq(list(o.uniq)).filter(k => k in UNIQUES), mute: !!o.mute, tips: int(o.tips, 0, 99), awake: !!o.awake, lvl: int(o.lvl, 1, LIMITS.lvl), xp: int(o.xp), pts: int(o.pts), sp: int(o.sp), stats: table(obj(o.stats), Object.keys(STATS), LIMITS.stat, 10),
     hp: int(o.hp, 1), mp: int(o.mp), gold: int(o.gold), potions: int(o.potions, 0, LIMITS.potions), inv, eq, skills, shadows, squad: uniq(list(o.squad)).filter(id => shadows.some(t => t.id === id)).slice(0, LIMITS.squad), hold: !!o.hold,
     rank, cleared: f.cleared.map((_, i) => int(list(o.cleared)[i])), story,
     daily: typeof d.date === 'string' ? { date: word(d.date), kill: int(d.kill), clear: int(d.clear), stat: int(d.stat), done: !!d.done } : null,

@@ -9,18 +9,26 @@ export const STATS = {
   int: ['Интеллект', 'мана и урон навыков'], per: ['Восприятие', 'криты, добыча, извлечение теней'],
 };
 
+// ai — поведение (ai.js), def — доля погашенного урона, blink — исчезает вблизи
 // hp и atk — множители к общей формуле уровня; range — дальность удара; wind — замах в секундах
 export const FOES = {
-  slime: { name: 'Слизень', model: 'slime', hp: 0.8, atk: 0.8, speed: 1.5, range: 1.2, wind: 0.65, cd: 1.5, scale: 0.8, lunge: 4 },
-  rat: { name: 'Падальщик', model: 'beast', hp: 0.6, atk: 0.75, speed: 2.9, range: 1.5, wind: 0.45, cd: 1.6, scale: 0.6, lunge: 6 },
-  goblin: { name: 'Гоблин', model: 'goblin', hp: 0.85, atk: 0.9, speed: 2.6, range: 1.4, wind: 0.5, cd: 1.3, scale: 0.75 },
-  wolf: { name: 'Волк', model: 'wolf', hp: 0.75, atk: 1, speed: 3.6, range: 1.9, wind: 0.42, cd: 1.7, scale: 0.9, lunge: 8 },
-  orc: { name: 'Орк', model: 'orc', hp: 1.4, atk: 1.25, speed: 2.1, range: 1.8, wind: 0.7, cd: 1.6, scale: 1.12 },
-  shaman: { name: 'Шаман', model: 'mage', hp: 0.7, atk: 0.9, speed: 1.9, range: 7, wind: 0.8, cd: 2.2, scale: 0.95, shot: [0.5, 1, 0.4] },
-  demon: { name: 'Демон', model: 'demon', hp: 1.1, atk: 1.2, speed: 3.1, range: 1.8, wind: 0.5, cd: 1.3, scale: 1.05, lunge: 5 },
-  knight: { name: 'Павший рыцарь', model: 'knight', hp: 1.5, atk: 1.15, speed: 2.1, range: 1.9, wind: 0.65, cd: 1.5, scale: 1.05 },
-  golem: { name: 'Древний голем', model: 'golem', hp: 2.1, atk: 1.5, speed: 1.5, range: 2, wind: 0.9, cd: 1.9, scale: 1.35 },
-  wraith: { name: 'Призрак', model: 'mage', hp: 0.8, atk: 1.05, speed: 2.3, range: 7.5, wind: 0.7, cd: 1.9, scale: 1.1, shot: [0.5, 0.8, 1] },
+  slime: { name: 'Слизень', model: 'slime', ai: 'ambush', hp: 0.8, atk: 0.8, speed: 1.5, range: 1.2, wind: 0.65, cd: 1.5, scale: 0.8, lunge: 4 },
+  rat: { name: 'Падальщик', model: 'beast', ai: 'swift', hp: 0.6, atk: 0.75, speed: 2.9, range: 1.5, wind: 0.45, cd: 1.6, scale: 0.6, lunge: 6 },
+  goblin: { name: 'Гоблин', model: 'goblin', ai: 'brute', hp: 0.85, atk: 0.9, speed: 2.6, range: 1.4, wind: 0.5, cd: 1.3, scale: 0.75 },
+  wolf: { name: 'Волк', model: 'wolf', ai: 'swift', hp: 0.75, atk: 1, speed: 3.6, range: 1.9, wind: 0.42, cd: 1.7, scale: 0.9, lunge: 8 },
+  orc: { name: 'Орк', model: 'orc', ai: 'brute', def: 0.1, hp: 1.4, atk: 1.25, speed: 2.1, range: 1.8, wind: 0.7, cd: 1.6, scale: 1.12 },
+  shaman: { name: 'Шаман', model: 'mage', ai: 'caller', hp: 0.7, atk: 0.9, speed: 1.9, range: 7, wind: 0.8, cd: 2.2, scale: 0.95, shot: [0.5, 1, 0.4] },
+  demon: { name: 'Демон', model: 'demon', ai: 'swift', hp: 1.1, atk: 1.2, speed: 3.1, range: 1.8, wind: 0.5, cd: 1.3, scale: 1.05, lunge: 5 },
+  knight: { name: 'Павший рыцарь', model: 'knight', ai: 'guard', def: 0.1, hp: 1.5, atk: 1.15, speed: 2.1, range: 1.9, wind: 0.65, cd: 1.5, scale: 1.05 },
+  golem: { name: 'Древний голем', model: 'golem', ai: 'blast', def: 0.2, hp: 2.1, atk: 1.5, speed: 1.5, range: 2, wind: 0.9, cd: 1.9, scale: 1.35 },
+  wraith: { name: 'Призрак', model: 'mage', ai: 'ranged', blink: true, hp: 0.8, atk: 1.05, speed: 2.3, range: 7.5, wind: 0.7, cd: 1.9, scale: 1.1, shot: [0.5, 0.8, 1] },
+  bones: { name: 'Костяной лучник', model: 'skeleton', ai: 'ranged', hp: 0.65, atk: 0.85, speed: 2, range: 7.5, wind: 0.75, cd: 2.1, scale: 0.9, shot: [1, 0.9, 0.6] },
+  stalker: { name: 'Ловчий', model: 'beast', ai: 'ambush', hp: 0.9, atk: 1.2, speed: 3.3, range: 1.7, wind: 0.42, cd: 1.6, scale: 0.95, lunge: 8 },
+};
+// Особенности элитных врагов: tint — цвет ауры
+export const MOODS = {
+  ward: { name: 'Неуязвимый', text: 'временами его не ранить', tint: [0.4, 0.9, 1] }, mend: { name: 'Живучий', text: 'лечится, если его не бить', tint: [0.4, 1, 0.5] }, haste: { name: 'Стремительный', text: 'быстрее ходит и бьёт', tint: [1, 0.9, 0.3] },
+  blast: { name: 'Взрывной', text: 'взорвётся после смерти', tint: [1, 0.4, 0.15] }, horde: { name: 'Вожак', text: 'позовёт подмогу', tint: [0.8, 0.45, 1] }, stone: { name: 'Каменный', text: 'урон по нему меньше', tint: [0.75, 0.7, 0.65] },
 };
 export const BOSSES = [
   { name: 'Костяной страж', model: 'skeleton', scale: 1.75, speed: 1.9, range: 2.6, moves: ['arc', 'slam', 'arc', 'charge'] },
@@ -33,10 +41,10 @@ export const BOSSES = [
 
 export const DUNGEONS = [
   { name: 'Забытый склеп', foes: ['slime', 'rat'], rooms: 5, floor: [0.5, 0.54, 0.66], wall: [0.5, 0.52, 0.66], torch: [1, 0.6, 0.25] },
-  { name: 'Логово стаи', foes: ['goblin', 'wolf'], rooms: 6, floor: [0.46, 0.6, 0.44], wall: [0.42, 0.52, 0.4], torch: [0.8, 0.9, 0.35] },
+  { name: 'Логово стаи', foes: ['goblin', 'wolf', 'bones'], rooms: 6, floor: [0.46, 0.6, 0.44], wall: [0.42, 0.52, 0.4], torch: [0.8, 0.9, 0.35] },
   { name: 'Крепость орков', foes: ['orc', 'goblin', 'shaman'], rooms: 6, floor: [0.66, 0.54, 0.42], wall: [0.6, 0.46, 0.36], torch: [1, 0.5, 0.18] },
-  { name: 'Пепельный собор', foes: ['demon', 'knight'], rooms: 7, floor: [0.62, 0.42, 0.46], wall: [0.6, 0.34, 0.4], torch: [1, 0.3, 0.2] },
-  { name: 'Город Древних', foes: ['golem', 'wraith', 'knight'], rooms: 7, floor: [0.4, 0.62, 0.64], wall: [0.36, 0.56, 0.6], torch: [0.3, 1, 0.85] },
+  { name: 'Пепельный собор', foes: ['demon', 'knight', 'stalker'], rooms: 7, floor: [0.62, 0.42, 0.46], wall: [0.6, 0.34, 0.4], torch: [1, 0.3, 0.2] },
+  { name: 'Город Древних', foes: ['golem', 'wraith', 'knight', 'stalker'], rooms: 7, floor: [0.4, 0.62, 0.64], wall: [0.36, 0.56, 0.6], torch: [0.3, 1, 0.85] },
   { name: 'Трон Стёртого мира', foes: ['demon', 'wraith', 'golem', 'knight'], rooms: 8, floor: [0.54, 0.44, 0.7], wall: [0.5, 0.4, 0.74], torch: [0.75, 0.4, 1] },
 ];
 
@@ -60,6 +68,8 @@ export const PASSIVES = {
   iron: { name: 'Железное тело', branch: 'guard', lvl: 2, text: '+8% здоровья', mod: { hp: 0.08 } },
   guard: { name: 'Закалка', branch: 'guard', lvl: 9, req: ['iron', 2], text: '+8% защиты', mod: { def: 0.08 } },
   last: { name: 'Второе дыхание', branch: 'guard', lvl: 18, req: ['guard', 2], text: 'Раз за портал смертельный удар оставит вас в живых: +10% здоровья', mod: { last: 0.1 } },
+  riposte: { name: 'Ответный удар', branch: 'guard', lvl: 6, req: ['iron', 1], text: '+12% урона контратаки после парирования', mod: { riposte: 0.12 } },
+  breath: { name: 'Ровное дыхание', branch: 'move', lvl: 7, req: ['wind', 1], text: '+8% восстановления выносливости', mod: { stRegen: 0.08 } },
   wind: { name: 'Лёгкий шаг', branch: 'move', lvl: 4, text: 'Рывок восстанавливается на 6% быстрее', mod: { dodge: 0.06 } },
   fleet: { name: 'Бегун', branch: 'move', lvl: 10, req: ['wind', 2], text: '+3% скорости', mod: { speed: 0.03 } },
   chief: { name: 'Полководец', branch: 'shade', lvl: 10, req: ['call', 1], text: '+6% урона теней и половина места в отряде', mod: { army: 0.06, squad: 0.5 } },
@@ -127,6 +137,7 @@ export const TITLES = [
   { id: 'wake', name: 'Пробуждённый', how: 'Закрыть первый портал', test: s => s.count.clear >= 1, bonus: { vit: 3 } },
   { id: 'hunter', name: 'Истребитель', how: 'Победить 100 монстров', test: s => s.count.kill >= 100, bonus: { str: 5 } },
   { id: 'wind', name: 'Неуловимый', how: '25 точных уклонений', test: s => s.count.perfect >= 25, bonus: { agi: 6 } },
+  { id: 'mirror', name: 'Зеркало', how: '30 парирований', test: s => s.count.parry >= 30, bonus: { str: 4, vit: 4 } },
   { id: 'seeker', name: 'Искатель тайн', how: 'Найти 3 секретные комнаты', test: s => s.count.secret >= 3, bonus: { per: 6 } },
   { id: 'pearl', name: 'Ныряльщик', how: 'Собрать 10 жемчужин на рифе', test: s => s.pearls.length >= 10, bonus: { int: 6 } },
   { id: 'shield', name: 'Щит двора', how: 'Отбить прорыв портала', test: s => s.count.broke >= 1, bonus: { vit: 8 } },

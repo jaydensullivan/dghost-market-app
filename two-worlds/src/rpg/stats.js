@@ -1,5 +1,5 @@
 // Единственное место, где из характеристик, вещей, навыков, класса и титулов получаются боевые показатели.
-import { HERO as H, CAPS, LUCK, ITEM } from './balance.js';
+import { HERO as H, CAPS, LUCK, ITEM, FIGHT } from './balance.js';
 import { STATS, WEAPONS, OFFHANDS, TITLES, CLASSES, LORD, EFFECTS, NODES } from './data.js';
 
 const cap = (v, k) => Math.min(CAPS[k], Math.max(0, v));
@@ -32,7 +32,7 @@ export function derive(s) {
     hp: Math.round((H.hp + q.vit * H.hpPerVit + lvl * H.hpPerLvl + armor * H.hpPerArmor) * (1 + g('hp'))), mp: Math.round((H.mp + q.int * H.mpPerInt + lvl * H.mpPerLvl) * (1 + g('mp'))),
     crit: Math.min(H.critMax, H.crit + q.per * H.critPerPer + agi * H.critPerAgi + g('crit')), critMul: H.critMul + g('critMul'),
     speed: H.speed * Math.min(H.speedMax, 1 + agi * H.speedPerAgi) * (1 + g('speed')), rate: (weapon ? W.rate : 1) * Math.min(H.rateMax, 1 + agi * H.ratePerAgi), reach: weapon ? W.reach ?? 1 : 1,
-    heavy: 1 + g('heavy'), combo: 1 + g('combo'), bleed: cap(g('bleed'), 'bleed'), reap: g('reap'), vamp: cap(g('vamp'), 'vamp'), thorn: cap(g('thorn'), 'thorn'), ward: cap(g('ward'), 'ward'), last: g('last'),
+    st: Math.round(Math.min(FIGHT.stMax, FIGHT.st + Math.max(0, q.vit - 10) * FIGHT.stPerVit)), stRegen: FIGHT.stRegen * (1 + g('stRegen')), riposte: 1 + g('riposte'), heavy: 1 + g('heavy'), combo: 1 + g('combo'), bleed: cap(g('bleed'), 'bleed'), reap: g('reap'), vamp: cap(g('vamp'), 'vamp'), thorn: cap(g('thorn'), 'thorn'), ward: cap(g('ward'), 'ward'), last: g('last'),
     cdr: cap(g('cdr'), 'cdr'), save: cap(g('save'), 'save'), regen: H.mpRegen * (1 + g('regen')), dodge: 1 - cap(g('dodge'), 'dodge'), xp: 1 + g('xp'), gold: 1 + g('gold'),
     luck, itemLuck: cap(q.per * LUCK.item, 'itemLuck') + g('itemLuck'), extract: luck * 0.5 + cap(g('extract'), 'extract'),
     squad: Math.min(H.squadMax, H.squad + s.rank + Math.floor(g('squad'))), army: 1 + g('army'), armyHp: 1 + g('armyHp'),
