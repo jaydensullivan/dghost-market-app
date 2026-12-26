@@ -8,6 +8,7 @@ import * as guilds from './guilds.js';
 import * as town from './town.js';
 import * as tale from './tale.js';
 import { SECRETS } from './story.js';
+import { options } from './options.js';
 import { parse, migrate, clean, LIMITS, VERSION } from './save.js';
 
 // На одном телефоне бывает несколько аккаунтов Telegram — у каждого своё сохранение.
@@ -15,7 +16,7 @@ const player = () => { try { return JSON.parse(new URLSearchParams(new URLSearch
 const WHO = player() ? '.' + player() : '', KEY = 'two-worlds.save.v2' + WHO, OLD = 'two-worlds.save.v1' + WHO; // старое сохранение остаётся нетронутым
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = () => ({
-  v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
+  v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, opt: options(), tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
   inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], order: 'free', chief: null, ess: 0, cores: 0, herb: 0, tonics: {}, rep: { scouts: 0, blades: 0, circle: 0, hunt: 0, coin: 0 }, stock: { day: null, rank: 0, items: [] }, work: { day: null, rank: 0, week: null, wrank: 0, done: [], active: [], from: { kill: 0, clear: 0, contract: 0 }, paid: false }, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
   story: 0, told: [], seen: [], heard: [], flags: {}, book: {}, secrets: [], ev: { slot: null, done: false, told: false }, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0, event: 0, rift: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
 });
@@ -34,7 +35,7 @@ export class State {
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.s)); return true; } catch { return false; } }
   export() { return btoa(encodeURIComponent(JSON.stringify(this.s))); }
   import(code) { const now = JSON.stringify(this.s); try { this.read(decodeURIComponent(atob(code.trim()))); this.keep('.backup', now); this.daily(); this.refresh(); this.save(); return true; } catch { return false; } }
-  reset() { this.keep('.backup', JSON.stringify(this.s)); this.s = fresh(); this.daily(); this.refresh(); this.save(); }
+  reset() { this.keep('.backup', JSON.stringify(this.s)); const { opt, mute } = this.s; this.s = { ...fresh(), opt, mute }; this.daily(); this.refresh(); this.save(); }
 
   stat(k) { return stat(this.s, k); }
   item(id) { return this.s.inv.find(i => i.id === id); }

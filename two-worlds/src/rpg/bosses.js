@@ -41,7 +41,7 @@ export const MOVES = {
   mark: { slow: 1.6, far: true, wind: (g, u) => circle(g, u, g.hero.x, g.hero.z, 1.7, u.windT, 1.7, { act: 'mark', follow: true, col: [1, 0.15, 0.2] }), go: (g, u) => { u.after = 1.2; } },
   mirror: { slow: 1.1, far: true, go(g, u) { if (g.units.filter(v => v.echo && v.hp > 0).length) return; const [a, b] = [u.x, u.z], pts = [0, 1, 2].map(i => clamp(g, u, u.room.x + Math.sin(i * 2.1 + 1) * 4, u.room.z + Math.cos(i * 2.1 + 1) * 3.5)); [u.x, u.z] = pts[0]; [[a, b], pts[1], pts[2]].forEach(p => { const v = add(g, u, { ...u.K, boss: false, ai: 'ranged', shot: [1, 0.4, 0.6], range: 8, atk: 0.45, noShadow: true }, 'mirror', ...p, { echo: true }); v.hp = v.max = Math.max(1, Math.round(u.max * 0.015)); puff(g, p[0], p[1], [1, 0.3, 0.5]); }); g.ui.flash('Отражения бьют слабее и гаснут от одного удара'); g.sound.shadow(); } },
   // Истинная Система отдаёт приказ: кто не послушался к концу замаха — получает удар
-  command: { slow: 3, far: true, wind(g, u) { const rule = R() < 0.5 ? 'stay' : 'move'; g.zones.push({ side: 'foe', act: 'command', rule, hero: g.hero, x: u.x, z: u.z, r: 9, room: u.room, t: 0, dur: Math.max(1.5, u.windT), dmg: u.atk * 1.3, own: u, col: rule === 'stay' ? [1, 0.35, 0.3] : [0.35, 0.9, 1] }); g.ui.banner(rule === 'stay' ? 'СТОЯТЬ' : 'ИДТИ', rule === 'stay' ? 'Не двигайтесь, пока приказ не исчезнет' : 'Двигайтесь, пока приказ не исчезнет'); }, go: (g, u) => { u.after = 1.2; } },
+  command: { slow: 3, far: true, wind(g, u) { const rule = R() < 0.5 ? 'stay' : 'move'; g.zones.push({ side: 'foe', act: 'command', rule, hero: g.hero, x: u.x, z: u.z, r: 9, room: u.room, t: 0, dur: Math.max(1.5, u.windT), dmg: u.atk * 1.3, own: u, col: rule === 'stay' ? [1, 0.35, 0.3] : [0.35, 0.9, 1] }); g.ui.banner(rule === 'stay' ? 'СТОЯТЬ' : 'ИДТИ', rule === 'stay' ? 'Не двигайтесь, пока приказ не исчезнет' : 'Двигайтесь, пока приказ не исчезнет', 'order'); }, go: (g, u) => { u.after = 1.2; } },
   brood: { slow: 1.2, far: true, go(g, u) { const mine = g.units.filter(v => v.lead === u && v.hp > 0).length; for (let i = 0; i < Math.min(2, BOSS.adds - mine); i++) add(g, u, FOES.slime, 'slime', u.x + (i ? 1.8 : -1.8), u.z + 1.2); g.sound.shadow(); } },
 };
 
@@ -57,7 +57,7 @@ const ENTER = {
 
 function next(g, u) {
   u.phase = (u.phase ?? 0) + 1; const P = phase(u); Object.assign(u, { turnT: BOSS.turn, stun: 0, open: 0, state: 'chase', wind: 0, hit: 0, dash: 0, after: 0, chain: undefined, spray: null, move: 0, cd: 0.5, rage: u.phase >= 2 });
-  g.zones = g.zones.filter(q => q.own !== u); g.ui.banner(P.name.toUpperCase(), P.text); g.sound.roar(); if (!g.calm) g.shake = 0.25; puff(g, u.x, u.z, u.K.col, 120);
+  g.zones = g.zones.filter(q => q.own !== u); g.ui.banner(P.name.toUpperCase(), P.text, 'boss'); g.sound.roar(); if (!g.calm) g.shake = 0.25; puff(g, u.x, u.z, u.K.col, 120);
   const h = g.hero, dx = h.x - u.x, dz = h.z - u.z, l = hyp(dx, dz) || 1; if (l < 4) { g.vel[0] += dx / l * 9; g.vel[1] += dz / l * 9; } // волна отталкивает, но не ранит
   ENTER[P.enter]?.(g, u);
 }
@@ -65,7 +65,7 @@ function next(g, u) {
 // Каждый шаг, раньше обычных решений. true — босс занят сменой фазы или под землёй
 export function live(g, u, dt) {
   const q = u.K.phases[(u.phase ?? 0) + 1]; if (u.state === 'idle') return false;
-  if (u.sealed && !seals(g, u).length) { u.sealed = false; u.stun = BOSS.sealStun; u.open = BOSS.sealOpen; u.state = 'chase'; u.wind = 0; g.zones = g.zones.filter(z => z.own !== u); g.ui.banner('ПЕЧАТИ РАЗБИТЫ', 'Он уязвим'); g.sound.parry(); }
+  if (u.sealed && !seals(g, u).length) { u.sealed = false; u.stun = BOSS.sealStun; u.open = BOSS.sealOpen; u.state = 'chase'; u.wind = 0; g.zones = g.zones.filter(z => z.own !== u); g.ui.banner('ПЕЧАТИ РАЗБИТЫ', 'Он уязвим', 'boss'); g.sound.parry(); }
   if (q && !(u.turnT > 0) && !u.sealed && u.state !== 'dive' && u.hp <= u.max * q.at + 1) next(g, u);
   u.turnT = Math.max(0, (u.turnT ?? 0) - dt); u.ward = u.turnT > 0 || !!u.sealed || u.state === 'dive';
   if (u.turnT > 0) { u.run = 0; return true; }
@@ -84,7 +84,7 @@ const shot = (g, u, yaw, v, col, r = 0.4, k = 1) => g.shots.push({ side: u.side,
 
 export function choose(g, u, gap) { // пора ли бить и чем
   const list = phase(u).moves; let a = u.chain ? 'hunt' : list[u.move % list.length]; if (u.sealed && !MOVES[a].far) a = 'rain'; if (u.cd > 0 || gap > (MOVES[a].far ? 8 : u.K.range)) return false;
-  if (!u.chain) u.move++; const M = MOVES[a]; u.state = 'wind'; u.st = 0; u.act = a; u.windT = Math.max(BOSS.minWind, u.K.wind * (M.slow ?? 1) * (u.rage ? 0.82 : 1)); if (u.chain) u.windT = BOSS.huntWind; M.wind?.(g, u); return true;
+  if (!u.chain) u.move++; const M = MOVES[a]; u.state = 'wind'; g.sound.growl(u.K.model, true); u.st = 0; u.act = a; u.windT = Math.max(BOSS.minWind, u.K.wind * (M.slow ?? 1) * (u.rage ? 0.82 : 1)); if (u.chain) u.windT = BOSS.huntWind; M.wind?.(g, u); return true;
 }
 export function release(g, u) { MOVES[u.act]?.go?.(g, u, (yaw, v, col, r) => shot(g, u, yaw, v, col, r)); if (u.chain) u.cd = 0; }
 

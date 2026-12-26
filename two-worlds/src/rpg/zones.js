@@ -27,7 +27,7 @@ export function tick(g, dt) {
     if (q.side === 'hero') { for (const f of g.foes()) if (inside(q, f.x, f.z, f.r)) g.strike(f, q.dmg, { magic: true, heavy: true }); } else hit(g, q);
     for (let i = 0; i < (q.safe ? 160 : 70); i++) { const [x, z] = spot(q); g.fx.add([x, 0.1, z], [0, 1.5 + R() * 3, 0], 0.4 + R() * 0.4, ROW.spark, q.col ?? (q.side === 'hero' ? [0.6, 0.75, 1] : [1, 0.45, 0.2]), 0.16, { g: 5 }); }
     if (q.leave) born.push({ side: 'foe', act: 'burn', burn: true, x: q.x, z: q.z, r: q.r, t: 0, dur: q.leave, dmg: q.dmg * ZONE.burn, own: q.own });
-    if (!q.fire && !g.calm) g.shake = 0.25; g.sound.hit();
+    if (!q.fire && !g.calm) g.shake = 0.25; g.sound.blast();
   }
   g.zones = g.zones.filter(q => !q.over).concat(born);
 }

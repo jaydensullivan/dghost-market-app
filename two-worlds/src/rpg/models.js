@@ -117,7 +117,7 @@ export function buildModels() {
 
 // Поза существа: a — замах 0..1, hit — удар 0..1, run — 0..1, t — время
 export function pose(model, u) {
-  const root = chain(T(u.x, u.y ?? 0, u.z), RY(u.yaw), S(u.scale)), { t, run = 0, wind = 0, hit = 0, down = 0 } = u, s = Math.sin(u.step ?? 0), strike = hit > 0 ? smooth(hit * 2.2) : 0;
+  const root = chain(T(u.x, u.y ?? 0, u.z), RY(u.yaw), RX(-0.3 * (u.jolt ?? 0)), S(u.scale)), { t, run = 0, wind = 0, hit = 0, down = 0 } = u, s = Math.sin(u.step ?? 0), strike = hit > 0 ? smooth(hit * 2.2) : 0;
   if (model === 'totem') return [null, chain(root, RX(down * 1.2)), chain(root, T(0, Math.sin(t * 3) * 0.06 - down * 1.4, 0))];
   if (model === 'system') { const y = 0.25 + Math.sin(t * 1.6) * 0.1 - down * 0.9, m = chain(root, T(0, y, 0), RX(-wind * 0.25 + strike * 0.5 + down * 1.2)); return [null, m, chain(m, T(0, 0, 0.16 + strike * 0.3), S(1 + wind * 0.5)), chain(root, T(0, y, 0), RZ(Math.sin(t) * 0.3), RY(t * (1 + wind * 3)))]; }
   if (model === 'dummy' || model === 'crack' || model === 'urn' || model === 'altar') return [null, chain(root, RX(u.tilt ?? 0))];

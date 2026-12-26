@@ -20,7 +20,7 @@ export const reward = (s, id) => { const k = EVENTS[id].k; return { gold: Math.r
 export function begin(g, id) { // вход; что за событие идёт, проверяем заново
   const s = g.S.s, e = now(s); if (g.busy || e?.id !== id) return false; const slot = s.ev.slot;
   if (id === 'red') { s.red = s.rank; g.start(s.rank, false, true, { event: id, slot }); return true; }
-  if (id === 'invasion' || id === 'city') { g.travel(id === 'city'); g.raid = { id, slot, rank: s.rank, wave: 0, waves: E.waves, wait: 1.5 }; if (id === 'city') for (const [x, z] of E.barriers) { const w = g.place(E.barrier, 'barrier', s.lvl, x, z, { side: 'ward' }); w.max = w.hp = Math.round(g.S.d.hp * E.barrierHp); } g.ui.banner(e.name.toUpperCase(), id === 'city' ? 'Сохраните хотя бы один барьер' : `Волн: ${E.waves}`); g.sound.roar(); return true; }
+  if (id === 'invasion' || id === 'city') { g.travel(id === 'city'); g.raid = { id, slot, rank: s.rank, wave: 0, waves: E.waves, wait: 1.5 }; if (id === 'city') for (const [x, z] of E.barriers) { const w = g.place(E.barrier, 'barrier', s.lvl, x, z, { side: 'ward' }); w.max = w.hp = Math.round(g.S.d.hp * E.barrierHp); } g.ui.banner(e.name.toUpperCase(), id === 'city' ? 'Сохраните хотя бы один барьер' : `Волн: ${E.waves}`, 'danger'); g.sound.roar(); return true; }
   g.start(s.rank, false, false, { event: id, slot, story: !!e.story }); return true;
 }
 
@@ -30,7 +30,7 @@ export function tick(g, dt) { // волны во дворе и в городе
   const pool = DUNGEONS[q.rank].foes.filter(k => !['caller', 'ambush'].includes(FOES[k].ai)), n = E.wave + (q.rank > 2 ? 1 : 0); for (let i = 0; i < n; i++) { let x = 0, z = 0; for (let k = 0; k < 60; k++) { x = -14 + R() * 28; z = -2 + R() * 11; if (g.map.open(x, z) && hyp(x - g.hero.x, z - g.hero.z) > 4) break; } [x, z] = g.map.move(x, z, x, z); const u = g.spawn(pick(pool), RANK_LEVEL[q.rank] + q.wave, x, z, { rank: q.rank, grade: q.wave === q.waves && !i ? 1 : 0 }); u.state = 'chase'; u.cd = 1; }
   if (q.wave > 1) g.ui.flash(`Волна ${q.wave} из ${q.waves}`); g.sound.roar();
 }
-export function lose(g) { g.raid = null; g.units = g.units.filter(u => u.side !== 'ward' && (u.side !== 'foe' || u.dummy)); g.ui.banner('БАРЬЕРЫ ПАЛИ', 'Гильдия отбила улицы сама. Можно попробовать снова, пока событие идёт'); }
+export function lose(g) { g.raid = null; g.units = g.units.filter(u => u.side !== 'ward' && (u.side !== 'foe' || u.dummy)); g.ui.banner('БАРЬЕРЫ ПАЛИ', 'Гильдия отбила улицы сама. Можно попробовать снова, пока событие идёт', 'danger'); }
 
 // Награда за событие — один раз за срок
 export function win(g, id, slot, story = false) {

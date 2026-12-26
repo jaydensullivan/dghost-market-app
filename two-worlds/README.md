@@ -11,5 +11,6 @@ RPG-мини-апп бота @dghostactivitybot (Shady): `/rpg` и кнопка 
 - `src/city.js` — город: вид, стены, жители; `src/rpg/town.js` — лавки; `guilds.js` — контракты и репутация; `townui.js` — их экраны.
 - `src/rpg/story.js` — все тексты сюжета; `tale.js` — главы, разговоры, секреты; `events.js` — мировые события; `taleui.js` — их экраны.
 - `src/cloud.js` — сохранение в Telegram CloudStorage (у каждого аккаунта своё); без Telegram — в браузере.
+- `src/music.js` и `src/sound.js` — музыка и звуки; `src/quality.js` и `src/cull.js` — скорость; `src/rpg/options.js` и `src/rpg/menuui.js` — настройки и заглавный экран.
 - `src/rpg/save.js` — проверка сохранений; тесты — `tests/two-worlds*.test.js`; ТЗ и отчёты по этапам — `docs/two-worlds/`.
 - Нужен WebGL2. Сохранение хранится у игрока и его можно подделать, поэтому награды чата за игру не выдаём.

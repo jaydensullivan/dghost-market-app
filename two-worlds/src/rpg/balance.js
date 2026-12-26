@@ -71,3 +71,12 @@ export const DROP = [null, [0.33, 0.35, 0.36, 0.36, 0.36, 0.36], [0.17, 0.19, 0.
 export const ITEM = { rarMul: 0.17, bonBase: 1.5, bonRank: 1.3, upStep: 0.1, awake: 0.15 };
 export const FORGE = { gold: 40, goldRank: 70, goldRar: 0.4, pow: 1.4, safe: 10, max: 15, fail: 0.12, ore: 4 };
 export const RAISE = { ore: 6, gold: 200 }, REROLL = { ore: 3, rar: 2 }, AWAKE = { ore: 20, gold: 2000 };
+
+// --- Полировка (этап 8) ---
+// Сложность: atk — урон героя, def — полученный урон, gold и xp — награды. Самый первый портал мягче, пока не пройден ни один.
+export const DIFF = [
+  { name: 'Спокойная', text: 'Враги бьют на 35% слабее, награды прежние.', mod: { atk: 1.1, def: 0.65, gold: 1, xp: 1 } },
+  { name: 'Обычная', text: 'Как задумано.', mod: { atk: 1, def: 1, gold: 1, xp: 1 } },
+  { name: 'Суровая', text: 'Враги бьют на 35% сильнее, а живут на четверть дольше, опыт и золото +20%.', mod: { atk: 0.8, def: 1.35, gold: 1.2, xp: 1.2 } },
+];
+export const FIRST = { atk: 1.25, def: 0.45 };

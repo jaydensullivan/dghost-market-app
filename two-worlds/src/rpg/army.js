@@ -8,6 +8,13 @@ const R = () => Math.random(), hyp = Math.hypot;
 export const HUES = [[0.5, 0.32, 1], [0.42, 0.45, 1], [0.75, 0.3, 1], [1, 0.45, 0.75], [1, 0.75, 0.35]]; // цвет растёт вместе со ступенью
 const ring = (g, x, z, r, col, n = 60) => { for (let i = 0; i < n; i++) { const a = R() * 6.28, v = r * 2.6; g.fx.add([x, 0.2 + R() * 0.7, z], [Math.sin(a) * v, R(), Math.cos(a) * v], 0.4 + R() * 0.2, ROW.rune, col, 0.15, { drag: 2.5 }); } };
 
+// Эволюция: руны свиваются вокруг тени, потом волна. Меню закрыли — показываем
+export function bloom(g, dt) {
+  const b = g.bloom, u = g.allies().find(a => a.shadow?.id === b.id); if (!u) { if ((b.wait = (b.wait ?? 0) + dt) > 3) g.bloom = null; return; } const col = HUES[u.shadow.grade] ?? HUES[0]; b.t += dt;
+  for (let i = 0; i < 5; i++) { const a = b.t * 9 + i * 1.257, r = 1.3 * (1 - b.t / 1.7) + 0.35; g.fx.add([u.x + Math.cos(a) * r, 0.1 + b.t * 1.2, u.z + Math.sin(a) * r], [0, 1, 0], 0.6, ROW.rune, col, 0.17); }
+  if (b.t > 1.3) { ring(g, u.x, u.z, 3, col, 130); u.flash = 1; g.sound.magic('storm'); g.bloom = null; }
+}
+
 // --- Приказы ---
 export function command(g, k) {
   const s = g.S.s; if (!(k in ORDERS) || !s.squad.length || g.run?.trial || g.dead) return false; const was = s.order; s.order = k;

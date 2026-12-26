@@ -43,12 +43,16 @@ const SLASHES = [
 const FINISH = { a: -2.6, b: 1.2, lift: 0.5, dur: 0.74, spin: Math.PI * 2, heavy: true, finish: true }, RUSH = { a: -2.2, b: 2, lift: 0.1, dur: 0.34, spin: 0, rush: true };
 const HEAVY = { a: -2.5, b: 2.2, lift: 0.55, dur: 0.66, spin: 0, heavy: true };
 
+const SIGNS = { hurt: 0.3, cast: 0.45, call: 0.9, win: 2.2, fall: 0.55 };
+
 export class Hero {
   constructor(x, z) {
     Object.assign(this, { x, z, yaw: 0.5, speed: 0, phase: 0, t: 0, combo: 0, slash: null, st: 0, queued: false, weight: 0, struck: false, lights: 0, exact: false, beat: [0.6, 0.92], lag: [0, 0], lagV: [0, 0] });
     this.bones = Array.from({ length: HERO_BONES }, () => S(1));
-    this.blade = [[0, 1, 0], [0, 1, 0]];
+    this.blade = [[0, 1, 0], [0, 1, 0]]; this.sign = null;
   }
+  // Жест поверх обычных движений: hurt — отшатнулся, cast — рука вперёд, call — рука вверх, win — меч к небу, fall — упал и лежит
+  gesture(id) { if (this.sign?.id === 'fall' && id) return; this.sign = id ? { id, t: 0, dur: SIGNS[id] } : null; }
   attack(heavy = false) {
     if (this.slash) { const p = this.st / this.slash.dur; if (p > 0.4 && (!this.queued || heavy)) { this.queued = heavy ? 'heavy' : 'light'; this.exact = p >= this.beat[0] && p <= this.beat[1]; } return false; }
     if (this.t - (this.lastEnd ?? -9) >= 0.5) this.lights = 0; this.exact = false;
@@ -64,7 +68,7 @@ export class Hero {
 
   // Возвращает 'hit' в момент, когда клинок проходит цель, и 'swing' при новом ударе серии.
   update(dt, vx, vz) {
-    this.t += dt;
+    this.t += dt; const g = this.sign; if (g && (g.t += dt) >= g.dur && g.id !== 'fall') this.sign = null;
     let event = null;
     this.speed = mix(this.speed, Math.hypot(vx, vz), 1 - Math.exp(-dt * 12));
     const was = Math.floor(this.phase / Math.PI + 0.5);
@@ -93,8 +97,9 @@ export class Hero {
   pose() {
     const run = clamp(this.speed / 3.6, 0, 1), sn = Math.sin(this.phase), breathe = Math.sin(this.t * 1.7) * 0.012, w = this.weight;
     const s = this.slash ?? SLASHES[this.combo], p = this.slash ? smooth((this.st / s.dur - 0.12) / 0.62) : 1, sweep = mix(s.a, s.b, p);
+    const g = this.sign, part = g ? clamp(g.t / g.dur, 0, 1) : 0, wave = Math.min(1, part * 6, (1 - part) * 4), of = id => g?.id === id ? wave : 0, fall = g?.id === 'fall' ? smooth(part) : 0, up = of('call'), fwd = of('cast'), win = this.slash ? 0 : of('win');
     const spin = this.slash ? s.spin * p : 0;
-    const root = chain(T(this.x, 0.93 + breathe + Math.abs(Math.cos(this.phase)) * 0.04 * run - 0.07 * w, this.z), RY(this.yaw + spin), RX(run * 0.12 + (this.dash > 0 ? 0.6 : 0)), RZ(this.bank ?? 0));
+    const root = chain(T(this.x, 0.93 + breathe + Math.abs(Math.cos(this.phase)) * 0.04 * run - 0.07 * w - 0.6 * fall, this.z), RY(this.yaw + spin), RX(run * 0.12 + (this.dash > 0 ? 0.6 : 0) - 0.34 * of('hurt') - 1.4 * fall), RZ(this.bank ?? 0));
     const twist = sweep * 0.32 * w - sn * 0.14 * run, B0 = this.bones;
     const body = chain(root, RY(twist), RX(0.06 + 0.16 * w));
     B0[B.body] = body;
@@ -105,8 +110,8 @@ export class Hero {
       B0[up] = chain(body, T(side * 0.23, 0.5, 0), RY(psi), RZ(roll), RX(th));
       B0[fo] = chain(B0[up], T(0, -0.28, 0), RX(bend));
     };
-    arm(-1, sweep * 0.68 * w, mix(sn * 0.5 * run - 0.12, -1.35 + lift, w), mix(-0.35 - 0.3 * run, -0.15, w), B.armR, B.foreR, -0.14 * (1 - w));
-    arm(1, 0.5 * w, mix(-sn * 0.5 * run - 0.1, -0.5, w), mix(-0.3 - 0.4 * run, -1.1, w), B.armL, B.foreL, 0.14 + 0.35 * w);
+    arm(-1, sweep * 0.68 * w, mix(mix(sn * 0.5 * run - 0.12, -1.35 + lift, w), -2.35, win), mix(mix(-0.35 - 0.3 * run, -0.15, w), -0.05, win), B.armR, B.foreR, -0.14 * (1 - w));
+    arm(1, mix(0.5 * w, 0, Math.max(up, fwd)), mix(mix(mix(-sn * 0.5 * run - 0.1, -0.5, w), -1.5, fwd), -2.15, up), mix(mix(-0.3 - 0.4 * run, -1.1, w), -0.1, Math.max(up, fwd)), B.armL, B.foreL, 0.14 + 0.35 * w);
     B0[B.blade] = chain(B0[B.foreR], T(0, -0.31, 0.02), RX(mix(0.95 + 0.25 * run, 1.35, w)));
     const lunge = 0.45 * w; if (this.block > 0) { arm(-1, 0.9, -1.5, -0.9, B.armR, B.foreR, 0); B0[B.blade] = chain(B0[B.foreR], T(0, -0.31, 0.02), RX(-0.2), RZ(1.2)); }
     B0[B.legL] = chain(root, T(0.09, 0, 0), RX(-sn * 0.62 * run - lunge));
