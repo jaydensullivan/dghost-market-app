@@ -4,6 +4,8 @@ import { XP, LEVEL_UP, RANK_UP, RED, SHADOW } from './balance.js';
 import { derive, stat, might } from './stats.js';
 import * as items from './items.js';
 import * as shadows from './shadows.js';
+import * as guilds from './guilds.js';
+import * as town from './town.js';
 import { parse, migrate, clean, LIMITS, VERSION } from './save.js';
 
 // На одном телефоне бывает несколько аккаунтов Telegram — у каждого своё сохранение.
@@ -12,8 +14,8 @@ const WHO = player() ? '.' + player() : '', KEY = 'two-worlds.save.v2' + WHO, OL
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 const fresh = () => ({
   v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
-  inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], order: 'free', chief: null, ess: 0, cores: 0, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
-  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0, evolve: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
+  inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], order: 'free', chief: null, ess: 0, cores: 0, herb: 0, tonics: {}, rep: { scouts: 0, blades: 0, circle: 0, hunt: 0, coin: 0 }, stock: { day: null, rank: 0, items: [] }, work: { day: null, rank: 0, week: null, wrank: 0, done: [], active: [], from: { kill: 0, clear: 0, contract: 0 }, paid: false }, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
+  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
 });
 
 export class State {
@@ -79,9 +81,22 @@ export class State {
   drop(id) { const s = this.s, it = this.item(id); if (!it || this.on(id) || it.uq) return null; s.inv = s.inv.filter(i => i !== it); return it; }
   sell(id) { const it = this.drop(id); if (it) this.s.gold += this.worth(it); }
   scrap(id) { const it = this.drop(id); if (it) this.s.ore += items.oreOf(it); }
-  forge(id, kind = 'up') { const r = items.work(this.s, this.item(id), kind); if (r) this.refresh(); return r; }
-  potionCost() { return 25 + this.s.rank * 30; }
-  buyPotion() { const s = this.s; if (s.potions < LIMITS.potions && s.gold >= this.potionCost()) { s.gold -= this.potionCost(); s.potions++; } }
+  forge(id, kind = 'up') { const r = items.work(this.s, this.item(id), kind); if (r) { this.s.count.forge++; this.refresh(); this.check(); } return r; }
+  potionCost() { return town.price.potion(this.s); }
+  buyPotion() { return town.goods(this.s, 'potion', LIMITS.potions); }
+
+  // Город: правила в town.js и guilds.js
+  stock() { return town.stock(this.s); }
+  buy(id) { const it = town.buy(this.s, id, LIMITS.inv); if (it) { this.take(it); this.save(); } return it; }
+  craft(slot, type, tier) { const it = town.craft(this.s, slot, type, tier, LIMITS.inv); if (it) { this.take(it); this.save(); } return it; }
+  goods(k) { return town.goods(this.s, k, LIMITS.potions); }
+  brew(k) { const ok = town.brew(this.s, k, LIMITS.potions); if (ok) this.refresh(); return ok; }
+  strengthen(k) { const ok = town.strengthen(this.s, k); if (ok) this.refresh(); return ok; }
+  accept(id) { this.daily(); const ok = guilds.accept(this.s, id); if (ok) this.save(); return ok; }
+  abandon(id) { return guilds.drop(this.s, id); }
+  claim(id) {
+    const c = guilds.claim(this.s, id); if (!c) return null; const xp = guilds.xpOf(c, this.s.lvl); this.refresh(); this.notify('quest', `Контракт сдан: +${xp} EXP, +${c.gold} золота, репутация +${c.rep}`); if (c.up) this.notify('guild', c); this.gain(xp); this.check(); this.save(); return c;
+  }
 
   // Тени
   addShadow(foe, grade, red = false) {
@@ -98,12 +113,16 @@ export class State {
   dissolve(id) { const s = this.s, t = this.shade(id); if (!t) return; s.shadows = s.shadows.filter(q => q !== t); s.squad = s.squad.filter(q => q !== id); if (s.chief === id) s.chief = null; s.ess += shadows.melt(t); const team = s.shadows.filter(q => s.squad.includes(q.id)); for (const q of team) this.shadowXp(q, (60 + t.lvl * 40) * (1 + t.grade) / team.length); this.refresh(); }
 
   // Задания
-  daily() { const s = this.s; if (s.daily?.date !== today()) s.daily = { date: today(), kill: 0, clear: 0, stat: 0, done: false }; }
+  daily() {
+    const s = this.s, now = today(), old = s.daily?.date; guilds.roll(s); if (old === now) return; const [y, m, d] = String(old).split('-').map(Number), t = old ? guilds.turn(guilds.dayOf(new Date(y, m - 1, d)), guilds.dayOf()) : 'new';
+    if (t === 'new') s.daily = { date: now, kill: 0, clear: 0, stat: 0, done: false }; else if (t === 'back') s.daily.date = now; // часы перевели назад: награду второй раз не даём
+  }
   dailyReward() { return { xp: Math.max(500, this.s.lvl * 90), gold: 100 + this.s.rank * 150 }; }
   check() {
     this.daily(); // игра могла остаться открытой после полуночи
     const s = this.s, d = s.daily;
     if (!d.done && d.kill >= 10 && d.clear >= 1 && d.stat >= 1) { d.done = true; const r = this.dailyReward(); s.gold += r.gold; this.notify('quest', `Ежедневное задание выполнено: +${r.xp} EXP, +${r.gold} золота`); this.gain(r.xp); }
+    const w = guilds.payWeek(s); if (w) { const xp = this.need(); this.notify('quest', `Задание недели выполнено: +${xp} EXP, +${w.gold} золота, ядра +${w.cores}`); this.gain(xp); }
     for (let q = STORY[s.story]; q && q.goal(s)[0] >= q.goal(s)[1]; q = STORY[s.story]) { s.story++; s.gold += q.gold; this.notify('quest', `Глава «${q.name}» пройдена: +${q.xp} EXP, +${q.gold} золота`); this.gain(q.xp); if (q.gives === 'lord') { s.lord = true; this.refresh(); } if (q.gives) this.notify(q.gives); }
     for (const t of TITLES) if (!s.titles.includes(t.id) && t.test(s)) { s.titles.push(t.id); s.title = t.id; this.refresh(); this.notify('quest', `Получен титул «${t.name}»`); }
     for (const k in UNIQUES) if (!s.uniq.includes(k) && UNIQUES[k].test(s)) { s.uniq.push(k); this.take(items.unique(s, k)); this.notify('unique', UNIQUES[k].name); }

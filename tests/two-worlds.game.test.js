@@ -329,6 +329,55 @@ run('в испытании ранга приказы не вызывают те�
   const { game: g, state: S } = make(hero(20, 2)); S.addShadow(foe(g), 0); g.start(2, true); assert.equal(g.command('back'), false); assert.equal(g.command('free'), false); assert.equal(g.allies().length, 0);
 });
 
+// ---------- город и гильдии ----------
+run('контракты: за год у каждой гильдии есть выполнимые, номер всегда даёт одно и то же, чужой номер не подходит', ({ guilds, DATA }) => {
+  const seen = new Set(); for (let d = 20000; d < 20365; d++) for (const g in DATA.GUILDS) for (const i of [0, 1]) for (const rank of [0, 3, 5]) { const c = guilds.spec(`d${d}.${g}.${i}`, rank); assert.ok(c && c.need > 0 && c.gold > 0 && c.rep > 0 && !/[#@]/.test(c.text), JSON.stringify(c)); assert.deepEqual(guilds.spec(c.id, rank), c); if (!rank) assert.notEqual(c.key, 'extract'); seen.add(c.key.split(':')[0]); if (i) assert.notEqual(c.text, guilds.spec(`d${d}.${g}.0`, rank).text); }
+  assert.ok(seen.size >= 12); for (const bad of ['', 'x1.coin.0', 'd1.никто.0', 'd1.coin.2', 'w5.coin.1', 'd-1.coin.0', 'd1.coin.0 ']) assert.equal(guilds.spec(bad, 0), null, bad);
+});
+run('контракт: считается с момента взятия, сдаётся один раз, больше четырёх не взять', ({ make, hero, guilds }) => {
+  const { state: S } = make(hero(20, 2)), s = S.s; s.count.kill = 500; const list = guilds.offers(s); assert.equal(list.length, 12); for (const c of list.slice(0, 6)) S.accept(c.id); assert.equal(s.work.active.length, 4); assert.equal(S.accept(list[0].id), false);
+  const c = guilds.active(s)[0]; assert.equal(c.have, 0); assert.equal(S.claim(c.id), null); const add = n => { if (c.key.startsWith('rank:')) s.cleared[+c.key.slice(5)] += n; else s.count[c.key] += n; }; add(c.need - 1); assert.equal(S.claim(c.id), null); add(1); const gold = s.gold, rep = s.rep[c.guild]; assert.ok(S.claim(c.id)); assert.ok(s.gold >= gold + c.gold); assert.equal(s.rep[c.guild], rep + c.rep); const now = s.gold; assert.equal(S.claim(c.id), null); assert.equal(S.accept(c.id), false); assert.equal(s.gold, now); assert.equal(s.count.contract, 1); assert.equal(guilds.offers(s).some(q => q.id === c.id), false);
+  const other = s.work.active[0].id; assert.equal(S.abandon(other), true); assert.equal(guilds.offers(s).some(q => q.id === other), true); assert.equal(S.abandon(other), false);
+});
+run('календарь: неделя с понедельника; часы назад не дают новых наград и не запирают старые', ({ make, hero, guilds }) => {
+  const mon = guilds.dayOf(new Date(2026, 11, 28)); assert.equal(guilds.weekOf(mon), guilds.weekOf(mon - 1) + 1); assert.equal(guilds.weekOf(mon), guilds.weekOf(mon + 6)); assert.deepEqual([guilds.turn(null, 5), guilds.turn(4, 5), guilds.turn(5, 5), guilds.turn(6, 5), guilds.turn(40, 5)], ['new', 'new', 'same', 'same', 'back']);
+  const { state: S } = make(hero(20, 2)), s = S.s, day = guilds.dayOf(); s.work.done = [`d${s.work.day}.coin.0`]; guilds.roll(s, day - 1); assert.equal(s.work.done.length, 1); guilds.roll(s, day - 60); assert.equal(s.work.done.length, 1); assert.equal(s.work.day, day - 60); guilds.roll(s, day - 59); assert.equal(s.work.done.length, 0);
+  s.daily.done = true; const far = new Date(Date.now() + 40 * 864e5); s.daily.date = `${far.getFullYear()}-${far.getMonth() + 1}-${far.getDate()}`; S.daily(); assert.equal(s.daily.done, true); const old = new Date(Date.now() - 2 * 864e5); s.daily.date = `${old.getFullYear()}-${old.getMonth() + 1}-${old.getDate()}`; S.daily(); assert.equal(s.daily.done, false);
+});
+run('задание недели платит один раз, новая неделя начинает счёт заново', ({ make, hero, guilds, BAL }) => {
+  const { state: S } = make(hero(20, 2)), s = S.s; for (const [k, n] of Object.entries(BAL.GUILD.week)) s.count[k] += n; const cores = s.cores; S.check(); assert.equal(s.cores, cores + 2); S.check(); assert.equal(s.cores, cores + 2); guilds.roll(s, s.work.day + 7); assert.equal(s.work.paid, false); assert.ok(guilds.weekly(s).every(q => q.have === 0)); S.check(); assert.equal(s.cores, cores + 2);
+});
+run('репутация: уровни, подарки один раз, титул и артефакт, бонус к показателям', ({ make, hero, guilds, BAL, DATA }) => {
+  const { state: S } = make(hero(20, 2)), s = S.s, atk = S.d.atk; let gifts = 0; for (let i = 0; i < 60; i++) { s.work.active = [{ id: `d${20000 + i}.blades.0`, rank: 0, from: 0 }]; for (const k in s.count) s.count[k] += 500; s.cleared[0] += 9; const c = S.claim(`d${20000 + i}.blades.0`); assert.ok(c); gifts += c.gifts.length; }
+  assert.equal(guilds.level(s, 'blades'), 5); assert.equal(gifts, 5); assert.ok(s.titles.includes('g_blades')); assert.equal(s.inv.filter(i => i.uq === 'g_blades').length, 1); assert.ok(S.d.atk > atk * 1.04); assert.equal(guilds.nextStep(s, 'blades'), null); assert.equal(DATA.UNIQUES.g_blades.test({ rep: { blades: BAL.GUILD.steps[5] - 1 } }), false);
+});
+run('лавки: перепродать с выгодой нельзя ни на одном ранге даже с полной скидкой', ({ make, hero, town, DATA, BAL }) => {
+  for (let rank = 0; rank < 6; rank++) { const { state: S } = make(hero(50, rank)), s = S.s; s.rep.coin = 1e6; for (let i = 0; i < 40; i++) { s.stock.day = null; for (const it of S.stock()) assert.ok(town.price.gear(s, it) > S.worth(it) * 2); } for (const tier of ['rare', 'epic']) { const c = town.price.craft(s, tier), it = { rank, rar: BAL.TOWN.craft[tier].rar, up: 0 }; assert.ok(c.gold > S.worth(it), `${rank} ${tier}`); assert.ok(c.ore > 1 + it.rar * 2 + rank); } }
+});
+run('лавки: без денег и с полной сумкой ничего не продадут, товар уходит с прилавка', ({ make, hero, town }) => {
+  const { state: S } = make(hero(20, 2)), s = S.s; s.gold = 0; s.ore = 0; const [a] = S.stock(); assert.equal(S.buy(a.id), null); for (const k of ['potion', 'herb', 'ore']) assert.equal(S.goods(k), false); assert.equal(S.craft('weapon', 0, 'rare'), null); s.gold = 1e7; s.ore = 1e4; s.cores = 9; const n = s.stock.items.length; assert.equal(S.buy(a.id), a); assert.equal(S.buy(a.id), null); assert.equal(s.stock.items.length, n - 1); assert.equal(S.stock().length, n - 1);
+  const made = S.craft('off', 1, 'epic'); assert.deepEqual([made.slot, made.type, made.rar, made.rank], ['off', 1, 3, 2]); for (const bad of [['relic', 0, 'rare'], ['weapon', 99, 'rare'], ['weapon', 0, 'uniq'], ['нос', 0, 'rare']]) assert.equal(S.craft(...bad), null); while (s.inv.length < 60) s.inv.push(S.makeItem(0)); const gold = s.gold; assert.equal(S.craft('weapon', 0, 'rare'), null); assert.equal(S.buy(S.stock()[0].id), null); assert.equal(s.gold, gold); s.potions = 5; assert.equal(S.goods('potion'), false); assert.equal(town.goods(s, 'луна', 5), false);
+});
+run('настои: не больше двух, действуют два портала, усиливаются один раз, испытание не тратит', ({ make, hero, BAL }) => {
+  const { game: g, state: S } = make(hero(20, 2)), s = S.s; Object.assign(s, { herb: 100, gold: 1e5, cores: 5 }); const base = S.d.atk; assert.equal(S.brew('power'), true); const one = S.d.atk; assert.ok(one > base * 1.05); assert.equal(S.brew('power'), false); assert.equal(S.brew('wind'), true); assert.equal(S.brew('stone'), false); assert.equal(S.strengthen('power'), true); assert.ok(S.d.atk > one); assert.equal(S.strengthen('power'), false); assert.equal(s.cores, 4);
+  g.start(2, true); g.toYard(); assert.equal(s.tonics.power.n, BAL.TOWN.tonicRuns); g.start(0); g.toYard(); assert.equal(s.tonics.power.n, 1); g.start(0); g.toYard(); assert.deepEqual(s.tonics, {}); assert.equal(S.d.atk, base); delete s.skills.call; assert.equal(S.brew('dusk'), false); assert.equal(S.brew('essence'), false); s.potions = 0; assert.equal(S.brew('potion'), true); assert.equal(s.potions, 1);
+});
+run('город: до каждого жителя, портала и дороги домой можно дойти, врагов нет', ({ make, hero, city, DATA }) => {
+  const { game: g } = make(hero(20, 2)); assert.equal(g.travel(true), true); assert.equal(g.map.city, true); assert.equal(g.foes().length, 0); const m = g.map, step1 = 0.25, key = (x, z) => Math.round(x / step1) + ',' + Math.round(z / step1), seen = new Set([key(...m.start)]), q = [m.start]; while (q.length) { const [x, z] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + a * step1, nz = z + b * step1, k = key(nx, nz); if (seen.has(k)) continue; const [mx, mz] = m.move(nx, nz, x, z); if (Math.hypot(mx - nx, mz - nz) > 0.05) continue; seen.add(k); q.push([nx, nz]); } }
+  const reach = (x, z, r) => [...seen].some(k => { const [i, j] = k.split(',').map(Number); return Math.hypot(i * step1 - x, j * step1 - z) < r; }); for (const p of city.PEOPLE) { assert.ok(p.shop in DATA.SHOPS); assert.ok(reach(p.x, p.z, 1.7), p.shop); } assert.ok(reach(...city.ARCH, 2)); assert.ok(reach(...city.ROAD, 1)); for (const w of city.WALKERS) for (let t = 0; t < 60; t += 0.5) { const p = city.walker(w, t); assert.ok(m.open(p.x, p.z) && [p.x, p.z, p.yaw].every(Number.isFinite)); }
+  for (const p of city.PEOPLE) { [g.hero.x, g.hero.z] = [p.x, p.z + 1.4]; step(g, 0.05); assert.equal(g.action?.shop, p.shop); }
+});
+run('из портала возвращаются туда, откуда вошли; прорыв — во двор; из портала в город не уйти', ({ make, hero }) => {
+  const { game: g, state: S } = make(hero(20, 2)); [g.hero.x, g.hero.z] = [3, 8.6]; step(g, 0.05); assert.equal(g.action.id, 'city'); g.travel(true); g.start(0); assert.equal(g.travel(true), false); g.toYard(); assert.equal(g.map.city, true); g.start(1); g.run.t = 0.01; step(g, 0.1); assert.ok(!g.map.city); assert.equal(g.siege, 1); assert.equal(g.travel(true), false); S.s.breach = null; g.siege = null; g.travel(true); g.travel(false); assert.ok(!g.map.city);
+});
+run('экраны лавок и гильдий рисуются без пустых мест', ({ make, hero, townui, DATA }) => {
+  for (const [lvl, rank] of [[1, 0], [30, 3], [60, 5]]) { const { game: g, state: S } = make(hero(lvl, rank)); const ui = { S, act: { game: () => g, sound: { coin() {} } }, make: { slot: 'weapon', type: 0 }, thing: () => '', loot() {} }; for (const c of ['coin', 'hunt']) S.accept(`d${S.s.work.day}.${c}.0`); g.travel(true); for (const place in DATA.SHOPS) { ui.place = place; const html = townui.shop(ui); assert.ok(html.length > 300); assert.ok(!/undefined|NaN|\[object|null/.test(html), place + html.match(/.{40}(undefined|NaN|\[object|null).{40}/)?.[0]); } const html = townui.guilds(ui); assert.ok(!/undefined|NaN|\[object|null/.test(html)); }
+});
+run('сохранение города: всё возвращается, подделки отбрасываются', ({ make, hero, State }) => {
+  const { state: S } = make(hero(20, 2)), s = S.s; Object.assign(s, { herb: 30, gold: 1e5 }); S.stock(); S.brew('power'); S.accept(`d${s.work.day}.coin.0`); s.rep.hunt = 260; S.save(); const was = JSON.parse(JSON.stringify(s)); assert.deepEqual(new State(() => {}).s, was);
+  Object.assign(s, { herb: -5, tonics: { power: { n: 99, x: 7 }, wind: { n: 1 }, stone: { n: 1 }, хак: { n: 1 } }, rep: { hunt: -4, coin: 'много' }, stock: { day: 'вчера', items: [{ id: s.inv[0]?.id ?? 1, slot: 'weapon' }, null] } }); s.work = { day: -1, active: [{ id: `d5.coin.0`, rank: 5, from: -100 }, { id: 'd5.coin.0' }, { id: 'взлом' }], done: ['взлом'], from: null, paid: 'да' }; S.save(); const n = new State(() => {}).s; assert.equal(n.herb, 0); assert.deepEqual(n.tonics.power, { n: 2, x: 2 }); assert.equal(Object.keys(n.tonics).length, 2); assert.deepEqual([n.rep.hunt, n.rep.coin], [0, 0]); assert.equal(n.work.active.length, 1); assert.ok(n.work.active[0].rank <= n.rank && n.work.active[0].from >= 0); assert.deepEqual(n.work.done, []);
+});
+
 // ---------- сохранение ----------
 run('сохранение и код переноса возвращают то же самое', ({ make, hero, State }) => {
   const { state: S, game: g } = make(hero(20, 2)); S.addShadow(foe(g), 1); S.s.gold = 777; S.save(); const was = JSON.parse(JSON.stringify(S.s));
@@ -341,7 +390,7 @@ const v1 = (o = {}) => ({ v: 1, awake: true, lvl: 22, xp: 40, pts: 3, sp: 2, sta
 run('перенос v1 → v2: весь прогресс на месте, старое сохранение не тронуто', ({ State, storage }) => {
   const text = JSON.stringify(v1()), db = storage({ [OLD]: text }); const S = new State(() => {}), s = S.s, o = v1();
   for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'squad', 'rank', 'cleared', 'titles', 'title', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
-  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0, evolve: 0 });
+  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0 });
   for (const [i, t] of o.shadows.entries()) for (const k in t) assert.deepEqual(s.shadows[i][k], t[k], k); assert.equal(s.order, 'guard'); assert.deepEqual([s.shadows[0].rar, s.shadows[0].rank], [0, 1]);
   assert.deepEqual([s.v, s.eq.weapon, s.eq.ring1, s.eq.ring2, s.cls, s.lord, s.ore], [2, 1, 2, null, null, false, 0]); assert.equal(s.inv[0].val, 60); S.save(); assert.equal(db.data[OLD], text); assert.equal(new State(() => {}).s.lvl, 22);
 });

@@ -7,10 +7,13 @@ import { Particles, MAX } from '../particles.js';
 import { Renderer } from '../render.js';
 import { inPuddle } from '../world.js';
 import { clamp, mix } from '../math.js';
+import { cityMap, PEOPLE, WALKERS, walker, ARCH, ROAD } from '../city.js';
+import * as guilds from './guilds.js';
+import * as town from './town.js';
 import { yardMap, dungeonMap, GATE } from './maps.js';
 import { buildModels, pose } from './models.js';
-import { FOES, BOSSES, MOODS, OMENS, DUNGEONS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
-import { FOE_HP, FOE_ATK, BOSS_HP, CAPS, FIGHT, AI, RED, SHADOW } from './balance.js';
+import { SHOPS, FOES, BOSSES, MOODS, OMENS, DUNGEONS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
+import { FOE_HP, FOE_ATK, BOSS_HP, CAPS, FIGHT, AI, RED, SHADOW, TOWN } from './balance.js';
 import { castClass, arrow } from './classes.js';
 import * as fight from './combat.js';
 import * as ai from './ai.js';
@@ -51,9 +54,18 @@ export class Game {
     this.summon();
   }
   toYard() {
-    const report = rooms.finish(this);
-    this.map = yardMap(); this.pack = this.yardPack; this.gfx.setWorld(this.pack, 0); this.enter(this.map); this.sound.ambient('night'); this.S.refresh(); this.S.s.hp = this.S.d.hp; this.S.s.mp = this.S.d.mp;
+    const report = rooms.finish(this); if (this.run && !this.run.trial) town.wear(this.S.s); if (this.S.s.breach !== null) this.base = 'yard'; // прорыв бывает только во дворе
+    this.settle(this.base === 'city'); this.sound.ambient('night'); this.S.refresh(); this.S.s.hp = this.S.d.hp; this.S.s.mp = this.S.d.mp;
     const br = this.S.s.breach; if (br !== null) this.breach(br); this.S.save(); if (report) this.ui.result(report);
+  }
+  // Двор или город: в портал и обратно — откуда вышли
+  settle(city) {
+    if (city && !this.cityPack) { const m = cityMap(), b = new Builder(m.lightAt); m.build(b); this.cityPack = b.pack(); }
+    this.map = city ? cityMap() : yardMap(); this.pack = city ? this.cityPack : this.yardPack; this.gfx.setWorld(this.pack, 0); this.enter(this.map);
+  }
+  travel(city) { // пешком из двора в город и обратно
+    if (this.run || this.siege != null || this.dead) return false; const was = this.base; this.base = city ? 'city' : 'yard'; this.settle(city); if (!city && was === 'city') { [this.hero.x, this.hero.z] = [3, 7]; this.cam = [3, 0.9, 7]; }
+    if (city) this.ui.banner('ГОРОД ОХОТНИКОВ', 'Здесь безопасно'); this.S.daily(); this.S.save(); return true;
   }
   breach(rank) {
     const kinds = DUNGEONS[rank].foes; this.siege = rank;
@@ -113,13 +125,13 @@ export class Game {
     this.text(this.hero.x, 2, this.hero.z, '-' + dmg, [1, 0.35, 0.3], 0.3); if (!this.calm) this.shake = 0.14; this.sound.hurt(); this.ui.pain();
     const l = hyp(this.hero.x - x, this.hero.z - z) || 1; this.vel[0] += (this.hero.x - x) / l * 3; this.vel[1] += (this.hero.z - z) / l * 3;
     if (s.hp <= 0 && this.run?.breath) { this.run.breath = false; s.hp = Math.round(d.hp * d.last); this.iframe = 1.5; this.ui.banner('ВТОРОЕ ДЫХАНИЕ', 'Смерть отступила. Раз за портал'); this.sound.level(); }
-    if (s.hp <= 0) { s.hp = 0; this.dead = 2.2; s.count.die++; const red = this.run?.red && !this.run.done ? rooms.defeat(this) : null; this.lost = red ? red.gold : this.run?.trial || this.run?.red ? 0 : Math.round(s.gold * 0.1); if (!red) s.gold -= this.lost; this.hero.slash = null; this.ui.banner('ПОРАЖЕНИЕ', this.run?.trial ? 'Испытание можно пройти снова' : `Система вернёт вас во двор. Потеряно золота: ${this.lost}${red?.items ? `, вещей: ${red.items}` : ''}`); }
+    if (s.hp <= 0) { s.hp = 0; this.dead = 2.2; s.count.die++; const red = this.run?.red && !this.run.done ? rooms.defeat(this) : null; this.lost = red ? red.gold : this.run?.trial || this.run?.red ? 0 : Math.round(s.gold * 0.1); if (!red) s.gold -= this.lost; this.hero.slash = null; this.ui.banner('ПОРАЖЕНИЕ', this.run?.trial ? 'Испытание можно пройти снова' : `Система вернёт вас назад. Потеряно золота: ${this.lost}${red?.items ? `, вещей: ${red.items}` : ''}`); }
     return true;
   }
   kill(u, by) {
     const S = this.S, s = S.s, g = GRADE[u.grade]; u.hp = 0; u.state = 'dead'; u.st = 0; u.wind = u.hit = 0; u.bleed = 0;
     const can = s.skills.call && !u.K.noShadow && !u.adds && !this.run?.trial; u.corpse = can ? (u.K.boss ? 60 : 11) : 0.01;
-    const xp = Math.round((10 + u.lvl * 6) * g.xp * (u.adds ? 0.3 : 1) * S.d.xp * (this.run?.mod.xp ?? 1) * (this.run?.red ? RED.xp : 1)), gold = Math.round((3 + u.lvl * 1.3) * g.xp * (0.7 + R() * 0.6) * (u.adds ? 0.3 : 1) * S.d.gold * (this.run?.mod.gold ?? 1)); s.gold += gold; s.count.kill++; s.daily.kill++; if (this.run) { this.run.kills++; this.run.xp += xp; this.run.gold += gold; }
+    const xp = Math.round((10 + u.lvl * 6) * g.xp * (u.adds ? 0.3 : 1) * S.d.xp * (this.run?.mod.xp ?? 1) * (this.run?.red ? RED.xp : 1)), gold = Math.round((3 + u.lvl * 1.3) * g.xp * (0.7 + R() * 0.6) * (u.adds ? 0.3 : 1) * S.d.gold * (this.run?.mod.gold ?? 1)); s.gold += gold; s.count.kill++; s.daily.kill++; if (u.grade === 1) s.count.elite++; if (this.run) { this.run.kills++; this.run.xp += xp; this.run.gold += gold; }
     if (S.d.reap) s.hp = Math.min(S.d.hp, s.hp + S.d.hp * S.d.reap);
     for (let i = 0; i < 26; i++) this.fx.add([u.x + (R() - 0.5) * 0.5, 0.3 + R() * u.scale, u.z + (R() - 0.5) * 0.5], [(R() - 0.5) * 2, 0.6 + R() * 1.6, (R() - 0.5) * 2], 0.7 + R() * 0.8, ROW.rune, RANK_RGB[u.rank ?? 0], 0.12, { glow: 0.9 });
     if (u.mood === 'blast') this.zones.push({ side: 'foe', act: 'burst', x: u.x, z: u.z, r: AI.blastR, t: 0, dur: 0.9, dmg: u.atk * AI.blast, fire: true });
@@ -167,7 +179,7 @@ export class Game {
     if (id === 'call') ok = this.call(l);
     if (id === 'cls') { ok = castClass(this, l, { atk: S.d.atk * pow, mag }); if (!ok) this.ui.flash('Рядом нет врагов'); }
     if (id === 'ult') { const list = this.foes().filter(f => hyp(f.x - h.x, f.z - h.z) < 10); if (!list.length) { this.ui.flash('Рядом нет врагов'); return; } this.freeze = 1.5; this.ultHits = { n: 16, t: 0, list, dmg: (S.d.atk * 0.9 + mag * 0.5) * pow }; this.ui.banner('КОНЕЦ НОЧИ', ''); }
-    if (!ok) return; s.mp -= mp; this.cds[id] = q.cd * (1 - 0.04 * (l - 1)) * (1 - S.d.cdr); this.sound[id === 'call' ? 'shadow' : 'magic']();
+    if (!ok) return; s.mp -= mp; s.count.cast++; this.cds[id] = q.cd * (1 - 0.04 * (l - 1)) * (1 - S.d.cdr); this.sound[id === 'call' ? 'shadow' : 'magic']();
   }
   call(l) {
     const h = this.hero, S = this.S, dead = this.units.filter(u => u.side === 'foe' && u.hp <= 0 && u.corpse > 0.1 && !u.taken && hyp(u.x - h.x, u.z - h.z) < 5);
@@ -274,7 +286,7 @@ export class Game {
     if (this.dodge.t > 0) { vx = this.dodge.dx * 11; vz = this.dodge.dz * 11; for (let q = 0; q < 4; q++) this.fx.add([h.x + (R() - 0.5) * 0.3, R() * 1.6, h.z + (R() - 0.5) * 0.3], [0, 0, 0], 0.3, ROW.cloth, [0.6, 0.62, 0.8], 0.09); }
     else if (hyp(vx, vz) > 0.1 && !h.slash) h.yaw = turn(h.yaw, Math.atan2(vx, vz), k);
     [h.x, h.z] = this.map.move(h.x + (vx + this.vel[0]) * heroDt, h.z + (vz + this.vel[1]) * heroDt, h.x, h.z);
-    const ev = h.update(Math.max(heroDt, 1e-4), vx, vz); if (ev === 'hit') this.slashHit(); else if (ev === 'swing') { this.aim(); this.sound.swing(); } else if (ev === 'step' && this.map.mode === 0 && inPuddle(h.x, h.z)) { this.fx.splash(h.x, h.z); this.sound.splash(); }
+    const ev = h.update(Math.max(heroDt, 1e-4), vx, vz); if (ev === 'hit') this.slashHit(); else if (ev === 'swing') { this.aim(); this.sound.swing(); } else if (ev === 'step' && this.map.mode === 0 && (this.map.wet ?? inPuddle)(h.x, h.z)) { this.fx.splash(h.x, h.z); this.sound.splash(); }
     const [b0, b1] = h.blade; if (h.cutting && this.blade) for (let q = 0; q < 26; q++) { const u = R(), v = 0.3 + 0.7 * R(); this.fx.trail([0, 1, 2].map(n => mix(mix(this.blade[0][n], b0[n], u), mix(this.blade[1][n], b1[n], u), v))); } this.blade = [b0, b1];
 
     // Завершающий навык
@@ -307,12 +319,15 @@ export class Game {
   world(dt) {
     const h = this.hero, s = this.S.s, run = this.run; this.action = null;
     const room = this.map.roomAt(h.x, h.z); if (room) room.seen = true;
-    for (const c of this.chests) { c.lid = Math.min(1, c.lid + (c.open ? dt * 3 : 0)); if (c.open || this.dead || hyp(c.x - h.x, c.z - h.z) > 1.3) continue; if (c.guard && this.foes().some(f => f.room === c.guard)) { this.ui.flash('Сначала победите стражу сундука'); continue; } if (c.mimic) { rooms.reveal(this, c); continue; } c.open = true; const g = Math.round(run.mod.gold * (25 + run.rank * 60) * (c.rich ? 3 : 1) * (0.8 + R() * 0.5)); s.gold += g; run.gold += g; this.ui.toast(`Сундук: +${g} золота`); this.loot(run.rank, c.rich ? 0.2 : 0.04); if (c.rich) this.loot(run.rank, 0.1); if (s.potions < 5) s.potions++; }
+    for (const c of this.chests) { c.lid = Math.min(1, c.lid + (c.open ? dt * 3 : 0)); if (c.open || this.dead || hyp(c.x - h.x, c.z - h.z) > 1.3) continue; if (c.guard && this.foes().some(f => f.room === c.guard)) { this.ui.flash('Сначала победите стражу сундука'); continue; } if (c.mimic) { rooms.reveal(this, c); continue; } c.open = true; s.count.chest++; s.herb += TOWN.chestHerb * (c.rich ? 2 : 1); const g = Math.round(run.mod.gold * (25 + run.rank * 60) * (c.rich ? 3 : 1) * (0.8 + R() * 0.5)); s.gold += g; run.gold += g; this.ui.toast(`Сундук: +${g} золота, трава +${TOWN.chestHerb * (c.rich ? 2 : 1)}`); this.loot(run.rank, c.rich ? 0.2 : 0.04); if (c.rich) this.loot(run.rank, 0.1); if (s.potions < 5) s.potions++; }
     if (run) {
       if (!run.done && !this.dead) { run.t -= dt; if (run.t <= 0 && run.trial) { this.ui.banner('ВРЕМЯ ВЫШЛО', 'Испытание можно пройти снова'); this.toYard(); return; } if (run.t <= 0) { s.breach = run.rank; s.siege = 7; if (run.red) s.red = null; this.toYard(); return; } }
       if (this.exit) { this.exit.t += dt; if (hyp(this.exit.x - h.x, this.exit.z - h.z) < 1.9) this.action = { id: 'leave', text: 'Выйти' }; }
       if (!this.action) { this.action = rooms.action(this); if (this.action && this.hinted !== this.action.a) { this.hinted = this.action.a; this.ui.toast(this.action.hint, '#aef3e6'); } }
-    } else if (hyp(GATE[0] - h.x, GATE[1] - h.z) < 2.6 && this.siege == null) this.action = { id: 'gate', text: 'Портал' };
+    } else if (this.map.city) {
+      const near = PEOPLE.map(p => [p, hyp(p.x - h.x, p.z - h.z)]).sort((a, b) => a[1] - b[1])[0]; if (near[1] < 2) this.action = { id: 'shop', shop: near[0].shop, text: SHOPS[near[0].shop].call }; else if (hyp(ARCH[0] - h.x, ARCH[1] - h.z) < 2.6) this.action = { id: 'gate', text: 'Портал' }; else if (hyp(ROAD[0] - h.x, ROAD[1] - h.z) < 1.3) this.action = { id: 'home', text: 'Домой' };
+      for (const [i, w] of WALKERS.entries()) { const p = walker(w, this.time); if (hyp(p.x - h.x, p.z - h.z) < 1.4) { if (this.heard !== i) { this.heard = i; this.ui.toast(`«${w.line}»`, '#d8d0f0'); } } else if (this.heard === i && hyp(p.x - h.x, p.z - h.z) > 4) this.heard = null; }
+    } else if (this.siege == null) { if (hyp(GATE[0] - h.x, GATE[1] - h.z) < 2.6) this.action = { id: 'gate', text: 'Портал' }; else if (hyp(3 - h.x, 8.6 - h.z) < 1.7) this.action = { id: 'city', text: 'В город' }; }
   }
 
   use() { rooms.use(this); }
@@ -341,7 +356,12 @@ export class Game {
     for (const c of this.chests) { actors.push({ model: 'chest', bones: pose('chest', { ...c, yaw: 0, scale: 1.15, t: 0 }), lit: lit(c.x, c.z), tint: c.rich ? [0.75, 0.55, 1, 0.5] : null }); if (!c.open) put([c.x, 0.5, c.z], ROW.halo, [0.13, 0.1, 0.04], 0.16, 1, 0.5); }
     for (const d of this.map.doors ?? []) if (d.hp > 0) actors.push({ model: 'crack', bones: pose('crack', { x: d.x, z: d.z, yaw: d.side ? Math.PI / 2 : 0, scale: 1, t: 0 }), lit: lit(d.x, d.z), tint: d.kind === 'lock' ? [1, 0.8, 0.3, 0.6] : d.kind === 'seal' ? [1, 0.15, 0.2, 0.75] : null });
     const gate = (x, z, rank, t, col = RANK_RGB[rank]) => actors.push({ model: 'portal', bones: pose('portal', { x, y: 1.55, z, yaw: 0.25, scale: 1, t }), lit: [1, 1, 1], tint: [...col, 1], fade: clamp(1 - t * 1.2, 0, 1) });
-    if (!this.run) gate(...GATE, this.S.s.rank, this.time + 1, this.S.s.red !== null ? [1, 0.1 + 0.1 * Math.sin(this.time * 4), 0.12] : undefined); if (this.exit) gate(this.exit.x, this.exit.z, this.run.rank, this.exit.t);
+    if (this.map.city) { // жители: повёрнуты к герою, когда он рядом
+      for (const p of PEOPLE) if (SHOPS[p.shop].model) { const d = hyp(h.x - p.x, h.z - p.z), yaw = d < 4 ? Math.atan2(h.x - p.x, h.z - p.z) : p.yaw; actors.push({ model: SHOPS[p.shop].model, bones: pose(SHOPS[p.shop].model, { x: p.x, z: p.z, yaw, scale: 1, t: this.time + p.x }), lit: lit(p.x, p.z) }); }
+      for (const w of WALKERS) { const p = walker(w, this.time); actors.push({ model: w.model, bones: pose(w.model, { ...p, scale: 0.95, t: this.time }), lit: lit(p.x, p.z) }); }
+      const done = guilds.active(S.s).some(c => c.ready), up = S.rankUp()?.ready; for (const p of PEOPLE) if ((p.shop === 'guild' && (done || up)) || (p.shop === 'board' && done)) word(p.x, 2.5 + Math.sin(this.time * 3) * 0.08, p.z, '!', [1, 0.85, 0.25], 0.55);
+    } else if (!this.run && this.siege == null) for (let i = 0; i < 9; i++) { const k = (this.time * 0.35 + i / 9) % 1; put([3 + (i % 3 - 1) * 0.35, 0.06, 7.2 + k * 2.8], ROW.rune, [1, 0.75, 0.35], 0.17 * Math.sin(k * Math.PI), 1, 0.4); } // дорожка в город
+    if (!this.run) gate(...(this.map.city ? [ARCH[0], ARCH[1]] : GATE), this.S.s.rank, this.time + 1, this.S.s.red !== null ? [1, 0.1 + 0.1 * Math.sin(this.time * 4), 0.12] : undefined); if (this.exit) gate(this.exit.x, this.exit.z, this.run.rank, this.exit.t);
     if (this.shield) for (let i = 0; i < 40; i++) { const q = i * 2.4 + this.time * 2, y = i / 40 * 1.9, r = 0.62 * Math.sin((0.15 + i / 40 * 0.7) * Math.PI) + 0.1; put([h.x + Math.cos(q) * r, y, h.z + Math.sin(q) * r], ROW.rune, [1, 0.85, 0.45], 0.13, 1, 0.5); }
     if (this.guard.t > 0) for (let i = 0; i < 26; i++) { const k = i / 25 - 0.5, a = h.yaw + k * 1.7, ok = FIGHT.stance - this.guard.t < FIGHT.window; put([h.x + Math.sin(a) * 0.75, 0.55 + (i % 4) * 0.28, h.z + Math.cos(a) * 0.75], ROW.blade, ok ? [1, 0.95, 0.7] : [0.5, 0.55, 0.75], 0.17, 1, 0.8); }
     if (this.counter > 0) for (let i = 0; i < 10; i++) { const q = -this.time * 6 + i * 0.63; put([h.x + Math.cos(q) * 0.5, 1.1, h.z + Math.sin(q) * 0.5], ROW.blade, [1, 0.95, 0.7], 0.14, 1, 0.6); }

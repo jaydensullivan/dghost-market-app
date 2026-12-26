@@ -172,6 +172,11 @@ export const UNIQUES = {
   shade: { name: 'Теневой Кинжал', how: 'Собрать 12 теней', test: s => s.shadows.length >= 12, slot: 'off', type: 1, rank: 3, rar: 5, bon: { int: 12, per: 10 }, fx: ['dusk', 'swift'] },
   abyss: { name: 'Посох Бездны', how: 'Закрыть портал ранга A три раза', test: s => s.cleared[4] >= 3, slot: 'weapon', type: 3, rank: 4, rar: 6, bon: { int: 24, vit: 10 }, fx: ['swift', 'spring'] },
   crimson: { name: 'Багровый Венец', how: 'Закрыть три красных портала', test: s => s.count.red >= 3, slot: 'helm', type: 0, rank: 2, rar: 5, bon: { str: 10, vit: 10, per: 6 }, fx: ['ward', 'edge'] },
+  g_scouts: { name: 'Компас Стёртых карт', how: 'Пятый уровень у Следопытов', test: s => s.rep.scouts >= 1500, slot: 'relic', type: 0, rank: 3, rar: 5, bon: { per: 16, agi: 8 }, fx: ['greed', 'swift'] },
+  g_blades: { name: 'Знамя Рассвета', how: 'Пятый уровень у Клинков Рассвета', test: s => s.rep.blades >= 1500, slot: 'relic', type: 0, rank: 3, rar: 5, bon: { str: 16, vit: 8 }, fx: ['edge', 'vamp'] },
+  g_circle: { name: 'Осколок звезды', how: 'Пятый уровень у Звёздного Круга', test: s => s.rep.circle >= 1500, slot: 'relic', type: 0, rank: 3, rar: 5, bon: { int: 18, per: 6 }, fx: ['spring', 'swift'] },
+  g_hunt: { name: 'Череп безымянного', how: 'Пятый уровень у Охоты на стражей', test: s => s.rep.hunt >= 1500, slot: 'relic', type: 0, rank: 3, rar: 5, bon: { str: 12, per: 12 }, fx: ['edge', 'thorn'] },
+  g_coin: { name: 'Весы Торгового Дома', how: 'Пятый уровень у Торгового Дома', test: s => s.rep.coin >= 1500, slot: 'relic', type: 0, rank: 3, rar: 5, bon: { vit: 12, per: 12 }, fx: ['greed', 'ward'] },
   void: { name: 'Клинок Пустоты', how: 'Закрыть портал ранга S три раза', test: s => s.cleared[5] >= 3, slot: 'weapon', type: 0, rank: 5, rar: 6, bon: { str: 26, agi: 16, per: 12 }, fx: ['vamp', 'edge', 'dusk'] },
 };
 export const WEAPON_ATK = [6, 16, 32, 55, 85, 130], ARMOR_DEF = [4, 9, 16, 26, 38, 54];
@@ -201,6 +206,38 @@ export const SHADE_LORE = {
   boss0: 'Сторожил склеп, забыв, кого в нём хоронят.', boss1: 'Вожак, которого боялась собственная стая.', boss2: 'Вождь, помнивший имя того, кто носил Систему до вас.', boss3: 'Последний магистр ордена. Преклонил колено второй раз в жизни.', boss4: 'Спал под городом Древних и видел, как рвётся мир.', boss7: 'Казнил тех, кто пытался выйти из красного портала.',
 };
 
+// Гильдии города. mod — бонус за каждый уровень репутации, title и relic — награды за 3 и 5 уровень
+export const GUILDS = {
+  scouts: { name: 'Следопыты', sym: '◇', col: '#7ff0d0', spec: 'Исследователи', text: 'Ищут то, что стёрли с карт.', perk: 'шанс редких вещей', per: '+3%', mod: { itemLuck: 0.005 } },
+  blades: { name: 'Клинки Рассвета', sym: '†', col: '#ff8d7c', spec: 'Бойцы', text: 'Верят, что любой портал закрывается сталью.', perk: 'урон', per: '+1%', mod: { atk: 0.01 } },
+  circle: { name: 'Звёздный Круг', sym: '✶', col: '#b9a0ff', spec: 'Маги', text: 'Изучают Систему и тех, кого она выбрала.', perk: 'урон навыков', per: '+1,5%', mod: { mag: 0.015 } },
+  hunt: { name: 'Охота на стражей', sym: '▲', col: '#ffb44d', spec: 'Охотники на боссов', text: 'Берутся только за тех, у кого есть имя.', perk: 'урон крита', per: '+2%', mod: { critMul: 0.02 } },
+  coin: { name: 'Торговый Дом', sym: '●', col: '#ffe08a', spec: 'Торговцы', text: 'Знают цену всему, что выносят из порталов.', perk: 'золото с врагов', per: '+2%, цены в лавках −3%', mod: { gold: 0.02 } },
+};
+// Контракты: key — счётчик (rank — порталы ранга на день контракта), # — сколько, @ — ранг, from — с какого ранга предлагают
+export const CONTRACTS = {
+  scouts: [{ key: 'chest', need: 3, text: 'Открыть сундуки: #' }, { key: 'secret', need: 1, text: 'Найти секретную комнату' }, { key: 'rank', need: 1, text: 'Закрыть портал ранга @' }],
+  blades: [{ key: 'kill', need: 25, text: 'Победить врагов: #' }, { key: 'elite', need: 2, text: 'Победить элитных врагов: #' }, { key: 'parry', need: 6, text: 'Отразить удары блоком: #' }],
+  circle: [{ key: 'cast', need: 15, text: 'Применить навыки: #' }, { key: 'perfect', need: 4, text: 'Уклониться в последний миг: #' }, { key: 'extract', need: 2, from: 1, text: 'Извлечь тени: #' }],
+  hunt: [{ key: 'rank', need: 2, text: 'Победить стражей ранга @: #' }, { key: 'fine', need: 1, text: 'Закрыть портал с оценкой A или S' }, { key: 'clear', need: 2, text: 'Победить любых стражей: #' }],
+  coin: [{ key: 'earn', need: 250, text: 'Вынести из закрытых порталов золота: #' }, { key: 'forge', need: 3, text: 'Поработать в кузнице, раз: #' }, { key: 'chest', need: 4, text: 'Открыть сундуки: #' }],
+};
+// Особые поручения на неделю
+export const ORDERS_BIG = [{ key: 'clear', need: 6, text: 'Закрыть порталы: #' }, { key: 'kill', need: 120, text: 'Победить врагов: #' }, { key: 'elite', need: 8, text: 'Победить элитных врагов: #' }, { key: 'secret', need: 3, text: 'Найти секретные комнаты: #' }, { key: 'fine', need: 3, from: 1, text: 'Закрыть порталы с оценкой A или S: #' }, { key: 'red', need: 1, from: 1, text: 'Закрыть красный портал' }];
+// Жители города из рейтинга: имя, ранг, боевая мощь
+export const HUNTERS = [['Вейра Стальная', 5, 5200], ['Ормунд Седой', 5, 4100], ['Кассий Звездочёт', 4, 3000], ['Лиана Тихий Шаг', 3, 2100], ['Брандт Молот', 3, 1500], ['Рун Одноглазый', 2, 1000], ['Мира Искра', 1, 620], ['Тобиас', 1, 400], ['Юный Пек', 0, 230]];
+// Настои действуют несколько порталов подряд
+export const TONICS = {
+  power: { name: 'Настой силы', text: '+12% урона и урона навыков', mod: { atk: 0.12, mag: 0.12 } }, stone: { name: 'Настой камня', text: '+10% здоровья и +15% защиты', mod: { hp: 0.1, def: 0.15 } },
+  wind: { name: 'Настой ветра', text: '+8% скорости, выносливость быстрее на 25%', mod: { speed: 0.08, stRegen: 0.25 } }, fortune: { name: 'Настой удачи', text: '+20% золота, редкие вещи чаще', mod: { gold: 0.2, itemLuck: 0.04 } },
+  dusk: { name: 'Настой сумерек', text: '+15% урона и здоровья теней', call: true, mod: { army: 0.15, armyHp: 0.15 } },
+};
+export const SHOPS = {
+  guild: { name: 'Гильдия охотников', who: 'Мастер Эдрик', model: 'npc_master', call: 'Гильдия', says: 'Ранг говорит, куда вас пустят. Контракт — зачем вам туда идти.' }, board: { name: 'Доска заданий', call: 'Доска', says: 'Бумага намокла от дождя, но чернила держатся.' },
+  smith: { name: 'Кузнец', who: 'Хальга', model: 'npc_smith', call: 'Кузнец', says: 'Сталь помнит, как её держали. Показывайте.' }, trade: { name: 'Торговец', who: 'Саид', model: 'npc_trader', call: 'Торговец', says: 'Беру всё, что вы не можете унести. Кроме долгов.' },
+  brew: { name: 'Алхимик', who: 'Ивейн', model: 'npc_alchemist', call: 'Алхимик', says: 'Горькое помогает. Сладкое продают на другой стороне площади.' },
+};
+
 export const STORY = [
   { name: 'Первый портал', text: 'Когда-то мир был одной книгой. Её разорвали, и из разрыва полезли те, кого вычеркнули. Закройте портал ранга E.', goal: s => [+(s.cleared[0] > 0), 1], xp: 150, gold: 80 },
   { name: 'Тот, кто поднимает', text: 'Система открыла вам то, чего нет ни у одного охотника. Извлеките свою первую тень.', goal: s => [Math.min(1, s.count.extract), 1], xp: 250, gold: 120 },
@@ -225,5 +262,10 @@ export const TITLES = [
   { id: 'legion', name: 'Голос легиона', how: 'Возвысить тень до генерала', test: s => s.shadows.some(t => t.grade >= 3), bonus: { int: 12, per: 6 } },
   { id: 'red', name: 'Вышедший из красного', how: 'Закрыть красный портал', test: s => s.count.red >= 1, bonus: { str: 6, vit: 6 } },
   { id: 'pure', name: 'Безупречный', how: 'Получить оценку S', test: s => s.best.includes(5), bonus: { agi: 8, per: 4 } },
+  { id: 'g_scouts', name: 'Проводник', how: 'Третий уровень у Следопытов', test: s => s.rep.scouts >= 500, bonus: { per: 5 } },
+  { id: 'g_blades', name: 'Клинок Рассвета', how: 'Третий уровень у Клинков Рассвета', test: s => s.rep.blades >= 500, bonus: { str: 5 } },
+  { id: 'g_circle', name: 'Звёздный ученик', how: 'Третий уровень у Звёздного Круга', test: s => s.rep.circle >= 500, bonus: { int: 5 } },
+  { id: 'g_hunt', name: 'Гроза стражей', how: 'Третий уровень у Охоты на стражей', test: s => s.rep.hunt >= 500, bonus: { agi: 5 } },
+  { id: 'g_coin', name: 'Партнёр Дома', how: 'Третий уровень у Торгового Дома', test: s => s.rep.coin >= 500, bonus: { vit: 5 } },
   { id: 'king', name: 'Владыка двух миров', how: 'Победить Первого Охотника', test: s => s.cleared[5] > 0, bonus: { str: 20, vit: 20 } },
 ];

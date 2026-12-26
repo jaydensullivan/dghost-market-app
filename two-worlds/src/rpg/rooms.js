@@ -101,7 +101,7 @@ export function score(run, hp) {
 }
 export function finish(g) { // считается один раз, при выходе из закрытого портала
   const run = g.run; if (!run?.done || run.trial || run.grade) return null; const s = g.S.s;
-  run.grade = score(run, g.S.d.hp); run.prize = Math.round(run.gold * GRADE.gold[run.grade]); s.gold += run.prize;
+  run.grade = score(run, g.S.d.hp); run.prize = Math.round(run.gold * GRADE.gold[run.grade]); s.gold += run.prize; s.count.earn += run.gold + run.prize; if ('SA'.includes(run.grade)) s.count.fine++;
   const n = 5 - 'SABCD'.indexOf(run.grade); if (n > s.best[run.rank]) { s.best[run.rank] = n; run.record = true; } g.S.check(); return run;
 }
 export function defeat(g) { // поражение в красном портале забирает половину добычи этого захода, но не больше
