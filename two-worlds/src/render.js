@@ -3,6 +3,7 @@ import { drawAtlas, COLS, ROWS } from './glyphs.js';
 import { GLYPH_BYTES } from './builder.js';
 import { CAM, MOON } from './camera.js';
 import { MAX } from './particles.js';
+import { visible } from './cull.js';
 
 const v3 = a => `vec3(${a.map(x => x.toFixed(5)).join(',')})`;
 const COMMON = nb => `#version 300 es
@@ -110,7 +111,7 @@ export class Renderer {
   constructor(canvas, world, boneCount, { skirt = -1, mode = 0, models = {} } = {}) {
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('webgl2');
-    Object.assign(this, { canvas, gl, nb: boneCount, quality: 1, mode, models: {} });
+    Object.assign(this, { canvas, gl, nb: boneCount, quality: 1, mirrorEvery: 1, tick: 0, mode, models: {} });
     this.pGlyph = this.program(GLYPH_VS(boneCount, skirt), GLYPH_FS);
     this.pSolid = this.program(SOLID_VS(boneCount, skirt), SOLID_FS);
     this.pBlur = this.program(QUAD_VS, BLUR_FS);
@@ -145,22 +146,32 @@ export class Renderer {
   glyphArray(data, usage) {
     const gl = this.gl, v = gl.createVertexArray(), b = gl.createBuffer();
     gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage);
-    [[3, gl.FLOAT, false, 0], [4, gl.BYTE, false, 12], [4, gl.UNSIGNED_BYTE, true, 16], [4, gl.UNSIGNED_BYTE, true, 20], [2, gl.UNSIGNED_BYTE, false, 24]].forEach(([n, t, norm, off], i) => {
-      gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, GLYPH_BYTES, off); gl.vertexAttribDivisor(i, 1);
-    });
+    this.point(0); for (let i = 0; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribDivisor(i, 1); }
     return [v, b];
+  }
+  point(first) { // с какого символа набора читать
+    const gl = this.gl;
+    [[3, gl.FLOAT, false, 0], [4, gl.BYTE, false, 12], [4, gl.UNSIGNED_BYTE, true, 16], [4, gl.UNSIGNED_BYTE, true, 20], [2, gl.UNSIGNED_BYTE, false, 24]].forEach(([n, t, norm, off], i) => gl.vertexAttribPointer(i, n, t, norm, GLYPH_BYTES, first * GLYPH_BYTES + off));
+  }
+  // Карта: только куски, попавшие в кадр. На рифе всё колышется, там рисуем целиком.
+  ground(f, zx, zy, mirror) {
+    const gl = this.gl, w = this.world, limit = mirror ? w.mirrorCount : w.count; gl.bindVertexArray(w.vg);
+    if (this.mode === 1) { gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, limit); this.drawn = limit; return; }
+    gl.bindBuffer(gl.ARRAY_BUFFER, w.bg); let sum = 0;
+    for (const r of visible(w.cells, f.center, zx, zy, mirror, limit)) { const n = Math.min(r.count, limit - r.from); this.point(r.from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); sum += n; }
+    this.drawn = sum;
   }
   // Набор символов и тел в памяти видеокарты: карта или модель существа.
   upload(pack) {
     const gl = this.gl, [vg, bg] = this.glyphArray(pack.glyphs, gl.STATIC_DRAW), vs = gl.createVertexArray(), bs = gl.createBuffer();
     gl.bindVertexArray(vs); gl.bindBuffer(gl.ARRAY_BUFFER, bs); gl.bufferData(gl.ARRAY_BUFFER, pack.solids, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-    return { vg, bg, vs, bs, count: pack.count, mirrorCount: pack.mirrorCount, solids: pack.solids.length / 4 };
+    return { vg, bg, vs, bs, count: pack.count, mirrorCount: pack.mirrorCount, cells: pack.cells, solids: pack.solids.length / 4 };
   }
   setWorld(pack, mode = this.mode) {
     const gl = this.gl, w = this.world;
     if (w) { gl.deleteVertexArray(w.vg); gl.deleteVertexArray(w.vs); gl.deleteBuffer(w.bg); gl.deleteBuffer(w.bs); }
-    this.world = this.upload(pack); this.mode = mode; this.count = pack.count;
+    this.world = this.upload(pack); this.mode = mode; this.count = pack.count; this.fresh = true;
   }
   target(w, h, depth) {
     const gl = this.gl, tex = gl.createTexture(), fb = gl.createFramebuffer();
@@ -180,7 +191,7 @@ export class Renderer {
     if (this.canvas.width === w && this.canvas.height === h && this.scene) return;
     const gl = this.gl;
     this.release();
-    this.canvas.width = w; this.canvas.height = h;
+    this.canvas.width = w; this.canvas.height = h; this.fresh = true;
     this.scene = this.target(w, h, true);
     this.g1 = this.target(Math.ceil(w / 4), Math.ceil(h / 4)); this.g2 = this.target(this.g1.w, this.g1.h);
     this.mir = this.target(Math.ceil(w / 3), Math.ceil(h / 3), true); this.m1 = this.target(this.g1.w, this.g1.h); this.m2 = this.target(this.g1.w, this.g1.h);
@@ -217,7 +228,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.atlas); gl.uniform1i(u.uA, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.m2.tex); gl.uniform1i(u.uR, 1);
     gl.uniform4f(u.uTint, 0, 0, 0, 0);
-    gl.bindVertexArray(this.world.vg); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, mirror ? this.world.mirrorCount : this.world.count);
+    this.ground(f, zx, zy, mirror);
     for (const a of actors) {
       const m = this.models[a.model];
       gl.uniform1i(u.uBase, a.base); gl.uniform4f(u.uFx, a.flash ?? 0, a.fade ?? 0, a.hero ? 1 : 0, 0); gl.uniform4fv(u.uTint, a.tint ?? [0, 0, 0, 0]); gl.uniform3fv(u.uHeroLit, a.lit);
@@ -231,7 +242,7 @@ export class Renderer {
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     };
     // Отражение: тот же мир, перевёрнутый под землю, в уменьшенный буфер и слегка размытый.
-    if (this.mode === 0) {
+    if (this.mode === 0 && (this.fresh || this.tick++ % this.mirrorEvery === 0)) { this.fresh = false; // слабому телефону хватает отражения раз в несколько кадров
     mirror = true; world(this.mir); mirror = false;
     this.pass(this.pBlur, this.mir, this.m1, q => { gl.uniform2f(q.uD, 0.45 / this.m1.w, 0); gl.uniform1f(q.uK, 0); });
     this.pass(this.pBlur, this.m1, this.m2, q => { gl.uniform2f(q.uD, 0, 0.9 / this.m1.h); gl.uniform1f(q.uK, 0); });

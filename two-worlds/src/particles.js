@@ -6,8 +6,8 @@ export const MAX = 7000;
 const UP = [0, 1, 0], ONE = [1, 1, 1], R = (a = 1) => (Math.random() - 0.5) * 2 * a;
 
 export class Particles {
-  constructor() { this.list = []; this.data = new DataView(new ArrayBuffer(MAX * GLYPH_BYTES)); }
-  add(p, v, life, row, col, size, o = {}) { if (this.list.length < 3200) this.list.push({ p, v, life, age: 0, row, col, size, g: 0, drag: 1, r: Math.random(), glow: 1, ...o }); }
+  constructor() { this.list = []; this.thin = 1; this.data = new DataView(new ArrayBuffer(MAX * GLYPH_BYTES)); }
+  add(p, v, life, row, col, size, o = {}) { if (this.list.length < 3200 * this.thin && (this.thin === 1 || Math.random() < this.thin)) this.list.push({ p, v, life, age: 0, row, col, size, g: 0, drag: 1, r: Math.random(), glow: 1, ...o }); }
   spark(p, k = 1) { this.add([...p], [R(k), Math.random() * 1.6 * k, R(k)], 0.4 + Math.random() * 0.6, ROW.spark, Math.random() < 0.5 ? [1, 0.72, 0.12] : [1, 0.4, 0.08], 0.09 + Math.random() * 0.06, { g: 3.5 }); }
   trail(p) { this.add([...p], [R(0.1), R(0.1), R(0.1)], 0.16 + Math.random() * 0.12, ROW.blade, [1, 0.66, 0.58], 0.085); }
   burst(x, z, dx, dz) {

@@ -22,7 +22,7 @@ const sparks = (g, x, z, n) => { for (let i = 0; i < n; i++) { const a = R() * 6
 export function meet(g, by, act) {
   if (g.guard.t <= 0) return null; if (UNPARRY.has(act)) return null; const early = F.stance - g.guard.t; if (early > F.window) return 'block';
   const h = g.hero; g.guard = { t: 0, cd: 0.15 }; g.st = Math.min(g.S.d.st, g.st + F.parryBack); g.counter = F.counter; g.slow = Math.max(g.slow, 0.35); g.stop = 0.07; g.iframe = 0.35;
-  sparks(g, h.x + Math.sin(h.yaw) * 0.7, h.z + Math.cos(h.yaw) * 0.7, 60); g.sound.parry(); g.ui.flash('Парирование: контратака!'); g.S.s.count.parry++;
+  sparks(g, h.x + Math.sin(h.yaw) * 0.7, h.z + Math.cos(h.yaw) * 0.7, 60); g.sound.parry(); g.feel('hit'); g.ui.flash('Парирование: контратака!'); g.S.s.count.parry++;
   // Отбитый снаряд летит обратно (game.js), а стрелка на расстоянии не оглушает
   if (by && by.hp > 0 && act !== 'shot') { by.shield = 0; by.poise = 0; by.state = 'chase'; by.wind = by.hit = 0; by.dash = 0; if (by.K.boss) { by.open = F.bossOpen; by.stun = F.bossStun; } else by.stun = Math.max(by.stun, F.stun); }
   g.S.check(); return 'parry';

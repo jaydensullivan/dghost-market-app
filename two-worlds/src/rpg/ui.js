@@ -9,11 +9,14 @@ import * as tale from './tale.js';
 import * as events from './events.js';
 import { trapped, bossOf } from './rooms.js';
 import { cost, can, chance, oreOf } from './items.js';
+import * as menu from './menuui.js';
 
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), N = v => Math.max(0, Math.ceil(v)).toLocaleString('ru-RU');
 const clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, P = v => Math.round(v * 100) + '%';
 const TABS = [['hero', 'Герой'], ['bag', 'Вещи'], ['skill', 'Навыки'], ['army', 'Тени'], ['quest', 'Задания'], ['guild', 'Гильдии'], ['gate', 'Порталы'], ['more', 'Ещё']];
 const bar = (v, m, c) => `<i class="bar ${c}"><i style="width:${Math.min(100, Math.max(0, v / m * 100)).toFixed(1)}%"></i></i>`;
+
+const NEWS = { info: 0, loot: 1, up: 2, danger: 3, boss: 4, order: 5 }; // чем больше, тем важнее; приказ босса показываем сразу, иначе его не успеть выполнить
 
 export class UI {
   constructor(state, act) {
@@ -21,19 +24,26 @@ export class UI {
     $('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('');
     $('tabs').addEventListener('click', e => { const k = e.target.dataset?.tab; if (k) this.show(k); });
     $('body').addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && !b.disabled) this.do(b.dataset.do, b.dataset.v); });
-    $('close').addEventListener('click', () => this.hide()); $('sys').addEventListener('click', () => this.show(this.tab)); $('sysok').addEventListener('click', () => this.nextSystem());
+    $('close').addEventListener('click', () => this.close()); $('sys').addEventListener('click', () => this.show(this.tab)); $('sysok').addEventListener('click', () => this.nextSystem());
     $('orders').addEventListener('click', e => { const b = e.target.closest('[data-order]'); if (b) { this.act.order(b.dataset.order); this.orders(false); } });
-    $('hud').addEventListener('click', () => this.show('hero'));
+    $('hud').innerHTML = '<b></b><div><span></span><span></span><i class="bar hp"><i></i></i><i class="bar sh" hidden><i></i></i><i class="bar mp"><i></i></i><i class="bar st"><i></i></i><i class="bar xp"><i></i></i><small></small></div>'; this.h = { rank: $('hud').querySelector('b'), lvl: $('hud').querySelectorAll('span')[0], hp: $('hud').querySelectorAll('span')[1], gold: $('hud').querySelector('small'), bars: Object.fromEntries(['hp', 'sh', 'mp', 'st', 'xp'].map(k => [k, $('hud').querySelector('.' + k)])) };
+    $('boss').innerHTML = '<span></span><i class="bar hp"><i></i></i>'; this.h.boss = $('boss').querySelector('span'); this.h.bars.boss = $('boss').querySelector('.bar');
+    $('hud').addEventListener('click', () => this.show('hero')); this.sub = 'opt'; this.news = []; this.shown = null;
+    $('title').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) menu.choose(this, b.dataset.go); });
+    $('body').addEventListener('input', e => { const k = e.target.dataset?.opt; if (!k) return; menu.change(this, k, e.target.value); e.target.parentNode.querySelector('output').textContent = e.target.value; });
+    $('body').addEventListener('change', e => { if (e.target.dataset?.opt) { this.act.sample(e.target.dataset.opt); this.S.save(); } });
   }
-  get paused() { return this.open || !$('system').hidden || this.talk.open; }
+  get paused() { return this.open || !$('title').hidden || !$('system').hidden || this.talk.open; }
   // Ждущая сцена сюжета и весть о мировом событии: только когда вокруг спокойно и ничего не открыто
   story(g) { if (this.paused || !g.calmNow) return; const s = this.S.s, c = tale.pending(s); if (c) { saga.scene(this, c); return; } if (g.busy) return; const e = events.now(s); if (e && !e.story && !s.ev.told) { s.ev.told = true; this.toast(`Мировое событие: ${e.name}. Подробнее — «Порталы»`, '#ffcf8a'); this.act.sound.system(); } }
   show(tab) { this.tab = tab; this.open = true; $('menu').hidden = false; this.render(); $('body').scrollTop = 0; }
   visit(place) { this.place = place; this.item = null; this.show('shop'); } // лавка: экран вне вкладок, открывается только у её хозяина
   shop() { return town.shop(this); }
   guild() { return town.guilds(this); }
-  hide() { this.open = false; if (this.tab === 'shop') this.tab = 'hero'; $('menu').hidden = true; this.S.save(); }
-  toggle() { if (this.open) this.hide(); else this.show(this.tab); }
+  hide() { this.open = false; if (this.tab === 'shop') this.tab = 'hero'; $('menu').hidden = true; this.S.save(); this.from = false; }
+  close() { const back = this.from; this.hide(); if (back && !this.act.game().run) this.title(); } // открыли с заглавного экрана — вернёмся в него
+  title() { menu.title(this); }
+  toggle() { if (this.open) this.close(); else this.show(this.tab); }
 
   // Приказы теням: кнопка открывает список, клавиша T переключает по кругу
   orders(on = $('orders').hidden) { const o = this.S.s.order; $('orders').innerHTML = on ? Object.entries(ORDERS).map(([k, q]) => `<button data-order="${k}" aria-pressed="${k === o}">${q.name}</button>`).join('') : ''; $('orders').hidden = !on; }
@@ -41,15 +51,21 @@ export class UI {
 
   tint() { document.documentElement.style.setProperty('--rank', RANK_COLOR[this.S.s.rank]); } // цвет окон Системы — по рангу
   // Уведомления
-  toast(text, color = '') { const p = document.createElement('p'); p.textContent = text; if (color) p.style.color = color; $('log').append(p); while ($('log').children.length > 4) $('log').firstChild.remove(); setTimeout(() => p.remove(), 3800); }
+  toast(text, color = '') { const same = [...$('log').children].find(q => q.dataset.t === text); if (same) { same.dataset.n = 1 + Number(same.dataset.n || 1); same.textContent = `${text} ×${same.dataset.n}`; return; } const p = document.createElement('p'); p.dataset.t = p.textContent = text; if (color) p.style.color = color; $('log').append(p); while ($('log').children.length > 4) $('log').firstChild.remove(); setTimeout(() => p.remove(), 3800); }
   loot(it) { this.toast(`${RARITY[it.rar][0]}: ${it.name}`, RARITY[it.rar][1]); }
   flash(text) { if (this.ft === text && performance.now() - this.fa < 1500) return; this.ft = text; this.fa = performance.now(); this.toast(text, '#ffcf8a'); }
-  banner(a, b) { $('banner').innerHTML = `<b>${esc(a)}</b><span>${esc(b)}</span>`; $('banner').classList.remove('on'); void $('banner').offsetWidth; $('banner').classList.add('on'); }
+  // Крупные вести Системы: по очереди, важные вперёд. kind — цвет и приоритет
+  banner(a, b, kind = 'info') {
+    const q = { a, b, kind }; if (!this.shown) { this.present(q); return; } if (NEWS[kind] > NEWS[this.shown.kind] || kind === 'order') { clearTimeout(this.bt); this.present(q); return; }
+    this.news.push(q); this.news.sort((x, y) => NEWS[y.kind] - NEWS[x.kind]); this.news.length = Math.min(3, this.news.length); if (!this.hurry) { this.hurry = true; clearTimeout(this.bt); this.bt = setTimeout(() => this.nextNews(), Math.max(0, 1300 - (performance.now() - this.since))); }
+  }
+  present(q) { const e = $('banner'); this.shown = q; this.since = performance.now(); this.hurry = this.news.length > 0; e.innerHTML = `<b>${esc(q.a)}</b><span>${esc(q.b)}</span>`; e.className = q.kind; void e.offsetWidth; e.classList.add('on'); this.bt = setTimeout(() => this.nextNews(), this.hurry ? 1300 : 2600); }
+  nextNews() { this.shown = null; const q = this.news.shift(); if (q) this.present(q); else $('banner').className = ''; }
   pain() { $('pain').classList.remove('on'); void $('pain').offsetWidth; $('pain').classList.add('on'); }
   system(title, lines, button = 'Принять', then, big = '') { this.queue.push({ title, lines, button, then, big }); if ($('system').hidden) this.nextSystem(true); }
   nextSystem(first) { if (!first) { const q = this.queue.shift(); q?.then?.(); } const q = this.queue[0]; $('system').hidden = !q; if (q) { $('sysbox').innerHTML = `${q.big ? `<b class="bigrank">${esc(q.big)}</b>` : ''}<h2>${esc(q.title)}</h2>${q.lines.map(l => `<p>${esc(l)}</p>`).join('')}`; $('sysok').textContent = q.button; $('sysok').focus({ preventScroll: true }); } }
   notify(kind, v) {
-    if (kind === 'level') { this.banner(`УРОВЕНЬ ${v}`, 'Здоровье и мана восстановлены. +5 очков, +1 навык'); this.act.sound.level(); }
+    if (kind === 'level') { this.banner(`УРОВЕНЬ ${v}`, 'Здоровье и мана восстановлены. +5 очков, +1 навык', 'up'); this.act.sound.level(); }
     else if (kind === 'rank') { this.tint(); this.act.sound.level(); this.system('Повышение ранга', [`Гильдия признала вас охотником ранга ${RANKS[v]}.`, `Открыт портал «${DUNGEONS[v].name}». Место в отряде теней: +1.`, 'Кузнец может поднять ваши вещи до нового ранга.'], 'Дальше', null, RANKS[v]); }
     else if (kind === 'trial') this.toast(`Доступно испытание на ранг ${v}: откройте «Порталы»`, '#ffcf8a');
     else if (kind === 'evolve') { this.act.sound.level(); this.system('Эволюция тени', [v[0], `Теперь: ${v[1]}`, `Навык «${v[2]}» стал сильнее.`], 'Восстань'); }
@@ -66,14 +82,17 @@ export class UI {
   // Полоски и кнопки, обновляются только при изменениях
   set(id, v, f) { if (this.last[id] !== v) { this.last[id] = v; f($(id), v); } }
   frame(g) {
-    const s = this.S.s, d = this.S.d, html = (e, v) => { e.innerHTML = v; }, text = (e, v) => { e.textContent = v; };
-    this.set('hud', `<b style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</b><div><span>Ур. ${s.lvl}${s.pts + s.sp ? ' <em>+</em>' : ''}</span><span>${N(s.hp)} / ${N(d.hp)}</span>${bar(s.hp, d.hp, 'hp')}${g.shield ? bar(g.shield.hp, g.shield.max, 'sh') : ''}${bar(s.mp, d.mp, 'mp')}${bar(Math.round(g.st / d.st * 25), 25, 'st')}${bar(s.xp, this.S.need(), 'xp')}</div>`, html);
+    const s = this.S.s, d = this.S.d, text = (e, v) => { e.textContent = v; };
+    const h = this.h, fill = (k, v, m) => { const p = Math.round(Math.min(1, Math.max(0, v / m)) * 250) / 250; if (this.last['b_' + k] !== p) { this.last['b_' + k] = p; h.bars[k].firstChild.style.transform = `scaleX(${p})`; } }, put = (k, v, f = e => { e.textContent = v; }) => { if (this.last['h_' + k] !== v) { this.last['h_' + k] = v; f(h[k]); } };
+    put('rank', s.rank, e => { e.textContent = RANKS[s.rank]; e.style.color = RANK_COLOR[s.rank]; }); put('lvl', `Ур. ${s.lvl}${s.pts + s.sp ? ' +' : ''}`); put('hp', `${N(s.hp)} / ${N(d.hp)}`); put('gold', `${N(s.gold)} зол.`);
+    fill('hp', s.hp, d.hp); fill('mp', s.mp, d.mp); fill('st', g.st, d.st); fill('xp', s.xp, this.S.need()); if (g.shield) fill('sh', g.shield.hp, g.shield.max); if (this.last.shield !== !!g.shield) { this.last.shield = !!g.shield; h.bars.sh.hidden = !g.shield; }
     this.set('parry', g.st < FIGHT.parryCost || g.dodge.t > 0, (e, v) => e.classList.toggle('dim', v)); this.set('dodge', g.st < FIGHT.dodgeCost || g.dodge.cd > 0, (e, v) => e.classList.toggle('dim', v)); this.set('chain', g.chain.n > 2 ? `Серия ×${g.chain.n}` : '', text); this.set('atk', g.counter > 0 || g.dash > 0 && g.dodge.t <= 0, (e, v) => e.classList.toggle('hotkey', v));
     const r = g.run, st = tale.current(s); let goal = '';
     if (r) goal = r.done ? (r.trial ? 'Пройдено. Выход открыт' : 'Портал закрыт. Выход открыт') : r.trial ? `Испытание: ${clock(r.t)}` : trapped(r) ? `Печатей: ${r.seals}. Прорыв: ${clock(r.t)}` : r.key ? `Есть ключ. Прорыв: ${clock(r.t)}` : `Прорыв через ${clock(r.t)}`; else if (g.siege != null) goal = `Врагов во дворе: ${g.foes().filter(f => !f.dummy).length}`; else if (g.raid) goal = `Волна ${Math.max(1, g.raid.wave)} из ${g.raid.waves}. Врагов: ${g.foes().filter(f => !f.dummy).length}${g.raid.id === 'city' ? `. Барьеров: ${g.wards().length}` : ''}`; else if (st) { const [a, b] = tale.goal(s, st); goal = `${tale.step(st).name}: ${a} из ${b}`; }
     this.set('status', goal, text); this.set('status2', r && !r.done && r.t < 60, (_, v) => $('status').classList.toggle('hot', v));
     const b = r?.boss, on = b && b.hp > 0 && b.state !== 'idle';
-    this.set('boss', on ? `<span>${esc(b.K.name)}${b.K.phases.map((_, i) => i <= (b.phase ?? 0) ? ' ◆' : ' ◇').join('')}${b.open > 0 ? ' · уязвим' : b.ward ? ' · неуязвим' : ''}</span>${bar(b.hp, b.max, 'hp')}` : '', (e, v) => { e.innerHTML = v; e.hidden = !v; document.body.classList.toggle('duel', !!v); }); // в бою с боссом надписи ниже его полоски
+    this.set('boss', !!on, (e, v) => { e.hidden = !v; document.body.classList.toggle('duel', v); }); // в бою с боссом надписи ниже его полоски
+    if (on) { put('boss', `${b.K.name}${b.K.phases.map((_, i) => i <= (b.phase ?? 0) ? ' ◆' : ' ◇').join('')}${b.open > 0 ? ' · уязвим' : b.ward ? ' · неуязвим' : ''}`); fill('boss', b.hp, b.max); }
     for (const k in SKILLS) { const q = this.S.skill(k), has = !!s.skills[k], cd = Math.ceil(g.cds[k] ?? 0); this.set('s_' + k, `${has}|${cd}|${s.mp >= q.mp * (1 - d.save)}|${q.short}`, e => { e.hidden = !has; e.querySelector('span').textContent = q.short; e.querySelector('u').textContent = cd > 0 ? cd : ''; e.classList.toggle('dim', cd > 0 || s.mp < q.mp * (1 - d.save)); }); }
     this.set('order', !!s.skills.call && s.squad.length > 0 && !r?.trial, (e, v) => { e.hidden = !v; if (!v) this.orders(false); });
     this.set('potion', `${s.potions}|${Math.ceil(g.drink)}`, e => { e.querySelector('span').textContent = `Зелье ${s.potions}`; e.classList.toggle('dim', !s.potions || g.drink > 0); });
@@ -97,7 +116,7 @@ export class UI {
     if (a === 'scrap') S.scrap(id); if (a === 'dust') for (const i of [...s.inv]) if (i.rar < 2) S.scrap(i.id);
     if (a === 'pick') { if (this.want !== v) this.want = v; else if (S.choose(v)) { this.want = null; this.act.sound.level(); this.system(`Класс: ${CLASSES[v].name}`, [CLASSES[v].text + '.', `Новое умение: «${CLASSES[v].skill.name}»`, CLASSES[v].skill.text + '.'], 'Принять'); } } if (a === 'trial') { this.hide(); this.act.trial(); return; } if (a === 'potion') S.buyPotion();
     if (a === 'junk') for (const i of [...s.inv]) if (i.rar < 2) S.sell(i.id);
-    if (a === 'squad') { S.toggleSquad(id); this.act.summon(); } if (a === 'best') { S.best(); this.act.summon(); } if (a === 'lead') { S.lead(id); this.act.summon(); } if (a === 'train' && S.train(id)) { this.act.sound.coin(); this.act.summon(); } if (a === 'evolve' && S.evolve(id)) this.act.summon();
+    if (a === 'squad') { S.toggleSquad(id); this.act.summon(); } if (a === 'best') { S.best(); this.act.summon(); } if (a === 'lead') { S.lead(id); this.act.summon(); } if (a === 'train' && S.train(id)) { this.act.sound.coin(); this.act.summon(); } if (a === 'evolve' && S.evolve(id)) { this.act.summon(); this.act.bloom(id); }
     if (a === 'dissolve') { if (this.melt !== id) this.melt = id; else { this.melt = null; if (this.versus === id) this.versus = null; S.dissolve(id); this.act.summon(); } } else this.melt = null; if (a === 'sort') this.sort = v; if (a === 'shade') this.shade = this.shade === id ? null : id; if (a === 'versus') this.versus = this.versus === id ? null : id; if (a === 'order') this.act.order(v);
     if (a === 'speak') { saga.speak(this, v); return; } if (a === 'replay') { const c = tale.scenes(s).find(q => q.id === v); if (c) saga.scene(this, c, s.seen.includes(v)); return; } if (a === 'page') { this.page = v; $('body').scrollTop = 0; } if (a === 'event') { this.hide(); this.act.event(v); return; } if (a === 'arena') { this.hide(); this.act.arena(); return; }
     if (a === 'title') s.title = v; if (a === 'go') { this.hide(); this.act.go(id); return; } if (a === 'reef') { this.hide(); this.act.reef(); return; } if (a === 'red') { this.hide(); this.act.red(); return; } if (a === 'retreat') { this.hide(); this.act.retreat(); return; }
@@ -105,7 +124,7 @@ export class UI {
     if (a === 'load') { const ok = S.import($('code').value); this.toast(ok ? 'Прогресс загружен' : 'Код не подошёл', ok ? '' : '#ff9c8a'); if (ok) { this.hide(); this.act.reload(); } return; }
     if (a === 'wipe') { if (!this.sure) { this.sure = true; this.render(); return; } this.sure = false; S.reset(); this.hide(); this.act.reload(true); return; }
     if (a === 'back') { const ok = S.restore(); this.toast(ok ? 'Прошлое сохранение возвращено' : 'Прошлого сохранения нет'); if (ok) { this.hide(); this.act.reload(); } return; }
-    if (a === 'mute') this.act.mute();
+    if (a === 'mute') this.act.mute(); if (a === 'opt') { const [k, x] = v.split(':'); menu.change(this, k, x); } if (a === 'sub') this.sub = v; if (a === 'front') { this.hide(); this.title(); return; }
     S.save(); this.render();
   }
   render() {
@@ -176,8 +195,10 @@ export class UI {
     <section class="card"><h2>Риф</h2><p>Тихое место без врагов. Жемчужин найдено: ${s.pearls.length} из 10. Каждая даёт опыт и золото.</p><button class="wide" data-do="reef">Нырнуть</button></section>`;
   }
   more() {
-    return `<h3>Управление</h3><dl><dt>Идти</dt><dd>палец или WASD</dd><dt>Удар</dt><dd>кнопка, J, клик</dd><dt>Сильный удар</dt><dd>K, правый клик</dd><dt>Блок</dt><dd>L, C</dd><dt>Рывок</dt><dd>пробел, Shift</dd><dt>Навыки</dt><dd>1, 2, 3, 4, 5</dd><dt>Умение класса</dt><dd>6, F</dd><dt>Зелье</dt><dd>Q</dd><dt>Действие</dt><dd>E</dd><dt>Приказ теням</dt><dd>T</dd><dt>Меню</dt><dd>I, Tab</dd><dt>Масштаб</dt><dd>два пальца, колесо</dd></dl>
-    <p class="hint">Блок перед самым ударом отражает его и снаряды, ответ после этого сильнее. Красный x над врагом — блок не поможет. Два лёгких удара и сильный — завершающий; следующий удар, нажатый в конце текущего, бьёт на 15% сильнее. Щит рыцаря пробивает сильный удар. Рывок в момент удара врага замедляет время. После рывка или удара о землю босс уязвим и получает двойной урон. На каждой фазе босс меняет приёмы. Красные круги на полу — опасность, голубые — спасение. Шипы на полу щёлкают перед ударом и ранят врагов тоже. Красная бочка взрывается от удара.</p><button class="wide" data-do="mute">Звук: ${this.act.muted() ? 'выключен' : 'включён'}</button>
-    <h3>Сохранение</h3><p>${this.act.cloud()} Код переносит прогресс на другое устройство.</p><textarea id="code" rows="3" aria-label="Код сохранения" placeholder="Вставьте код сюда" spellcheck="false"></textarea><div class="acts"><button data-do="code">Получить код</button><button data-do="load">Загрузить код</button></div>${this.S.backup ? '<button class="wide" data-do="back">Вернуть прошлое сохранение</button> ' : ''}<button class="wide danger" data-do="wipe">${this.sure ? 'Точно стереть весь прогресс?' : 'Начать заново'}</button>`;
+    const tabs = `<div class="chips">${[['opt', 'Настройки'], ['keys', 'Управление'], ['save', 'Сохранение']].map(([k, n]) => `<button data-do="sub" data-v="${k}" aria-pressed="${this.sub === k}">${n}</button>`).join('')}</div>`;
+    if (this.sub === 'opt') return tabs + menu.settings(this) + '<button class="wide" data-do="front">Главное меню</button>';
+    if (this.sub === 'keys') return `${tabs}<h3>Управление</h3><dl><dt>Идти</dt><dd>палец или WASD</dd><dt>Удар</dt><dd>кнопка, J, клик</dd><dt>Сильный удар</dt><dd>K, правый клик</dd><dt>Блок</dt><dd>L, C</dd><dt>Рывок</dt><dd>пробел, Shift</dd><dt>Навыки</dt><dd>1, 2, 3, 4, 5</dd><dt>Умение класса</dt><dd>6, F</dd><dt>Зелье</dt><dd>Q</dd><dt>Действие</dt><dd>E</dd><dt>Приказ теням</dt><dd>T</dd><dt>Меню</dt><dd>I, Tab</dd><dt>Масштаб</dt><dd>два пальца, колесо</dd></dl>
+    <p class="hint">Блок перед самым ударом отражает его и снаряды, ответ после этого сильнее. Красный x над врагом — блок не поможет. Два лёгких удара и сильный — завершающий; следующий удар, нажатый в конце текущего, бьёт на 15% сильнее. Щит рыцаря пробивает сильный удар. Рывок в момент удара врага замедляет время. После рывка или удара о землю босс уязвим и получает двойной урон. На каждой фазе босс меняет приёмы. Красные круги на полу — опасность, голубые — спасение. Шипы на полу щёлкают перед ударом и ранят врагов тоже. Красная бочка взрывается от удара.</p>`;
+    return `${tabs}<h3>Сохранение</h3><p>${this.act.cloud()} Код переносит прогресс на другое устройство.</p><textarea id="code" rows="3" aria-label="Код сохранения" placeholder="Вставьте код сюда" spellcheck="false"></textarea><div class="acts"><button data-do="code">Получить код</button><button data-do="load">Загрузить код</button></div>${this.S.backup ? '<button class="wide" data-do="back">Вернуть прошлое сохранение</button> ' : ''}<button class="wide danger" data-do="wipe">${this.sure ? 'Точно стереть весь прогресс?' : 'Начать заново'}</button>`;
   }
 }

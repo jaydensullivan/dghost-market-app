@@ -3,6 +3,7 @@
 import { rng } from './math.js';
 
 export const GLYPH_BYTES = 28;
+const CELL = 6, FREE = new Set([14, 15]); // дождь и туман шейдер двигает сам
 
 export class Builder {
   constructor(lightAt) { this.g = []; this.s = []; this.lightAt = lightAt; this.rand = rng(7); }
@@ -43,13 +44,20 @@ export class Builder {
     for (const t of [0, 1]) for (let i = 1; i < N - 1; i++) this.tri(P(t, 0), P(t, i), P(t, i + 1), bone);
   }
   pack() {
-    // Сначала то, что отражается в лужах: для отражения рисуем только начало списка.
-    const mirrored = g => ![0, 4, 12, 14, 15].includes(g[3]) && g[0][2] > -13;
-    this.g.sort((a, b) => mirrored(b) - mirrored(a));
-    const mirrorCount = this.g.filter(mirrored).length;
-    const buf = new ArrayBuffer(this.g.length * GLYPH_BYTES), d = new DataView(buf);
-    this.g.forEach((g, i) => writeGlyph(d, i, ...g));
-    return { glyphs: buf, count: this.g.length, mirrorCount, solids: new Float32Array(this.s) };
+    // Порядок: отражаемое в лужах, остальное, затем то, что движется само (дождь, туман) и рисуется всегда.
+    // Внутри первых двух частей символы лежат по клеткам карты: клетки за краем экрана видеокарта пропускает.
+    const part = g => FREE.has(g[3]) ? 2 : [0, 4, 12].includes(g[3]) || g[0][2] <= -13 ? 1 : 0;
+    const keyed = this.g.map(g => { const k = part(g); return { g, k, x: k === 2 ? 0 : Math.floor(g[0][0] / CELL), z: k === 2 ? 0 : Math.floor(g[0][2] / CELL) }; });
+    keyed.sort((a, b) => a.k - b.k || a.z - b.z || a.x - b.x);
+    const mirrorCount = keyed.filter(q => q.k === 0).length, buf = new ArrayBuffer(keyed.length * GLYPH_BYTES), d = new DataView(buf), cells = [];
+    let cell = null;
+    keyed.forEach((q, i) => {
+      writeGlyph(d, i, ...q.g);
+      if (!cell || cell.k !== q.k || cell.x !== q.x || cell.z !== q.z) cells.push(cell = { k: q.k, x: q.x, z: q.z, from: i, count: 0, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
+      cell.count++; const p = q.g[0], r = q.g[4] * (q.g[3] === 16 ? 7 : 1) + 0.1; // сияние намного шире своего символа
+      for (let n = 0; n < 3; n++) { cell.lo[n] = Math.min(cell.lo[n], p[n] - r); cell.hi[n] = Math.max(cell.hi[n], p[n] + r); }
+    });
+    return { glyphs: buf, count: keyed.length, mirrorCount, cells: cells.map(c => ({ from: c.from, count: c.count, free: c.k === 2, mid: c.lo.map((v, n) => (v + c.hi[n]) / 2), half: c.lo.map((v, n) => (c.hi[n] - v) / 2) })), solids: new Float32Array(this.s) };
   }
 }
 

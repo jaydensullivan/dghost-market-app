@@ -479,3 +479,43 @@ run('подделанный код приводится к допустимом�
 run('перед «Начать заново» и загрузкой кода прошлое сохранение откладывается', ({ make, hero }) => {
   const { state: S } = make(hero(15, 1)); S.reset(); assert.equal(S.s.lvl, 1); assert.equal(S.restore(), true); assert.equal(S.s.lvl, 15); assert.equal(S.restore(), true); assert.equal(S.s.lvl, 1);
 });
+
+// --- Этап 8: полировка ---
+run('карта по клеткам: все символы на месте, видимое не отсекается', async ({ src, dungeonMap, city, seed }) => {
+  const { Builder } = await import(src + 'builder.js'), { visible } = await import(src + 'cull.js'), { CAM } = await import(src + 'camera.js'); seed(4); const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  for (const map of [dungeonMap(1), city.cityMap()]) {
+    const b = new Builder(map.lightAt); map.build(b); const p = b.pack(), d = new DataView(p.glyphs); assert.equal(p.cells.reduce((n, c) => n + c.count, 0), p.count); assert.ok(p.cells.every((c, i) => c.from === (i ? p.cells[i - 1].from + p.cells[i - 1].count : 0)));
+    for (const mirror of [false, true]) { const c = [map.start[0], 0.9, map.start[1]], zx = 0.28, zy = 0.15, limit = mirror ? p.mirrorCount : p.count, seen = new Uint8Array(p.count); let sum = 0; for (const r of visible(p.cells, c, zx, zy, mirror, limit)) { seen.fill(1, r.from, r.from + r.count); sum += r.count; } assert.ok(sum < p.count * 0.7, 'отсечение работает');
+      for (let i = 0; i < limit; i++) { const q = [0, 1, 2].map(k => d.getFloat32(i * 28 + k * 4, true) * (k === 1 && mirror ? -1 : 1) - c[k]); if (Math.abs(dot(q, CAM.right)) * zx < 1 && Math.abs(dot(q, CAM.up)) * zy < 1) assert.equal(seen[i], 1); } }
+  }
+});
+run('чёткость: падает при нехватке, возвращается, а при 30 кадрах от энергосбережения не мылит', async ({ src }) => {
+  const { Quality, LEVELS } = await import(src + 'quality.js'), feed = (q, sec, dt) => { for (let t = 0; t < sec; t += typeof dt === 'function' ? dt(q) : dt) q.frame(typeof dt === 'function' ? dt(q) : dt); };
+  const q = new Quality(); feed(q, 5, 1 / 60); assert.equal(q.level, 0); feed(q, 8, z => z.level < 2 ? 0.033 : 0.0167); assert.equal(q.level, 2, 'остановилась, где хватает'); feed(q, 60, 1 / 60); assert.ok(q.level < 2, 'стало легче — вернулась');
+  const eco = new Quality(); feed(eco, 60, 1 / 30); assert.equal(eco.level, 0, 'режим энергосбережения'); feed(eco, 60, 1 / 30); assert.equal(eco.level, 0);
+  const weak = new Quality(); feed(weak, 30, z => 0.07 * LEVELS[z.level].scale); assert.equal(weak.level, LEVELS.length - 1); const half = new Quality('auto', 30); feed(half, 20, 1 / 30); assert.equal(half.level, 0); const fix = new Quality('low'); feed(fix, 20, 1 / 60); assert.equal(fix.level, LEVELS.length - 1); assert.equal(fix.frame(5), false);
+});
+run('настройки: хранятся, старое сохранение получает обычные, мусор отбрасывается, «Новая игра» их не стирает', async ({ src, storage, State }) => {
+  const { options, cleanOptions, setOption } = await import(src + 'rpg/options.js'); storage(); const S = new State(() => {}); assert.deepEqual(S.s.opt, options());
+  assert.ok(setOption(S.s.opt, 'music', '3')); assert.ok(setOption(S.s.opt, 'left', 'true')); assert.ok(setOption(S.s.opt, 'hard', '2')); assert.ok(setOption(S.s.opt, 'gfx', 'low')); for (const [k, v] of [['music', '99'], ['gfx', 'ultra'], ['hard', '7'], ['нет', '1'], ['fps', '45'], ['fight', 'x']]) assert.equal(setOption(S.s.opt, k, v), false); S.save();
+  const T = new State(() => {}); assert.equal(T.s.opt.music, 3); assert.equal(T.s.opt.left, true); T.reset(); assert.equal(T.s.opt.gfx, 'low'); assert.equal(T.s.lvl, 1); const old = JSON.parse(JSON.stringify(T.s)); delete old.opt; T.read(JSON.stringify(old)); assert.deepEqual(T.s.opt, options()); assert.deepEqual(cleanOptions({ music: -1, shake: 'да', fps: null }), options()); assert.deepEqual(cleanOptions(null), options());
+});
+run('сложность и поблажка первого портала считаются один раз и только внутри портала', ({ make, hero, BAL, storage }) => {
+  for (const h of [0, 1, 2]) { storage(); const { game: g, state: S } = make(hero(20, 2)); S.s.opt.hard = h; S.s.count.clear = 5; g.start(2, true); for (const k in g.run.mod) assert.ok(Math.abs(g.run.mod[k] - BAL.DIFF[h].mod[k]) < 1e-9); }
+  storage(); const { game: g, state: S } = make(st => { st.s.awake = true; }); g.start(0); assert.ok(g.run.mod.def < 0.5); g.toYard(); S.s.count.clear = 1; g.start(0); assert.ok(g.run.mod.def >= 1);
+});
+run('новичок проходит первый портал', ({ make, play, seed, storage }) => { let ok = 0; for (let i = 0; i < 8; i++) { storage(); seed(i + 70); const { game: g } = make(st => { st.s.awake = true; }); g.start(0); ok += play(g, { skill: 0.3 }).end === 'clear'; } assert.ok(ok >= 6, `прошёл ${ok} из 8`); });
+run('темы: у каждого босса своя, рисунки ровные, частоты слышимые', async ({ src, DATA }) => {
+  const M = await import(src + 'music.js'); assert.equal(M.BOSS_THEMES, DATA.BOSSES.length); const all = DATA.BOSSES.map((_, i) => M.theme('boss', { boss: i })); assert.equal(new Set(all.map(t => JSON.stringify(t))).size, all.length);
+  for (const t of [...all, ...[0, 1, 2, 3, 4, 5].map(rank => M.theme('dungeon', { rank })), M.theme('dungeon', { red: true }), M.theme('night'), M.theme('city'), M.theme('deep')]) { if (t.bass) assert.equal(t.bass.length, 16); assert.equal(t.lead.length % 16, 0); for (const s of [...(t.bass ?? []), ...t.lead, ...t.pad]) if (s !== null) { const f = M.pitch(t, s + 7); assert.ok(f > 40 && f < 4000); } }
+});
+run('звук без разрешения браузера молчит, но не падает', async ({ src }) => { const { createSound } = await import(src + 'sound.js'), S = createSound(); for (const k in S) if (typeof S[k] === 'function' && !['start', 'stop'].includes(k)) S[k](k === 'volume' ? 'music' : 1, 1); });
+run('музыка следит за боем: покой, драка, фазы стража', ({ make, hero }) => {
+  const { game: g } = make(hero(20, 2)); g.start(2); assert.equal(g.mood(), 0); const f = g.foes().find(u => !u.K.boss); f.kind = 'orc'; f.K = { ...f.K, ai: 'brute' }; f.state = 'chase'; assert.equal(g.mood(), 1); const b = g.run.boss; b.state = 'chase'; assert.equal(g.mood(), 1); b.phase = 2; assert.equal(g.mood(), 3); b.hp = 0; assert.equal(g.mood(), 1);
+});
+run('жесты героя: проходят сами, упавший лежит, новая карта поднимает; тень встаёт из пола', ({ make, hero }) => {
+  const { game: g } = make(hero(20, 2, { shades: 2 })), h = g.hero, fine = () => h.bones.every(m => m.every(Number.isFinite)); for (const id of ['hurt', 'cast', 'call', 'win']) { h.gesture(id); step(g, 0.1); assert.ok(fine()); step(g, 2.6); assert.equal(h.sign, null); }
+  h.gesture('fall'); step(g, 1.2); assert.equal(h.sign.id, 'fall'); assert.ok(h.bones[3][13] < 1, 'голова у земли'); h.gesture('hurt'); assert.equal(h.sign.id, 'fall'); g.travel(true); assert.equal(h.sign, null);
+  g.summon(); const a = g.allies()[0]; step(g, 0.05); assert.ok(a.y < -0.3); step(g, 1); assert.ok(Math.abs(a.y) < 1e-9); g.bloom = { id: a.shadow.id, t: 0 }; step(g, 1.6); assert.equal(g.bloom, null);
+});
+run('экономная картинка: искр меньше', async ({ src }) => { const { Particles } = await import(src + 'particles.js'), n = thin => { const p = new Particles(); p.thin = thin; for (let i = 0; i < 9000; i++) p.spark([0, 1, 0]); return p.list.length; }; assert.equal(n(1), 3200); assert.ok(n(0.35) <= 1121); });

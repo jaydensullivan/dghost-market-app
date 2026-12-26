@@ -1,5 +1,6 @@
 // Проверка сохранения: из чужого или повреждённого текста берём только то, что похоже на правду.
 // Лишние поля пропадают, числа приводятся к допустимым, повторы вещей и теней отбрасываются.
+import { cleanOptions } from './options.js';
 import { FOES, BOSSES, NODES, MAX_SKILL, STATS, STORY, TITLES, RARITY, WEAPONS, OFFHANDS, SLOTS, CELLS, CLASSES, EFFECTS, UNIQUES, GRADES, ORDERS, GUILDS, TONICS } from './data.js';
 import { home } from './shadows.js';
 import { FORGE, TOWN } from './balance.js';
@@ -45,7 +46,7 @@ export function clean(o, fresh) {
   const cnt = table(obj(o.count), Object.keys(f.count)), cleared = f.cleared.map((_, i) => int(list(o.cleared)[i])), rep = table(obj(o.rep), Object.keys(GUILDS), 1e6), day = obj(o.stock).day;
   const tonics = Object.fromEntries(Object.keys(TONICS).filter(k => int(obj(obj(o.tonics)[k]).n) > 0).slice(0, TOWN.tonics).map(k => [k, { n: int(o.tonics[k].n, 1, TOWN.tonicRuns), x: int(o.tonics[k].x, 1, 2) }]));
   return {
-    v: VERSION, cls, lord: !!o.lord && tl.told.includes('lord'), ore: int(o.ore), uniq: uniq(list(o.uniq)).filter(k => k in UNIQUES), mute: !!o.mute, tips: int(o.tips, 0, 99), awake: !!o.awake, lvl: int(o.lvl, 1, LIMITS.lvl), xp: int(o.xp), pts: int(o.pts), sp: int(o.sp), stats: table(obj(o.stats), Object.keys(STATS), LIMITS.stat, 10),
+    v: VERSION, cls, lord: !!o.lord && tl.told.includes('lord'), ore: int(o.ore), uniq: uniq(list(o.uniq)).filter(k => k in UNIQUES), mute: !!o.mute, opt: cleanOptions(o.opt), tips: int(o.tips, 0, 99), awake: !!o.awake, lvl: int(o.lvl, 1, LIMITS.lvl), xp: int(o.xp), pts: int(o.pts), sp: int(o.sp), stats: table(obj(o.stats), Object.keys(STATS), LIMITS.stat, 10),
     hp: int(o.hp, 1), mp: int(o.mp), gold: int(o.gold), potions: int(o.potions, 0, LIMITS.potions), inv, eq, skills, shadows, squad: uniq(list(o.squad)).filter(id => shadows.some(t => t.id === id)).slice(0, LIMITS.squad), order: o.order in ORDERS ? o.order : o.hold ? 'guard' : 'free', chief: shadows.some(t => t.id === o.chief && t.grade > 1) && list(o.squad).includes(o.chief) ? o.chief : null, ess: int(o.ess), cores: int(o.cores),
     herb: int(o.herb), tonics, rep, stock: { day: Number.isInteger(day) && day > 0 && day < 1e6 ? day : null, rank: int(obj(o.stock).rank, 0, 5), items: shelf }, work: cleanWork(o, { rank, count: cnt, cleared }, int, list, obj),
     rank, cleared, best: f.best.map((_, i) => int(list(o.best)[i], 0, 5)), red: Number.isInteger(o.red) && o.red >= 0 && o.red <= rank ? o.red : null, story, ...tl, ev: { slot: Number.isInteger(obj(o.ev).slot) && o.ev.slot > 0 && o.ev.slot < 1e7 ? o.ev.slot : null, done: !!obj(o.ev).done, told: !!obj(o.ev).told },

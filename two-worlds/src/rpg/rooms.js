@@ -51,13 +51,13 @@ export function tick(g, dt) {
     if (hyp(q.x - h.x, q.z - h.z) > 16) continue; q.t -= dt; const on = v => hyp(v.x - q.x, v.z - q.z) < q.r + 0.1;
     const bite = act => { for (const v of [h, ...g.allies()]) if ((v !== h || !g.dead) && on(v)) g.give(SRC(q), v, run.trapDmg, act); for (const f of g.foes()) if (!f.K.boss && on(f)) g.strike(f, run.trapDmg * D.trapFoe, { by: SRC(q) }); };
     if (q.k === 'spikes') { // ждёт шага героя, щёлкает и только потом бьёт
-      if (q.s === 0) { if (on(h) && !g.dead) { q.s = 1; q.t = D.spikes[0]; g.sound.system(); } } else if (q.t <= 0) { q.s = (q.s + 1) % 4; q.t = D.spikes[q.s - 1] ?? 0; if (q.s === 2) { bite('trap'); g.sound.swing(); } }
+      if (q.s === 0) { if (on(h) && !g.dead) { q.s = 1; q.t = D.spikes[0]; g.sound.system(); } } else if (q.t <= 0) { q.s = (q.s + 1) % 4; q.t = D.spikes[q.s - 1] ?? 0; if (q.s === 2) { bite('trap'); g.sound.trap(); } }
     } else if (q.k === 'flame') { if (q.t <= 0) { q.s = (q.s + 1) % 3; q.t = D.flame[q.s]; q.hit = 0; } if (q.s === 2 && (q.hit -= dt) <= 0) { q.hit = 0.5; bite('trap'); } }
     else if (q.t <= 0) { const near = g.map.roomAt(h.x, h.z) === q.room && !g.run.done; q.t = D.dart; if (near) g.shots.push({ side: 'foe', x: q.x, z: q.z, y: 0.95, vx: 6, vz: 0, life: 2.4, dmg: run.trapDmg, r: 0.3, hits: new Set(), col: [1, 0.8, 0.4], own: SRC(q) }); }
   }
-  for (const d of g.map.doors) if (d.kind === 'lock' && d.hp > 0 && hyp(d.x - h.x, d.z - h.z) < 2) { if (!run.key) { g.ui.flash('Заперто. Ключ у элитного врага'); continue; } d.hp = 0; run.key = false; g.ui.toast('Дверь открыта', '#ffd98a'); g.sound.coin(); }
+  for (const d of g.map.doors) if (d.kind === 'lock' && d.hp > 0 && hyp(d.x - h.x, d.z - h.z) < 2) { if (!run.key) { g.ui.flash('Заперто. Ключ у элитного врага'); continue; } d.hp = 0; run.key = false; g.ui.toast('Дверь открыта', '#ffd98a'); g.sound.door(); }
     else if (d.kind === 'seal' && d.hp > 0 && hyp(d.x - h.x, d.z - h.z) < 2) g.ui.flash(`Печать держат элитные враги. Осталось: ${run.seals}`);
-  for (const a of g.props.altars) if (a.wave) { a.t -= dt; const left = g.foes().some(f => f.altar === a); if (!left) { if (a.wave < 2) wave(g, a); else { a.wave = 0; a.used = true; g.chests.push({ x: a.x, z: a.z + 1.6, lid: 0, open: false, rich: true }); g.ui.banner('ИСПЫТАНИЕ ПРОЙДЕНО', 'Награда ждёт у алтаря'); g.sound.level(); } } else if (a.t <= 0) { a.wave = 0; a.used = true; for (const f of g.foes()) if (f.altar === a) { f.hp = 0; f.state = 'dead'; f.st = 0; f.corpse = 0.01; } g.ui.banner('ВРЕМЯ ВЫШЛО', 'Алтарь погас. Идите дальше'); } }
+  for (const a of g.props.altars) if (a.wave) { a.t -= dt; const left = g.foes().some(f => f.altar === a); if (!left) { if (a.wave < 2) wave(g, a); else { a.wave = 0; a.used = true; g.chests.push({ x: a.x, z: a.z + 1.6, lid: 0, open: false, rich: true }); g.ui.banner('ИСПЫТАНИЕ ПРОЙДЕНО', 'Награда ждёт у алтаря', 'up'); g.sound.level(); } } else if (a.t <= 0) { a.wave = 0; a.used = true; for (const f of g.foes()) if (f.altar === a) { f.hp = 0; f.state = 'dead'; f.st = 0; f.corpse = 0.01; } g.ui.banner('ВРЕМЯ ВЫШЛО', 'Алтарь погас. Идите дальше', 'danger'); } }
 }
 function wave(g, a) { const { rank } = g.run, n = 3 + (rank > 2 ? 1 : 0), pool = DUNGEONS[rank].foes; a.wave++; for (let i = 0; i < n; i++) { const u = g.spawn(pick(pool), RANK_LEVEL[rank] + 1, ...g.map.spot(a.room, 0.9), { room: a.room, rank, grade: a.wave === 2 && !i ? 1 : 0 }); u.altar = a; u.state = 'chase'; u.cd = 1; } g.ui.flash(`Волна ${a.wave} из 2`); g.sound.roar(); }
 
@@ -86,7 +86,7 @@ export function smash(g, heavy) {
   if (g.props) g.props.urns = g.props.urns.filter(u => !u.gone); return any;
 }
 // Мимик притворялся сундуком
-export function reveal(g, c) { const u = g.spawn('mimic', RANK_LEVEL[g.run.rank] + 2, c.x, c.z, { room: g.map.roomAt(c.x, c.z), rank: g.run.rank }); u.state = 'chase'; u.cd = 0.8; g.chests = g.chests.filter(q => q !== c); g.ui.banner('МИМИК', 'Сундук был живым'); g.sound.roar(); }
+export function reveal(g, c) { const u = g.spawn('mimic', RANK_LEVEL[g.run.rank] + 2, c.x, c.z, { room: g.map.roomAt(c.x, c.z), rank: g.run.rank }); u.state = 'chase'; u.cd = 0.8; g.chests = g.chests.filter(q => q !== c); g.ui.banner('МИМИК', 'Сундук был живым', 'danger'); g.sound.roar(); }
 
 export function slain(g, u) { // последствия победы над врагом
   const run = g.run; if (!run) return; if (!u.adds && !u.K.boss && !u.altar && !u.K.prize && u.kind !== 'mimic' && !u.beast && !u.beyond) run.slain++; if (u.beast) { g.loot(run.rank, 0.2); events.win(g, 'hunt', run.slot); }
@@ -94,7 +94,7 @@ export function slain(g, u) { // последствия победы над вр
   if (u.kind === 'mimic') { g.loot(run.rank, 0.3); g.loot(run.rank, 0.1); }
   if (!u.bearer) return; run.seals--;
   if (g.map.doors.some(d => d.kind === 'lock' && d.hp > 0) && !run.key && !run.gave) { run.key = run.gave = true; g.ui.toast('Найден ключ от хранилища', '#ffd98a'); g.sound.coin(); }
-  if (run.red && run.seals <= 0) { for (const d of g.map.doors) if (d.kind === 'seal') d.hp = 0; g.ui.banner('ПЕЧАТЬ СНЯТА', 'Путь к стражу и выход открыты'); g.sound.level(); }
+  if (run.red && run.seals <= 0) { for (const d of g.map.doors) if (d.kind === 'seal') d.hp = 0; g.ui.banner('ПЕЧАТЬ СНЯТА', 'Путь к стражу и выход открыты', 'up'); g.sound.level(); }
 }
 export const trapped = run => !!run?.red && run.seals > 0 && !run.done; // из красного портала так просто не уйти
 
