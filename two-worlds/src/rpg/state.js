@@ -1,11 +1,13 @@
 // Прогресс игрока: характеристики, опыт, вещи, тени, задания и сохранение.
-import { RANKS, RANK_LEVEL, STATS, SKILLS, NODES, MAX_SKILL, CLASSES, UNIQUES, CELLS, GRADES, STORY, TITLES } from './data.js';
-import { XP, LEVEL_UP, RANK_UP, RED, SHADOW } from './balance.js';
+import { RANKS, RANK_LEVEL, STATS, SKILLS, NODES, MAX_SKILL, CLASSES, UNIQUES, CELLS, GRADES, TITLES } from './data.js';
+import { XP, LEVEL_UP, RANK_UP, RED, SHADOW, TALE } from './balance.js';
 import { derive, stat, might } from './stats.js';
 import * as items from './items.js';
 import * as shadows from './shadows.js';
 import * as guilds from './guilds.js';
 import * as town from './town.js';
+import * as tale from './tale.js';
+import { SECRETS } from './story.js';
 import { parse, migrate, clean, LIMITS, VERSION } from './save.js';
 
 // На одном телефоне бывает несколько аккаунтов Telegram — у каждого своё сохранение.
@@ -15,7 +17,7 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMo
 const fresh = () => ({
   v: VERSION, cls: null, lord: false, ore: 0, uniq: [], mute: false, tips: 0, awake: false, lvl: 1, xp: 0, pts: 0, sp: 0, stats: { str: 10, agi: 10, vit: 10, int: 10, per: 10 }, hp: 1e9, mp: 1e9, gold: 0, potions: 3,
   inv: [], eq: Object.fromEntries(Object.keys(CELLS).map(k => [k, null])), skills: { wave: 1 }, shadows: [], squad: [], order: 'free', chief: null, ess: 0, cores: 0, herb: 0, tonics: {}, rep: { scouts: 0, blades: 0, circle: 0, hunt: 0, coin: 0 }, stock: { day: null, rank: 0, items: [] }, work: { day: null, rank: 0, week: null, wrank: 0, done: [], active: [], from: { kill: 0, clear: 0, contract: 0 }, paid: false }, rank: 0, cleared: [0, 0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0, 0], red: null,
-  story: 0, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
+  story: 0, told: [], seen: [], heard: [], flags: {}, book: {}, secrets: [], ev: { slot: null, done: false, told: false }, daily: null, titles: [], title: null, count: { kill: 0, clear: 0, extract: 0, perfect: 0, parry: 0, secret: 0, broke: 0, die: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0, event: 0, rift: 0 }, pearls: [], breach: null, siege: LIMITS.siege, id: 1,
 });
 
 export class State {
@@ -60,7 +62,7 @@ export class State {
   learn(k) { const s = this.s; if (!(k in NODES) || s.sp < 1 || (s.skills[k] ?? 0) >= MAX_SKILL || this.locked(k)) return false; s.sp--; s.skills[k] = (s.skills[k] ?? 0) + 1; this.refresh(); return true; }
 
   // Класс: один раз и навсегда, после главы «Неизвестный класс»
-  get choosing() { return !this.s.cls && this.s.story > STORY.findIndex(q => q.gives === 'class'); }
+  get choosing() { return !this.s.cls && this.s.told.includes('class'); }
   choose(k) { const s = this.s; if (!this.choosing || !(k in CLASSES)) return false; s.cls = k; s.skills.cls = 1; this.refresh(); s.hp = this.d.hp; s.mp = this.d.mp; this.save(); return true; }
 
   // Ранг: уровень и закрытые порталы открывают испытание, испытание — следующий ранг
@@ -123,9 +125,21 @@ export class State {
     const s = this.s, d = s.daily;
     if (!d.done && d.kill >= 10 && d.clear >= 1 && d.stat >= 1) { d.done = true; const r = this.dailyReward(); s.gold += r.gold; this.notify('quest', `Ежедневное задание выполнено: +${r.xp} EXP, +${r.gold} золота`); this.gain(r.xp); }
     const w = guilds.payWeek(s); if (w) { const xp = this.need(); this.notify('quest', `Задание недели выполнено: +${xp} EXP, +${w.gold} золота, ядра +${w.cores}`); this.gain(xp); }
-    for (let q = STORY[s.story]; q && q.goal(s)[0] >= q.goal(s)[1]; q = STORY[s.story]) { s.story++; s.gold += q.gold; this.notify('quest', `Глава «${q.name}» пройдена: +${q.xp} EXP, +${q.gold} золота`); this.gain(q.xp); if (q.gives === 'lord') { s.lord = true; this.refresh(); } if (q.gives) this.notify(q.gives); }
+    if (s.shadows.length >= TALE.shades) this.secret('shades');
+    for (const q of tale.advance(s)) { // сюжет: основное задание или дополнительное
+      if (q.side) { for (const k in q.reward) s[k] += q.reward[k]; this.notify('quest', `Дополнительно выполнено: ${q.side}. +${q.reward.gold} золота, ядро, трава`); continue; }
+      const t = q.step; s.gold += t.gold; this.notify('quest', `${t.name}: выполнено. +${t.xp} EXP, +${t.gold} золота`); this.gain(t.xp); if (t.gives === 'lord') { s.lord = true; this.refresh(); } if (t.gives) this.notify(t.gives);
+    }
+    if (tale.current(s) === 'red' && !s.count.red && s.red === null) { s.red = s.rank; this.notify('red', s.rank); } // по сюжету красный портал открывается сразу
     for (const t of TITLES) if (!s.titles.includes(t.id) && t.test(s)) { s.titles.push(t.id); s.title = t.id; this.refresh(); this.notify('quest', `Получен титул «${t.name}»`); }
     for (const k in UNIQUES) if (!s.uniq.includes(k) && UNIQUES[k].test(s)) { s.uniq.push(k); this.take(items.unique(s, k)); this.notify('unique', UNIQUES[k].name); }
+  }
+  // Секрет: награда один раз, условие показываем только теперь
+  secret(id) {
+    const s = this.s; if (!tale.find(s, id)) return false; const q = SECRETS[id], skill = { scratch: 'ghost', shades: 'legion', mirror: 'echo' }[id]; if (skill) s.skills[skill] = Math.max(1, s.skills[skill] ?? 0);
+    if (id === 'dry') s.cores += 3; if (id === 'night') s.herb += 10; if (id === 'listen') for (const g in s.rep) s.rep[g] += 40; if (id === 'beyond') this.take(items.make(s, s.rank, 0, { slot: 'relic', rar: 3 }));
+    if (id === 'silent') { const t = s.shadows.length < this.d.store && shadows.born(s, { kind: 'stalker', K: { name: 'Немой Охотник' }, lvl: Math.round(s.lvl / 0.7), grade: 0, rank: Math.min(5, s.rank) }, 1); if (t) { t.rar = 4; s.shadows.push(t); s.count.extract++; } else s.cores += 5; }
+    this.refresh(); this.notify('secret', q); this.check(); this.save(); return true;
   }
   cleared(rank, red = false) {
     const s = this.s; s.cleared[rank]++; s.count.clear++; s.daily.clear++;

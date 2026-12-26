@@ -13,14 +13,14 @@ const $ = id => document.getElementById(id), canvas = $('game'), calm = matchMed
 
 function boot() {
   const sound = createSound(), input = createInput(canvas, { stick: $('stick'), knob: $('knob'), buttons: [...document.querySelectorAll('[data-key]')] });
-  let ui, game, deep = null, reef = false, cloud = null, muted = false, last = 0, slow = 0, busy = false, lost = false;
+  let ui, game, watch = 0, deep = null, reef = false, cloud = null, muted = false, last = 0, slow = 0, busy = false, lost = false;
   const state = new State((k, v) => ui?.notify(k, v));
   const fade = f => { if (busy) return; busy = true; input.release(); $('fade').classList.add('on'); setTimeout(() => { try { f(); } catch (e) { console.error(e); fail('Не получилось открыть эту карту. Обновите страницу.'); } $('fade').classList.remove('on'); busy = false; }, 380); };
   const swim = on => { reef = on; document.body.classList.toggle('reef', on); if (on) { game.gfx.release(); deep ??= createDeep({ canvas, sound, calm, taken: state.s.pearls, leave: () => fade(() => swim(false)), onPearl }); deep.gfx.quality = game.gfx.quality; sound.ambient('deep'); } else { deep.gfx.release(); game.toYard(); } };
   const onPearl = i => { if (state.s.pearls.includes(i)) return; state.s.pearls.push(i); const g = 40 + state.s.rank * 40; state.s.gold += g; state.gain(60 + state.s.lvl * 25); ui.toast(`Жемчужина: +${g} золота`); state.check(); state.save(); };
   const intro = () => ui.system('Система подключена', ['Обнаружен уникальный пользователь.', 'Имя: неизвестный охотник. Уровень 1, ранг E.', 'Вы слабы. Это поправимо.'], 'Принять', () => { state.s.awake = true; state.save(); ui.system('Первое задание', ['Слева во дворе открылся портал ранга E.', 'Победите его стража раньше, чем монстры вырвутся наружу.', 'На чучелах можно потренироваться.'], 'Начать'); });
   const act = {
-    sound, game: () => game, summon: () => { if (!game.run?.trial) game.summon(true); }, order: k => game.command(k), go: r => { if (r <= state.s.rank) fade(() => game.start(r)); }, red: () => { if (state.s.red !== null && !game.run && game.siege == null) fade(() => game.start(state.s.red, false, true)); }, trial: () => { if (state.rankUp()?.ready && !game.run && game.siege == null) fade(() => game.start(state.s.rank, true)); }, town: city => { if (game.run || game.siege != null) return; fade(() => game.travel(city)); }, reef: () => fade(() => swim(true)), retreat: () => { if (!trapped(game.run)) fade(() => game.toYard()); },
+    sound, game: () => game, summon: () => { if (!game.run?.trial) game.summon(true); }, order: k => game.command(k), go: r => { if (r <= state.s.rank && !game.busy) fade(() => game.start(r)); }, red: () => { if (state.s.red !== null && !game.busy) fade(() => game.start(state.s.red, false, true)); }, trial: () => { if (state.rankUp()?.ready && !game.busy) fade(() => game.start(state.s.rank, true)); }, town: city => { if (game.busy) return; fade(() => game.travel(city)); }, event: id => fade(() => { if (!game.event(id)) ui.toast('Событие уже закончилось'); }), arena: () => fade(() => game.arena()), reef: () => fade(() => swim(true)), retreat: () => { if (!trapped(game.run)) fade(() => game.toYard()); },
     reload: fresh => { ui.tint(); game.toYard(); if (fresh) intro(); }, mute: () => { muted = sound.toggle(); state.s.mute = muted; }, muted: () => muted, cloud: () => cloud ? 'Прогресс хранится в вашем аккаунте Telegram.' : 'Прогресс хранится в этом браузере.',
   };
   ui = new UI(state, act); game = new Game({ canvas, sound, calm, state, ui }); sound.ambient('night'); if (state.s.mute) act.mute();
@@ -40,7 +40,7 @@ function boot() {
     const scene = reef ? deep : game; slow = raw > 0.026 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && scene.gfx.quality > 0.5) { scene.gfx.quality *= 0.8; slow = 0; } // телефон не успевает — снижаем чёткость
     const i = input.read(), dt = clamp(raw, 0.001, 0.05);
     if (reef) { deep.step(dt, { ...i, attack: i.attack || i.dodge }); const t = deep.status(); if ($('pearls').textContent !== t) $('pearls').textContent = t; return; }
-    if (i.menu && $('system').hidden) ui.toggle(); if (!ui.paused) { if (i.order) ui.orders(); if (i.cycle) ui.cycle(); } if (!ui.paused) { if (i.use) use(); game.tick(dt, i); }
+    if (i.menu && $('system').hidden) ui.toggle(); if (!ui.paused) { if (i.order) ui.orders(); if (i.cycle) ui.cycle(); } if (!ui.paused) { if (i.use) use(); game.tick(dt, i); if (!busy && (watch += dt) > 0.4) { watch = 0; ui.story(game); } } else if (ui.talk.open && (i.use || i.attack)) ui.talk.next();
     if (ui.open) return; // меню закрывает сцену, рисовать её незачем
      if (!busy) game.draw(); ui.frame(game);
   }

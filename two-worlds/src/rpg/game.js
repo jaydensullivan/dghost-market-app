@@ -7,13 +7,15 @@ import { Particles, MAX } from '../particles.js';
 import { Renderer } from '../render.js';
 import { inPuddle } from '../world.js';
 import { clamp, mix } from '../math.js';
-import { cityMap, PEOPLE, WALKERS, walker, ARCH, ROAD } from '../city.js';
+import { cityMap, PEOPLE, FOUNTAIN, WALKERS, walker, ARCH, ROAD } from '../city.js';
 import * as guilds from './guilds.js';
 import * as town from './town.js';
+import * as events from './events.js';
+import * as tale from './tale.js';
 import { yardMap, dungeonMap, GATE } from './maps.js';
 import { buildModels, pose } from './models.js';
-import { SHOPS, FOES, BOSSES, MOODS, OMENS, DUNGEONS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
-import { FOE_HP, FOE_ATK, BOSS_HP, CAPS, FIGHT, AI, RED, SHADOW, TOWN } from './balance.js';
+import { SHOPS, EVENTS, FOES, BOSSES, MOODS, OMENS, DUNGEONS, RANKS, RANK_LEVEL, RANK_RGB } from './data.js';
+import { FOE_HP, FOE_ATK, BOSS_HP, CAPS, FIGHT, AI, RED, SHADOW, TOWN, TALE, EVENT } from './balance.js';
 import { castClass, arrow } from './classes.js';
 import * as fight from './combat.js';
 import * as ai from './ai.js';
@@ -48,11 +50,13 @@ export class Game {
   renew() { const q = this.gfx?.quality ?? 1; this.gfx = new Renderer(this.canvas, this.pack, 700, { skirt: 2, mode: this.map.mode, models: buildModels() }); this.gfx.quality = q; }
   // --- Смена карт ---
   enter(map) {
-    Object.assign(this, { map, units: [], shots: [], zones: [], texts: [], chests: [], props: null, run: null, exit: null, freeze: 0, slow: 0, dead: 0, action: null, shield: null, later: [], rest: new Map(), mark: null, post: null, rally: 0, lazy: 0 }); if (this.S.s.order === 'hold') this.S.s.order = 'guard';
+    Object.assign(this, { map, units: [], shots: [], zones: [], texts: [], chests: [], props: null, run: null, raid: null, exit: null, freeze: 0, slow: 0, dead: 0, action: null, shield: null, later: [], rest: new Map(), mark: null, post: null, rally: 0, lazy: 0 }); if (this.S.s.order === 'hold') this.S.s.order = 'guard';
     [this.hero.x, this.hero.z] = map.start; this.vel = [0, 0]; this.cam = [map.start[0], 0.9, map.start[1]]; this.hero.lag = [0, 0]; this.hero.slash = null; this.fx.list = []; this.blade = null; fight.reset(this);
     if (map.dummies) for (const [x, z] of map.dummies) { const d = new Unit({ name: 'Чучело', model: 'dummy', hp: 1, atk: 0, scale: 1, speed: 0 }, 'dummy', 1, x, z); d.dummy = true; d.max = d.hp = 1e9; d.r = 0.35; this.units.push(d); }
     this.summon();
   }
+  get busy() { return !!this.run || this.siege != null || !!this.raid || !!this.dead; } // занят боем: ни в портал, ни в город
+  wards() { return this.units.filter(u => u.side === 'ward' && u.hp > 0); } // барьеры города
   toYard() {
     const report = rooms.finish(this); if (this.run && !this.run.trial) town.wear(this.S.s); if (this.S.s.breach !== null) this.base = 'yard'; // прорыв бывает только во дворе
     this.settle(this.base === 'city'); this.sound.ambient('night'); this.S.refresh(); this.S.s.hp = this.S.d.hp; this.S.s.mp = this.S.d.mp;
@@ -64,7 +68,7 @@ export class Game {
     this.map = city ? cityMap() : yardMap(); this.pack = city ? this.cityPack : this.yardPack; this.gfx.setWorld(this.pack, 0); this.enter(this.map);
   }
   travel(city) { // пешком из двора в город и обратно
-    if (this.run || this.siege != null || this.dead) return false; const was = this.base; this.base = city ? 'city' : 'yard'; this.settle(city); if (!city && was === 'city') { [this.hero.x, this.hero.z] = [3, 7]; this.cam = [3, 0.9, 7]; }
+    if (this.busy) return false; const was = this.base; this.base = city ? 'city' : 'yard'; this.settle(city); if (!city && was === 'city') { [this.hero.x, this.hero.z] = [3, 7]; this.cam = [3, 0.9, 7]; }
     if (city) this.ui.banner('ГОРОД ОХОТНИКОВ', 'Здесь безопасно'); this.S.daily(); this.S.save(); return true;
   }
   breach(rank) {
@@ -73,12 +77,12 @@ export class Game {
     this.ui.banner('ПРОРЫВ', `Монстры ранга ${RANKS[rank]} во дворе. Отбейте их`); this.sound.roar();
   }
   // trial — испытание ранга: одна комната, страж, время и ни одной тени рядом; red — красный портал
-  start(rank, trial = false, red = false) {
-    const map = dungeonMap(rank, trial, red), b = new Builder(map.lightAt); map.build(b); this.pack = b.pack(); this.gfx.setWorld(this.pack, 2); this.enter(map); this.sound.ambient('dungeon'); this.siege = null;
-    if (trial) this.units = []; rooms.begin(this, rank, trial, red); rooms.fill(this, map); const D = DUNGEONS[rank], omen = OMENS[this.run.omen];
+  start(rank, trial = false, red = false, extra = {}) { // extra — событие или сюжетный бой
+    const hall = extra.arena || extra.event === 'world', map = dungeonMap(rank, trial || !!hall, red, red ? null : hall ? { name: extra.arena ? tale.step(extra.arena.id).name : 'Логово чужого стража', floor: [0.5, 0.46, 0.66], wall: [0.5, 0.42, 0.7], torch: [0.7, 0.6, 1] } : events.look(extra.event)), b = new Builder(map.lightAt); map.build(b); this.pack = b.pack(); this.gfx.setWorld(this.pack, 2); this.enter(map); this.sound.ambient('dungeon'); this.siege = null;
+    if (trial) this.units = []; rooms.begin(this, rank, trial, red, extra); rooms.fill(this, map); const D = DUNGEONS[rank], omen = OMENS[this.run.omen];
     if (red && !this.S.s.count.red) this.ui.system('Красный портал', ['Вход закрылся за вашей спиной.', 'Выйти можно, только сняв печати: их держат элитные враги.', 'Поражение отнимет половину золота и находок этого захода. Остальное останется с вами.', 'На стене кто-то выцарапал: «Он тоже был один».'], 'Идти вперёд');
     if (!this.S.s.tips) { this.S.s.tips = 1; this.ui.system('Как драться', ['«Блок» перед самым ударом отражает его: враг оглушён, ваш ответ сильнее.', 'Красный знак над врагом — блок не поможет, уходите рывком.', 'Два лёгких удара и сильный — завершающий. Удар сразу после рывка сильнее.', 'Рывок и блок тратят выносливость.'], 'Понятно'); }
-    this.ui.banner(trial ? 'ИСПЫТАНИЕ' : red ? 'КРАСНЫЙ ПОРТАЛ' : `ПОРТАЛ ${RANKS[rank]}`, trial ? `Ранг ${RANKS[rank + 1]}: вы и страж один на один` : red ? 'Снимите печати' : D.name); if (omen) this.ui.toast(`${omen.name}. ${omen.text}`, '#ffd98a'); this.sound.system();
+    this.ui.banner(this.run.arena || this.run.event && !red ? map.name.toUpperCase() : trial ? 'ИСПЫТАНИЕ' : red ? 'КРАСНЫЙ ПОРТАЛ' : `ПОРТАЛ ${RANKS[rank]}`, trial ? `Ранг ${RANKS[rank + 1]}: вы и страж один на один` : red ? 'Снимите печати' : this.run.event ? 'Мировое событие' : this.run.arena ? BOSSES[this.run.arena.boss].name : D.name); if (this.run.foe) this.ui.toast(`Здесь ждёт ${tale.nemesis(this.S.s, rank)?.name}`, '#ffb4c8'); if (this.run.event && !red) this.ui.toast(EVENTS[this.run.event].text, '#ffd98a'); if (omen) this.ui.toast(`${omen.name}. ${omen.text}`, '#ffd98a'); this.sound.system();
   }
   spawn(kind, lvl, x, z, o) { return this.place(FOES[kind], kind, lvl, x, z, o); }
   place(K, kind, lvl, x, z, o) { const u = new Unit(K, kind, lvl, x, z, o), hard = this.run?.hard; if (hard) { u.max = u.hp = Math.round(u.max * hard.hp); u.atk *= hard.atk; } this.units.push(u); return u; }
@@ -131,7 +135,7 @@ export class Game {
   kill(u, by) {
     const S = this.S, s = S.s, g = GRADE[u.grade]; u.hp = 0; u.state = 'dead'; u.st = 0; u.wind = u.hit = 0; u.bleed = 0;
     const can = s.skills.call && !u.K.noShadow && !u.adds && !this.run?.trial; u.corpse = can ? (u.K.boss ? 60 : 11) : 0.01;
-    const xp = Math.round((10 + u.lvl * 6) * g.xp * (u.adds ? 0.3 : 1) * S.d.xp * (this.run?.mod.xp ?? 1) * (this.run?.red ? RED.xp : 1)), gold = Math.round((3 + u.lvl * 1.3) * g.xp * (0.7 + R() * 0.6) * (u.adds ? 0.3 : 1) * S.d.gold * (this.run?.mod.gold ?? 1)); s.gold += gold; s.count.kill++; s.daily.kill++; if (u.grade === 1) s.count.elite++; if (this.run) { this.run.kills++; this.run.xp += xp; this.run.gold += gold; }
+    const xp = Math.round((10 + u.lvl * 6) * g.xp * (u.adds ? 0.3 : 1) * S.d.xp * (this.run?.mod.xp ?? 1) * (this.run?.red ? RED.xp : 1)), gold = Math.round((3 + u.lvl * 1.3) * g.xp * (0.7 + R() * 0.6) * (u.adds ? 0.3 : 1) * S.d.gold * (this.run?.mod.gold ?? 1)); s.gold += gold; s.count.kill++; s.daily.kill++; if (u.grade === 1) s.count.elite++; tale.record(s, u.nem ?? u.kind); if ((u.rank ?? 0) > s.rank && u.beyond) S.secret('beyond'); if (this.run) { this.run.kills++; this.run.xp += xp; this.run.gold += gold; }
     if (S.d.reap) s.hp = Math.min(S.d.hp, s.hp + S.d.hp * S.d.reap);
     for (let i = 0; i < 26; i++) this.fx.add([u.x + (R() - 0.5) * 0.5, 0.3 + R() * u.scale, u.z + (R() - 0.5) * 0.5], [(R() - 0.5) * 2, 0.6 + R() * 1.6, (R() - 0.5) * 2], 0.7 + R() * 0.8, ROW.rune, RANK_RGB[u.rank ?? 0], 0.12, { glow: 0.9 });
     if (u.mood === 'blast') this.zones.push({ side: 'foe', act: 'burst', x: u.x, z: u.z, r: AI.blastR, t: 0, dur: 0.9, dmg: u.atk * AI.blast, fire: true });
@@ -141,7 +145,7 @@ export class Game {
     this.sound.hit(); S.gain(xp); if (by?.shadow && !by.spirit) by.shadow.kills++; for (const a of this.allies()) if (!a.spirit) S.shadowXp(a.shadow, xp * (by === a ? 0.25 : 0.08));
     if (u.grade === 1 && R() < 0.55 + S.d.luck) this.loot(u.rank); if (u.grade === 1) { s.ore += 1 + (u.rank ?? 0); if (s.skills.call) s.ess += SHADOW.eliteEss + (u.rank ?? 0); } if (R() < 0.05 && s.potions < 5) { s.potions++; this.ui.toast('Найдено зелье'); }
     rooms.slain(this, u); if (u.K.boss) this.bossDown(u);
-    if (this.siege != null) { s.siege = Math.max(1, s.siege - 1); S.save(); } // убитые не возвращаются после перезапуска
+    if (this.siege != null && !this.raid) { s.siege = Math.max(1, s.siege - 1); S.save(); } // убитые не возвращаются после перезапуска
     if (this.siege !== null && this.siege !== undefined && !this.foes().some(f => !f.dummy)) { const r = this.siege; this.siege = null; s.breach = null; s.siege = 7; s.count.broke++; const p = 150 * (r + 1); s.gold += p; this.ui.banner('ПРОРЫВ ОТБИТ', `+${p} золота`); }
     S.check();
   }
@@ -149,14 +153,20 @@ export class Game {
   bossDown(u) {
     const S = this.S, s = S.s, run = this.run; this.stop = 0.12; this.slow = 1.4; if (!this.calm) this.shake = 0.3; this.sound.roar(); this.sound.ambient('dungeon'); bosses.farewell(this, u);
     for (const f of this.foes()) if (f.adds) { f.hp = 0; f.state = 'dead'; f.corpse = 0.01; f.st = 0; }
-    if (!run) return; run.done = true; run.hp = S.d.hp; const extra = Math.round((run.t / run.max) * run.xp * 0.25); run.bonus = extra; S.gain(extra);
+    if (!run) return; run.done = true; this.feats(u); run.hp = S.d.hp; const extra = Math.round((run.t / run.max) * run.xp * 0.25); run.bonus = extra; S.gain(extra);
     if (run.trial) { this.exit = { x: u.room.x, z: u.room.z + 2.5, t: 0 }; this.zones = []; S.passed(run.rank); return; }
     if (run.red) { for (let i = 0; i < RED.loot; i++) this.loot(run.rank, RED.luck); s.ore += (3 + run.rank * 2) * (RED.ore - 1); if (!s.count.red) this.ui.system('Записка у трона', ['«Красные порталы открывает не мир.', 'Их открывает тот, кто ищет себе замену».', 'Подпись стёрта.'], 'Запомнить'); }
     s.ore += 3 + run.rank * 2; this.loot(run.rank, 0.18); if (run.rank > 1) this.loot(run.rank, 0.05); this.zones = [];
     this.exit = { x: u.room.x, z: u.room.z + 2.5, t: 0 };
     if (!s.skills.call) { s.skills.call = 1; u.corpse = 1e9; this.ui.system('Способность получена', ['Вы победили того, кто был сильнее вас.', 'Система признала вас достойным.', 'Новый навык: «Извлечение»', 'Подойдите к поверженному стражу и нажмите «Тени».']); this.sound.level(); }
+    if (run.event && run.event !== 'hunt') events.win(this, run.event, run.slot, run.story); if (run.arena || run.event === 'world') { S.check(); S.save(); return; }
     s.cores += run.red ? SHADOW.redCore : SHADOW.bossCore; s.ess += SHADOW.bossEss + SHADOW.bossEssRank * run.rank; for (const a of this.allies()) if (!a.spirit) a.shadow.wins++; if (u.K.noShadow) this.ui.toast('Эту тень не подчинить', '#c9a6ff');
     S.cleared(run.rank, run.red);
+  }
+
+  feats(u) { // секреты боя со стражем
+    const run = this.run, S = this.S, s = S.s, f = run.fight; if (!f || !u.K.boss) return; const own = run.rank === s.rank;
+    if (own && run.hurt === f.hurt) S.secret('scratch'); if (own && run.rank > 0 && !run.trial && !run.arena && !run.drank) S.secret('dry'); if (u.kind === 'boss1' && this.time - f.time < TALE.silent) S.secret('silent'); if (s.count.parry - f.parry >= TALE.mirrors) S.secret('mirror');
   }
 
   // --- Действия героя ---
@@ -195,7 +205,7 @@ export class Game {
     if (this.dodge.cd > 0 || this.dead || !fight.spend(this, FIGHT.dodgeCost)) return; const h = this.hero; this.dash = 0.24 + FIGHT.rushTime; this.guard.t = 0; let dx = x, dz = z; if (hyp(dx, dz) < 0.2) { dx = Math.sin(h.yaw); dz = Math.cos(h.yaw); }
     const l = hyp(dx, dz); this.dodge = { t: 0.24, cd: 0.75 * this.S.d.dodge, dx: dx / l, dz: dz / l, perfect: false }; h.slash = null; h.yaw = Math.atan2(dx, dz); this.iframe = 0.32; this.sound.swing();
   }
-  potion() { const s = this.S.s; if (this.drink > 0 || s.potions < 1 || this.dead || s.hp >= this.S.d.hp) return; s.potions--; this.drink = 4; s.hp = Math.min(this.S.d.hp, s.hp + this.S.d.hp * 0.45); this.text(this.hero.x, 2.1, this.hero.z, '+' + Math.round(this.S.d.hp * 0.45), [0.4, 1, 0.5], 0.34); this.sound.coin(); }
+  potion() { const s = this.S.s; if (this.drink > 0 || s.potions < 1 || this.dead || s.hp >= this.S.d.hp) return; s.potions--; if (this.run) this.run.drank++; this.drink = 4; s.hp = Math.min(this.S.d.hp, s.hp + this.S.d.hp * 0.45); this.text(this.hero.x, 2.1, this.hero.z, '+' + Math.round(this.S.d.hp * 0.45), [0.4, 1, 0.5], 0.34); this.sound.coin(); }
 
   // --- Поведение существ ---
   think(u, dt) {
@@ -205,7 +215,7 @@ export class Game {
     if (u.side === 'ally') u.fade = Math.max(0, u.fade - dt * 1.6);
     if (u.dummy) { u.tilt = (u.tilt ?? 0) * Math.exp(-dt * 5) * Math.cos(dt * 14); return; }
     if (u.bleed > 0) { u.bleed -= dt; u.bt = (u.bt ?? 0) + dt; if (u.bt > 0.5) { u.bt = 0; const d = Math.max(1, Math.round(this.S.d.atk * 0.22)); u.hp -= d; this.text(u.x, 1.4 * u.scale, u.z, d, [1, 0.3, 0.35], 0.19); if (u.hp <= 0) return this.kill(u); } }
-    if (u.side === 'foe') ai.live(this, u, dt); else army.live(this, u, dt); if (u.hp <= 0) return; if (u.K.still) return;
+    if (u.side === 'ward') return; if (u.side === 'foe') ai.live(this, u, dt); else army.live(this, u, dt); if (u.hp <= 0) return; if (u.K.still) return;
     let mx = u.kx * dt, mz = u.kz * dt; const damp = Math.exp(-dt * 7); u.kx *= damp; u.kz *= damp;
     const h = this.hero, foe = u.side === 'foe', K = u.K;
     if (K.boss && foe && bosses.live(this, u, dt)) return this.shift(u, mx, mz);
@@ -214,10 +224,10 @@ export class Game {
     u.pick = (u.pick ?? 0) - dt;
     if (u.pick <= 0 || (u.target && u.target !== h && u.target.hp <= 0)) {
       u.pick = 0.4; u.target = null; if (!foe) u.target = army.target(this, u);
-      else { let bd = u.state === 'idle' ? 6.5 : 30; for (const c of [...(this.dead ? [] : [h]), ...this.allies()]) { const l = hyp(c.x - u.x, c.z - u.z) + (c !== h ? 1.5 : 0); if (l < bd) { bd = l; u.target = c; } } }
+      else { let bd = u.state === 'idle' ? 6.5 : 30; for (const c of [...(this.dead ? [] : [h]), ...this.allies(), ...this.wards()]) { const l = hyp(c.x - u.x, c.z - u.z) + (c !== h ? 1.5 : 0); if (l < bd) { bd = l; u.target = c; } } }
     }
     const tg = u.target;
-    if (foe && u.state === 'idle') { const r = this.map.roomAt(h.x, h.z); if (tg && (!u.room || r === u.room) && (!ai.hidden(u) || hyp(tg.x - u.x, tg.z - u.z) < AI.hideFrom)) { this.wake(u); if (K.boss) { this.ui.banner(K.name.toUpperCase(), this.run?.red ? 'Хозяин красного портала' : `Страж портала ранга ${RANKS[u.rank]}`); this.sound.roar(); this.sound.ambient('boss'); u.cd = 1.4; } } u.run = 0; return this.shift(u, mx, mz); }
+    if (foe && u.state === 'idle') { const r = this.map.roomAt(h.x, h.z); if (tg && (!u.room || r === u.room) && (!ai.hidden(u) || hyp(tg.x - u.x, tg.z - u.z) < AI.hideFrom)) { this.wake(u); if (K.boss) { if (this.run) this.run.fight = { hurt: this.run.hurt, time: this.time, parry: this.S.s.count.parry }; this.ui.banner(K.name.toUpperCase(), this.run?.arena ? tale.step(this.run.arena.id).name : this.run?.event === 'world' ? 'Мировой босс' : this.run?.red ? 'Хозяин красного портала' : `Страж портала ранга ${RANKS[u.rank]}`); this.sound.roar(); this.sound.ambient('boss'); u.cd = 1.4; } } u.run = 0; return this.shift(u, mx, mz); }
     const spd = K.speed * (u.quick ?? 1) * (u.rage ? 1.1 : 1) * (foe ? 1 : 1.35 * (1 + (u.shadow?.grade ?? 0) * SHADOW.speed) * (this.buff > 0 ? 1.2 : 1));
     if (!tg) { // тени идут за героем
       const c = foe ? h : army.anchor(this, u), d = hyp(c.x - u.x, c.z - u.z), rest = 1.5 + u.scale * 0.5; if (!foe && d > 12 && !c.stay) { u.x = h.x - 0.8 + R() * 1.6; u.z = h.z + 0.8; u.fade = 1; }
@@ -251,10 +261,11 @@ export class Game {
   give(u, t, dmg, act = u.act) { // удар существа по цели
     if (t === this.hero) return this.hurt(dmg, u.x, u.z, u.K ? u : null, act);
     if (t.side === 'foe') { this.strike(t, dmg, { by: u, kx: Math.sin(u.yaw) * 1.5, kz: Math.cos(u.yaw) * 1.5 }); return true; }
+    if (t.side === 'ward') { t.hp -= dmg * EVENT.barrierHit; t.flash = 0.6; if (t.hp <= 0) { t.hp = 0; t.state = 'dead'; t.st = 0; t.corpse = 0.01; this.ui.flash(`Барьер разбит. Осталось: ${this.wards().length}`); } return true; }
     t.hp -= dmg * 0.5 * army.guarded(t); t.flash = 0.6; if (t.hp <= 0) { t.state = 'dead'; t.st = 0; t.corpse = 0.01; if (!t.spirit) this.later.push({ id: t.shadow.id, t: SHADOW.back[t.shadow.grade] }); } return true;
   }
   power(u) { return u.side === 'foe' ? u.atk : army.power(this, u); }
-  victims(u) { return u.side === 'foe' ? [...(this.dead ? [] : [this.hero]), ...this.allies()] : this.foes().filter(f => !f.dummy); }
+  victims(u) { return u.side === 'foe' ? [...(this.dead ? [] : [this.hero]), ...this.allies(), ...this.wards()] : this.foes().filter(f => !f.dummy); }
   release(u, tg) {
     const p = this.power(u), a = u.act; u.state = 'hit'; u.st = 0; u.hitT = 0.4; u.cd = u.K.cd * (0.8 + R() * 0.5) * (u.rage ? 0.7 : 1) / (u.quick ?? 1); u.dash = 0; u.bumped = new Set(); u.after = 0;
     const fire = (yaw, v, col, r = 0.4) => this.shots.push({ side: u.side, x: u.x + Math.sin(yaw) * u.r, z: u.z + Math.cos(yaw) * u.r, y: 0.95, vx: Math.sin(yaw) * v, vz: Math.cos(yaw) * v, life: 2.2, dmg: p, r, hits: new Set(), col, own: u });
@@ -313,7 +324,7 @@ export class Game {
       if (R() < dt * 40) this.fx.add([p.x, p.y + (R() - 0.5) * 0.3, p.z], [0, 0.2, 0], 0.3, ROW.spark, p.col, 0.11);
     }
     this.shots = this.shots.filter(p => p.life > 0);
-    zones.tick(this, dt); rooms.tick(this, dt);
+    zones.tick(this, dt); rooms.tick(this, dt); events.tick(this, dt);
     for (const t of this.texts) t.t += dt; this.texts = this.texts.filter(t => t.t < 0.9);
   }
   world(dt) {
@@ -324,13 +335,17 @@ export class Game {
       if (!run.done && !this.dead) { run.t -= dt; if (run.t <= 0 && run.trial) { this.ui.banner('ВРЕМЯ ВЫШЛО', 'Испытание можно пройти снова'); this.toYard(); return; } if (run.t <= 0) { s.breach = run.rank; s.siege = 7; if (run.red) s.red = null; this.toYard(); return; } }
       if (this.exit) { this.exit.t += dt; if (hyp(this.exit.x - h.x, this.exit.z - h.z) < 1.9) this.action = { id: 'leave', text: 'Выйти' }; }
       if (!this.action) { this.action = rooms.action(this); if (this.action && this.hinted !== this.action.a) { this.hinted = this.action.a; this.ui.toast(this.action.hint, '#aef3e6'); } }
-    } else if (this.map.city) {
-      const near = PEOPLE.map(p => [p, hyp(p.x - h.x, p.z - h.z)]).sort((a, b) => a[1] - b[1])[0]; if (near[1] < 2) this.action = { id: 'shop', shop: near[0].shop, text: SHOPS[near[0].shop].call }; else if (hyp(ARCH[0] - h.x, ARCH[1] - h.z) < 2.6) this.action = { id: 'gate', text: 'Портал' }; else if (hyp(ROAD[0] - h.x, ROAD[1] - h.z) < 1.3) this.action = { id: 'home', text: 'Домой' };
-      for (const [i, w] of WALKERS.entries()) { const p = walker(w, this.time); if (hyp(p.x - h.x, p.z - h.z) < 1.4) { if (this.heard !== i) { this.heard = i; this.ui.toast(`«${w.line}»`, '#d8d0f0'); } } else if (this.heard === i && hyp(p.x - h.x, p.z - h.z) > 4) this.heard = null; }
+    } else if (this.raid) { /* идёт бой: лавки и двери закрыты */ } else if (this.map.city) {
+      if (new Date().getHours() === 0 && hyp(FOUNTAIN.x - h.x, FOUNTAIN.z - h.z) < 3) this.S.secret('night'); const near = PEOPLE.map(p => [p, hyp(p.x - h.x, p.z - h.z)]).sort((a, b) => a[1] - b[1])[0]; if (near[1] < 2) this.action = { id: 'shop', shop: near[0].shop, text: SHOPS[near[0].shop].call }; else if (hyp(ARCH[0] - h.x, ARCH[1] - h.z) < 2.6) this.action = { id: 'gate', text: 'Портал' }; else if (hyp(ROAD[0] - h.x, ROAD[1] - h.z) < 1.3) this.action = { id: 'home', text: 'Домой' };
+      for (const [i, w] of WALKERS.entries()) { const p = walker(w, this.time); if (hyp(p.x - h.x, p.z - h.z) < 1.4) { if (this.heard !== i) { this.heard = i; this.ui.toast(`«${w.line}»`, '#d8d0f0'); if (!s.heard.includes('w' + i)) s.heard.push('w' + i); if ([0, 1, 2, 3].every(k => s.heard.includes('w' + k))) this.S.secret('listen'); } } else if (this.heard === i && hyp(p.x - h.x, p.z - h.z) > 4) this.heard = null; }
     } else if (this.siege == null) { if (hyp(GATE[0] - h.x, GATE[1] - h.z) < 2.6) this.action = { id: 'gate', text: 'Портал' }; else if (hyp(3 - h.x, 8.6 - h.z) < 1.7) this.action = { id: 'city', text: 'В город' }; }
   }
 
   use() { rooms.use(this); }
+  arena() { const a = tale.arena(this.S.s); if (!a || this.busy) return false; this.start(a.rank, false, false, { arena: { ...a, id: tale.current(this.S.s) } }); return true; }
+  event(id) { return events.begin(this, id); }
+  // Спокойно ли вокруг: можно показать сцену
+  get calmNow() { return !this.dead && !this.raid && this.siege == null && this.quiet > 1.2 && this.freeze <= 0 && !this.zones.length && !this.foes().some(f => !f.dummy && f.state !== 'idle'); }
 
   // --- Картинка ---
   draw() {
@@ -342,7 +357,7 @@ export class Game {
     const word = (x, y, z, str, col, size, a = 1) => { const w = size * 0.62, x0 = -(str.length - 1) / 2 * w; [...str].forEach((c, i) => { const q = '01234567'.indexOf(c), m = '89!=+-x.'.indexOf(c), o = x0 + i * w; put([x + CAM.right[0] * o, y, z + CAM.right[2] * o], q < 0 ? ROW.sym : ROW.num, col.map(v => v * a), size, 1, CH(q < 0 ? m : q)); }); };
     for (const u of this.units) {
       if (hyp(u.x - this.cam[0], u.z - this.cam[2]) > seen) continue; const ally = u.side === 'ally', hide = !ally && ai.hidden(u) && u.hp > 0;
-      actors.push({ model: u.K.model, bones: pose(u.K.model, u), lit: lit(u.x, u.z), flash: Math.max(0, u.flash), fade: clamp(Math.max(u.fade, hide ? 0.72 : 0, u.pale ?? 0), 0, 1), tint: ally ? [...army.HUES[u.spirit ? 0 : u.shadow.grade].map(c => c * (u.shadow.grade > 1 ? 1.25 : 1.1)), 0.8] : u.hp <= 0 ? [0.35, 0.22, 0.6, 0.5] : u.open > 0 ? [1, 0.85, 0.3, 0.45] : u.shield && !u.stun ? [0.7, 0.8, 1, 0.3] : u.ward ? [0.4, 0.9, 1, 0.75] : u.K.still ? [...u.K.col, 0.5] : u.echo ? [0.6, 0.35, 1, 0.6] : u.K.gold ? [1, 0.82, 0.25, 0.8] : u.mood ? [...MOODS[u.mood].tint, 0.35] : u.K.boss && (u.phase || this.run?.red) ? [...u.K.col, 0.15 + 0.12 * (u.phase ?? 0)] : null });
+      actors.push({ model: u.K.model, bones: pose(u.K.model, u), lit: lit(u.x, u.z), flash: Math.max(0, u.flash), fade: clamp(Math.max(u.fade, hide ? 0.72 : 0, u.pale ?? 0), 0, 1), tint: ally ? [...army.HUES[u.spirit ? 0 : u.shadow.grade].map(c => c * (u.shadow.grade > 1 ? 1.25 : 1.1)), 0.8] : u.hp <= 0 ? [0.35, 0.22, 0.6, 0.5] : u.open > 0 ? [1, 0.85, 0.3, 0.45] : u.shield && !u.stun ? [0.7, 0.8, 1, 0.3] : u.ward ? [0.4, 0.9, 1, 0.75] : u.K.still ? [...u.K.col, u.side === 'ward' ? 0.3 + 0.4 * (1 - u.hp / u.max) : 0.5] : u.echo ? [0.6, 0.35, 1, 0.6] : u.K.gold ? [1, 0.82, 0.25, 0.8] : u.mood ? [...MOODS[u.mood].tint, 0.35] : u.K.boss && (u.phase || this.run?.red) ? [...u.K.col, 0.15 + 0.12 * (u.phase ?? 0)] : null });
       const top = (u.K.model === 'beast' || u.K.model === 'wolf' ? 1.2 : u.K.model === 'slime' ? 0.95 : 1.75) * u.scale + 0.3;
       if (!ally && u.hp > 0 && !u.dummy && !u.K.boss && u.hp < u.max) for (let i = 0; i < 9; i++) { const o = (i - 4) * 0.085; put([u.x + CAM.right[0] * o, top, u.z + CAM.right[2] * o], ROW.sym, i / 9 < u.hp / u.max ? [1, 0.32, 0.28] : [0.25, 0.14, 0.16], 0.15, 1, CH(3)); }
       if (ally && u.hp > 0 && !u.spirit) army.draw(this, u, put);
@@ -359,8 +374,8 @@ export class Game {
     if (this.map.city) { // жители: повёрнуты к герою, когда он рядом
       for (const p of PEOPLE) if (SHOPS[p.shop].model) { const d = hyp(h.x - p.x, h.z - p.z), yaw = d < 4 ? Math.atan2(h.x - p.x, h.z - p.z) : p.yaw; actors.push({ model: SHOPS[p.shop].model, bones: pose(SHOPS[p.shop].model, { x: p.x, z: p.z, yaw, scale: 1, t: this.time + p.x }), lit: lit(p.x, p.z) }); }
       for (const w of WALKERS) { const p = walker(w, this.time); actors.push({ model: w.model, bones: pose(w.model, { ...p, scale: 0.95, t: this.time }), lit: lit(p.x, p.z) }); }
-      const done = guilds.active(S.s).some(c => c.ready), up = S.rankUp()?.ready; for (const p of PEOPLE) if ((p.shop === 'guild' && (done || up)) || (p.shop === 'board' && done)) word(p.x, 2.5 + Math.sin(this.time * 3) * 0.08, p.z, '!', [1, 0.85, 0.25], 0.55);
-    } else if (!this.run && this.siege == null) for (let i = 0; i < 9; i++) { const k = (this.time * 0.35 + i / 9) % 1; put([3 + (i % 3 - 1) * 0.35, 0.06, 7.2 + k * 2.8], ROW.rune, [1, 0.75, 0.35], 0.17 * Math.sin(k * Math.PI), 1, 0.4); } // дорожка в город
+      const done = guilds.active(S.s).some(c => c.ready), up = S.rankUp()?.ready; for (const p of PEOPLE) if ((p.shop === 'guild' && (done || up || tale.current(S.s) === 'reg')) || (p.shop === 'board' && done)) word(p.x, 2.5 + Math.sin(this.time * 3) * 0.08, p.z, '!', [1, 0.85, 0.25], 0.55);
+    } else if (!this.busy) for (let i = 0; i < 9; i++) { const k = (this.time * 0.35 + i / 9) % 1; put([3 + (i % 3 - 1) * 0.35, 0.06, 7.2 + k * 2.8], ROW.rune, [1, 0.75, 0.35], 0.17 * Math.sin(k * Math.PI), 1, 0.4); } // дорожка в город
     if (!this.run) gate(...(this.map.city ? [ARCH[0], ARCH[1]] : GATE), this.S.s.rank, this.time + 1, this.S.s.red !== null ? [1, 0.1 + 0.1 * Math.sin(this.time * 4), 0.12] : undefined); if (this.exit) gate(this.exit.x, this.exit.z, this.run.rank, this.exit.t);
     if (this.shield) for (let i = 0; i < 40; i++) { const q = i * 2.4 + this.time * 2, y = i / 40 * 1.9, r = 0.62 * Math.sin((0.15 + i / 40 * 0.7) * Math.PI) + 0.1; put([h.x + Math.cos(q) * r, y, h.z + Math.sin(q) * r], ROW.rune, [1, 0.85, 0.45], 0.13, 1, 0.5); }
     if (this.guard.t > 0) for (let i = 0; i < 26; i++) { const k = i / 25 - 0.5, a = h.yaw + k * 1.7, ok = FIGHT.stance - this.guard.t < FIGHT.window; put([h.x + Math.sin(a) * 0.75, 0.55 + (i % 4) * 0.28, h.z + Math.cos(a) * 0.75], ROW.blade, ok ? [1, 0.95, 0.7] : [0.5, 0.55, 0.75], 0.17, 1, 0.8); }

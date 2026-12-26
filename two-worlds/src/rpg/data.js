@@ -74,7 +74,16 @@ export const BOSSES = [
     { moves: ['fan', 'arc', 'rain', 'blink'] },
     { at: 0.66, name: 'Отражения', text: 'Настоящий не гаснет от одного удара', enter: 'mirror', moves: ['fan', 'arc', 'spiral', 'mirror'] },
     { at: 0.33, name: 'Пустой трон', text: 'Пол уходит из-под ног', moves: ['tide', 'blink', 'mark', 'spiral', 'mirror'], speed: 1.12 } ] },
-].map((b, i) => { const n = i < 6 ? i : 2 * (i - 6) + 1; return { ...b, phases: b.phases.map(p => ({ at: 1, ...p })), hp: 1, atk: 1, wind: 0.75 - n * 0.03, cd: 1.5 - n * 0.1, boss: true }; });
+  { name: 'Король без имени', model: 'lord', scale: 2.1, speed: 2.5, range: 3.2, noShadow: true, col: [0.7, 0.55, 1], end: 'column', phases: [
+    { moves: ['arc', 'fan', 'slam', 'charge'] },
+    { at: 0.66, name: 'Двор теней', text: 'Встают те, кто служил ему', enter: 'pack', moves: ['arc', 'spikes', 'echo', 'charge'] },
+    { at: 0.33, name: 'Край страницы', text: 'Пол уходит: ищите светлые круги', moves: ['tide', 'arc', 'quake', 'spiral'], speed: 1.12 } ] },
+  { name: 'Истинная Система', model: 'system', scale: 1.7, speed: 1.6, range: 3.4, noShadow: true, col: [0.45, 0.8, 1], end: 'spiral', phases: [
+    { moves: ['fan', 'command', 'rain', 'arc'] },
+    { at: 0.75, name: 'Перезапись', text: 'Она повторяет тех, кого вы победили', moves: ['echo', 'command', 'fan', 'mark'] },
+    { at: 0.5, name: 'Защита записи', text: 'Разбейте три печати', enter: 'seals', moves: ['rain', 'command', 'spiral', 'arc'], speed: 1.1 },
+    { at: 0.22, name: 'Стереть носителя', text: 'Приказы идут один за другим: слушайте первое слово', moves: ['command', 'tide', 'command', 'spiral', 'arc'], speed: 1.15 } ] },
+].map((b, i) => { const n = i < 6 ? i : Math.min(5, 2 * (i - 6) + 1); return { ...b, phases: b.phases.map(p => ({ at: 1, ...p })), hp: 1, atk: 1, wind: 0.75 - n * 0.03, cd: 1.5 - n * 0.1, boss: true }; });
 // Предметы босса: стоят на месте, их нужно разбить. part — доля его здоровья
 export const TOTEMS = {
   drum: { name: 'Боевой барабан', model: 'totem', still: true, noShadow: true, hp: 1, atk: 0, speed: 0, range: 0, scale: 1, part: 0.035, col: [1, 0.6, 0.25] },
@@ -131,6 +140,10 @@ export const PASSIVES = {
   bond: { name: 'Узы', branch: 'shade', lvl: 13, req: ['call', 2], text: '+10% здоровья теней', mod: { armyHp: 0.1 } },
   voice: { name: 'Голос бездны', branch: 'shade', lvl: 15, req: ['bond', 1], text: '+4% шанса извлечения', mod: { extract: 0.04 } },
   store: { name: 'Чертог теней', branch: 'shade', lvl: 12, req: ['chief', 1], text: '+4 места для хранения теней', mod: { store: 4 } },
+  // Скрытые: видны, только когда найдены
+  ghost: { name: 'Шаг призрака', branch: 'move', lvl: 1, locked: 'Секрет', hidden: true, text: '+4% скорости и −3% получаемого урона', mod: { speed: 0.04, ward: 0.03 } },
+  echo: { name: 'Эхо стали', branch: 'guard', lvl: 1, locked: 'Секрет', hidden: true, text: '+12% урона ответного удара', mod: { riposte: 0.12 } },
+  legion: { name: 'Зов легиона', branch: 'shade', lvl: 1, locked: 'Секрет', hidden: true, text: '+5% урона и здоровья теней', mod: { army: 0.05, armyHp: 0.05 } },
   reap: { name: 'Жатва', branch: 'mind', lvl: 10, text: '+1,5% здоровья за победу', mod: { reap: 0.015 } },
   sage: { name: 'Ученик Системы', branch: 'mind', lvl: 6, text: '+4% опыта', mod: { xp: 0.04 } },
   find: { name: 'Кладоискатель', branch: 'mind', lvl: 14, req: ['sage', 2], text: 'Выше шанс редких вещей, +5% золота', mod: { itemLuck: 0.012, gold: 0.05 } },
@@ -238,17 +251,28 @@ export const SHOPS = {
   brew: { name: 'Алхимик', who: 'Ивейн', model: 'npc_alchemist', call: 'Алхимик', says: 'Горькое помогает. Сладкое продают на другой стороне площади.' },
 };
 
+// Мировые события. rank — с какого ранга, hard — сложность из трёх, k — размер награды, where — что нужно делать
+export const EVENTS = {
+  invasion: { name: 'Вторжение монстров', rank: 0, hard: 1, k: 1, cores: 1, text: 'Стая прорвалась во двор. Отбейте три волны.', won: 'Двор снова ваш.' },
+  city: { name: 'Защита города', rank: 1, hard: 2, k: 1.4, cores: 1, text: 'Монстры на площади. Сохраните хотя бы один барьер из трёх.', won: 'Город выстоял. Саид обещал скидку и сразу передумал.' },
+  world: { name: 'Мировой босс', rank: 1, hard: 3, k: 1.8, cores: 3, text: 'Чужой страж вырвался из своего портала. Он сильнее обычного.', won: 'О таком бое будут рассказывать у фонтана.' },
+  red: { name: 'Красный портал', rank: 1, hard: 3, k: 1.2, cores: 1, text: 'Багровая дверь открылась раньше срока. Правила прежние: печати, хозяин, выход.', won: 'Дверь закрыта изнутри.' },
+  hunt: { name: 'Охота на легенду', rank: 0, hard: 2, k: 1.2, cores: 1, text: 'В портале вашего ранга видели зверя, у которого есть имя. Найдите его.', won: 'Легенда стала трофеем.' },
+  cursed: { name: 'Проклятая территория', rank: 1, hard: 2, k: 1.2, cores: 1, text: 'Портал, где враги сильнее, а золота и опыта больше. Закройте его.', won: 'Проклятие спало вместе с его хозяином.' },
+  rift: { name: 'Разлом между мирами', rank: 3, hard: 3, k: 1.8, cores: 3, text: 'Монстры из разных порталов в одном месте, и времени меньше.', won: 'Края сошлись. Пока держат.' },
+};
+
 export const STORY = [
-  { name: 'Первый портал', text: 'Когда-то мир был одной книгой. Её разорвали, и из разрыва полезли те, кого вычеркнули. Закройте портал ранга E.', goal: s => [+(s.cleared[0] > 0), 1], xp: 150, gold: 80 },
-  { name: 'Тот, кто поднимает', text: 'Система открыла вам то, чего нет ни у одного охотника. Извлеките свою первую тень.', goal: s => [Math.min(1, s.count.extract), 1], xp: 250, gold: 120 },
-  { name: 'Логово', text: 'Охотники ранга D больше не возвращаются из логова. Закройте портал ранга D.', goal: s => [+(s.cleared[1] > 0), 1], xp: 700, gold: 250 },
-  { name: 'Неизвестный класс', text: 'Гильдия записала вас без класса: Система не даёт им ответа. Она ждёт, пока вы станете сильнее. Достигните 10 уровня.', goal: s => [Math.min(10, s.lvl), 10], xp: 600, gold: 250, gives: 'class' },
-  { name: 'Отряд', text: 'Одного меча мало. Соберите трёх теней.', goal: s => [Math.min(3, s.shadows.length), 3], xp: 900, gold: 300 },
-  { name: 'Гром за стеной', text: 'Орки помнят имя того, кто носил Систему до вас. Закройте портал ранга C.', goal: s => [+(s.cleared[2] > 0), 1], xp: 2200, gold: 600 },
-  { name: 'Пепел ордена', text: 'Рыцари присягнули Первому Охотнику и пали вместе с ним. Закройте портал ранга B.', goal: s => [+(s.cleared[3] > 0), 1], xp: 5000, gold: 1200 },
-  { name: 'Наследие теней', text: 'Пепел ордена узнал вас. Тени кланяются не герою, а тому, кто займёт пустой трон. Извлеките 12 теней.', goal: s => [Math.min(12, s.count.extract), 12], xp: 7000, gold: 1800, gives: 'lord' },
-  { name: 'Память Древних', text: 'Древние видели, как он разорвал мир, чтобы спасти свою половину. Закройте портал ранга A.', goal: s => [+(s.cleared[4] > 0), 1], xp: 10000, gold: 2500 },
-  { name: 'Последняя строка', text: 'Он ждёт на троне Стёртого мира. Закройте портал ранга S.', goal: s => [+(s.cleared[5] > 0), 1], xp: 20000, gold: 8000 },
+  { id: 'first', name: 'Первый портал', text: 'Когда-то мир был одной книгой. Её разорвали, и из разрыва полезли те, кого вычеркнули. Закройте портал ранга E.', goal: s => [+(s.cleared[0] > 0), 1], xp: 150, gold: 80 },
+  { id: 'raise', name: 'Тот, кто поднимает', text: 'Система открыла вам то, чего нет ни у одного охотника. Извлеките свою первую тень.', goal: s => [Math.min(1, s.count.extract), 1], xp: 250, gold: 120 },
+  { id: 'den', name: 'Логово', text: 'Охотники ранга D больше не возвращаются из логова. Закройте портал ранга D.', goal: s => [+(s.cleared[1] > 0), 1], xp: 700, gold: 250 },
+  { id: 'class', name: 'Неизвестный класс', text: 'Гильдия записала вас без класса: Система не даёт им ответа. Она ждёт, пока вы станете сильнее. Достигните 10 уровня.', goal: s => [Math.min(10, s.lvl), 10], xp: 600, gold: 250, gives: 'class' },
+  { id: 'squad', name: 'Отряд', text: 'Одного меча мало. Соберите трёх теней.', goal: s => [Math.min(3, s.shadows.length), 3], xp: 900, gold: 300 },
+  { id: 'thunder', name: 'Гром за стеной', text: 'Орки помнят имя того, кто носил Систему до вас. Закройте портал ранга C.', goal: s => [+(s.cleared[2] > 0), 1], xp: 2200, gold: 600 },
+  { id: 'ash', name: 'Пепел ордена', text: 'Рыцари присягнули Первому Охотнику и пали вместе с ним. Закройте портал ранга B.', goal: s => [+(s.cleared[3] > 0), 1], xp: 5000, gold: 1200 },
+  { id: 'lord', name: 'Наследие теней', text: 'Пепел ордена узнал вас. Тени кланяются не герою, а тому, кто займёт пустой трон. Извлеките 12 теней.', goal: s => [Math.min(12, s.count.extract), 12], xp: 7000, gold: 1800, gives: 'lord' },
+  { id: 'ancient', name: 'Память Древних', text: 'Древние видели, как он разорвал мир, чтобы спасти свою половину. Закройте портал ранга A.', goal: s => [+(s.cleared[4] > 0), 1], xp: 10000, gold: 2500 },
+  { id: 'last', name: 'Последняя строка', text: 'Он ждёт на троне Стёртого мира. Закройте портал ранга S.', goal: s => [+(s.cleared[5] > 0), 1], xp: 20000, gold: 8000 },
 ];
 export const TITLES = [
   { id: 'wake', name: 'Пробуждённый', how: 'Закрыть первый портал', test: s => s.count.clear >= 1, bonus: { vit: 3 } },
@@ -267,5 +291,17 @@ export const TITLES = [
   { id: 'g_circle', name: 'Звёздный ученик', how: 'Третий уровень у Звёздного Круга', test: s => s.rep.circle >= 500, bonus: { int: 5 } },
   { id: 'g_hunt', name: 'Гроза стражей', how: 'Третий уровень у Охоты на стражей', test: s => s.rep.hunt >= 500, bonus: { agi: 5 } },
   { id: 'g_coin', name: 'Партнёр Дома', how: 'Третий уровень у Торгового Дома', test: s => s.rep.coin >= 500, bonus: { vit: 5 } },
+  { id: 'saga', name: 'Не тот человек', how: 'Пройти сюжетную кампанию', test: s => s.told.includes('truth'), bonus: { str: 10, agi: 10, vit: 10, int: 10, per: 10 } },
+  { id: 'helper', name: 'Свой среди своих', how: 'Выполнить 12 дополнительных заданий глав', test: s => s.told.filter(k => /^c\d+\./.test(k)).length >= 12, bonus: { vit: 8, int: 8 } },
+  { id: 'beasts', name: 'Летописец', how: 'Победить каждого из двенадцати обычных врагов', test: s => ['slime', 'rat', 'goblin', 'wolf', 'bones', 'orc', 'shaman', 'demon', 'knight', 'stalker', 'golem', 'wraith'].every(k => s.book[k] > 0), bonus: { per: 8, int: 4 } },
+  { id: 'thrones', name: 'Гроза тронов', how: 'Победить всех стражей и хозяев', test: s => BOSSES.every((_, i) => s.book['boss' + i] > 0), bonus: { str: 12, vit: 12 } },
+  { id: 'names', name: 'Помнящий имена', how: 'Победить всех особых противников глав', test: s => ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n8', 'n9'].every(k => s.book[k] > 0), bonus: { agi: 10, per: 6 } },
+  { id: 'world', name: 'Рука мира', how: 'Завершить 15 мировых событий', test: s => s.count.event >= 15, bonus: { str: 8, vit: 8 } },
+  { id: 'x_scratch', name: 'Без единой царапины', secret: true, how: 'Найти секрет', test: s => s.secrets.includes('scratch'), bonus: { agi: 8 } },
+  { id: 'x_shades', name: 'Король теней', secret: true, how: 'Найти секрет', test: s => s.secrets.includes('shades'), bonus: { int: 8 } },
+  { id: 'x_night', name: 'Полуночник', secret: true, how: 'Найти секрет', test: s => s.secrets.includes('night'), bonus: { per: 6 } },
+  { id: 'end0', name: 'Хранитель имён', secret: true, how: 'Вернуть имена теням', test: s => s.flags.end === 0, bonus: { int: 12 } },
+  { id: 'end1', name: 'Швец миров', secret: true, how: 'Сшить две половины', test: s => s.flags.end === 1, bonus: { vit: 12 } },
+  { id: 'end2', name: 'Свободный охотник', secret: true, how: 'Сломать перо', test: s => s.flags.end === 2, bonus: { str: 12 } },
   { id: 'king', name: 'Владыка двух миров', how: 'Победить Первого Охотника', test: s => s.cleared[5] > 0, bonus: { str: 20, vit: 20 } },
 ];

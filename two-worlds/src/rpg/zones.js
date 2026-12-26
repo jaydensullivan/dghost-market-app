@@ -7,11 +7,12 @@ import { ZONE } from './balance.js';
 const R = () => Math.random(), hyp = Math.hypot;
 const within = (r, x, z) => Math.abs(x - r.x) <= r.hw && Math.abs(z - r.z) <= r.hh;
 export function inside(q, x, z, pad = 0) {
+  if (q.rule) return x === q.hero.x && z === q.hero.z && (q.rule === 'stay') === ((q.hero.speed ?? 0) > ZONE.still);
   if (q.safe) return within(q.room, x, z) && !q.safe.some(c => hyp(c[0] - x, c[1] - z) < c[2]);
   const d = hyp(x - q.x, z - q.z); return d < q.r + pad && d >= (q.r0 ?? 0);
 }
 const spot = q => { // случайная точка внутри
-  if (q.safe) return [q.room.x + (R() * 2 - 1) * q.room.hw, q.room.z + (R() * 2 - 1) * q.room.hh];
+  if (q.safe || q.rule) return [q.room.x + (R() * 2 - 1) * q.room.hw, q.room.z + (R() * 2 - 1) * q.room.hh];
   const a = R() * 6.28, k = q.r0 ?? 0, l = Math.sqrt(k * k + R() * (q.r * q.r - k * k)); return [q.x + Math.sin(a) * l, q.z + Math.cos(a) * l];
 };
 const hit = (g, q) => { for (const v of g.victims({ side: 'foe' })) if (inside(q, v.x, v.z, 0.15)) g.give({ x: q.x, z: q.z, yaw: 0, side: 'foe' }, v, q.dmg, q.act ?? 'slam'); };
@@ -35,6 +36,7 @@ export function draw(g, put) {
   const ring = (x, z, r, n, col) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283; put([x + Math.sin(a) * r, 0.05, z + Math.cos(a) * r], ROW.rune, col, 0.16, 1, (i % 8 + 0.5) / 8); } };
   for (const q of g.zones) if (q.t > 0) {
     const k = q.t / q.dur, col = q.side === 'hero' ? [0.4, 0.6 + k * 0.3, 1] : [1, 0.28 + k * 0.3, 0.15];
+    if (q.rule) { const go = q.rule === 'move'; for (let x = q.room.x - q.room.hw + 0.5; x < q.room.x + q.room.hw; x++) for (let z = q.room.z - q.room.hh + 0.5; z < q.room.z + q.room.hh; z++) put([x, 0.05, z + (go ? (g.time * 1.6) % 1 - 0.5 : 0)], go ? ROW.blade : ROW.sym, q.col, 0.12 + k * 0.12, 1, go ? 0.5 : 0.79); continue; }
     if (q.burn) { const n = Math.round(q.r * 16); for (let i = 0; i < n; i++) { const a = i * 2.4, l = Math.sqrt((i + 0.5) / n) * q.r, f = 0.5 + 0.5 * Math.sin(g.time * 9 + i * 1.7); put([q.x + Math.sin(a) * l, 0.08 + f * 0.25, q.z + Math.cos(a) * l], ROW.spark, [1, 0.3 + f * 0.3, 0.12], 0.17 * Math.min(1, (q.dur - q.t) * 2), 1, 0.3 + f * 0.5); } continue; }
     if (q.safe) { // островки спасения — голубые, остальной пол краснеет
       for (const [x, z, r] of q.safe) { ring(x, z, r, 34, [0.35, 1, 0.85]); ring(x, z, r * 0.6, 18, [0.25, 0.7, 0.6]); }
