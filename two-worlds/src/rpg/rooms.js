@@ -1,38 +1,42 @@
 // Содержимое подземелья: кто где стоит, ловушки, бочки, двери с ключом, алтари, испытания, красный портал и оценка прохождения.
 import { ROW } from '../glyphs.js';
 import { BOSSES, DUNGEONS, RANK_LEVEL, SHRINES, OMENS } from './data.js';
-import { FOE_ATK, DUNGEON as D, RED, GRADE, TRIAL_TIME } from './balance.js';
+import { FOES } from './data.js';
+import { FOE_ATK, DUNGEON as D, RED, GRADE, TRIAL_TIME, TALE } from './balance.js';
+import * as events from './events.js';
+import * as tale from './tale.js';
 
 const R = () => Math.random(), hyp = Math.hypot, pick = a => a[Math.floor(R() * a.length)];
-export const bossOf = (rank, red) => red ? BOSSES.length - 3 + Math.floor(rank / 2) : rank;
+export const bossOf = (rank, red) => red ? 6 + Math.floor(rank / 2) : rank;
 const SRC = q => ({ x: q.x, z: q.z, yaw: 0, side: 'foe', trap: true });
 
-export function begin(g, rank, trial, red) { // новое прохождение
+export function begin(g, rank, trial, red, extra = {}) { // новое прохождение
   const time = trial ? TRIAL_TIME : D.time + rank * D.timeRank + (red ? RED.time : 0);
-  g.run = { rank, trial, red, breath: g.S.d.last > 0, t: time, max: time, kills: 0, slain: 0, total: 0, raised: 0, secrets: 0, xp: 0, gold: 0, bonus: 0, items: [], done: false, hurt: 0, boss: null, key: false, seals: 0, omen: null, mod: { atk: 1, def: 1, gold: 1, xp: 1 }, hard: red ? RED.hard : null };
+  g.run = { rank, trial, red, breath: g.S.d.last > 0, t: time, max: time, kills: 0, slain: 0, total: 0, raised: 0, secrets: 0, xp: 0, gold: 0, bonus: 0, items: [], done: false, hurt: 0, boss: null, key: false, seals: 0, omen: null, mod: { atk: 1, def: 1, gold: 1, xp: 1 }, hard: red ? RED.hard : null, drank: 0, fight: null, event: extra.event ?? null, slot: extra.slot ?? null, story: !!extra.story, arena: extra.arena ?? null };
+  if (extra.event && !red) events.prepare(g.run); if (extra.arena) g.run.hard = TALE[extra.arena.id];
   g.props = { traps: [], urns: [], altars: [] };
 }
 
 export function fill(g, map) {
-  const run = g.run, { rank, trial, red } = run, L = RANK_LEVEL[rank] + (red ? RED.lvl : 0), foes = DUNGEONS[rank].foes;
-  if (!trial && !red && R() < D.omen) { run.omen = pick(Object.keys(OMENS)); const o = OMENS[run.omen]; Object.assign(run.mod, o.mod); if (o.hard) run.hard = o.hard; }
+  const run = g.run, { rank, trial, red } = run, L = RANK_LEVEL[rank] + (red ? RED.lvl : 0), foes = events.pool(run, DUNGEONS[rank].foes), solo = trial || run.arena, foe = !solo && !red && !run.event && tale.nemesis(g.S.s, rank);
+  if (!solo && !red && !run.event && R() < D.omen) { run.omen = pick(Object.keys(OMENS)); const o = OMENS[run.omen]; Object.assign(run.mod, o.mod); if (o.hard) run.hard = o.hard; }
   run.trapDmg = (11 + 3.1 * L) * FOE_ATK[rank] * D.trap * (red ? RED.hard.atk : 1);
   const horde = run.omen === 'horde' && pick(map.rooms.filter(r => r.type === 'fight'));
   map.rooms.forEach((r, i) => {
     const add = (k, grade, dl = 0) => { const u = g.spawn(k, L + dl + Math.floor(R() * 2), ...map.spot(r), { grade, room: r, rank }); run.total++; return u; }, any = () => pick(foes);
     if (r.type === 'fight') for (let k = 0; k < 3 + Math.min(2, Math.floor(i / 2)) + (rank > 2 ? 1 : 0) + (r === horde ? 3 : 0); k++) add(any(), 0, Math.floor(i / 2));
     if (r === horde) g.chests.push({ x: r.x, z: r.z - r.hh + 1, lid: 0, open: false, guard: r, rich: true });
-    if (r.type === 'elite') { add(any(), 1, 1).bearer = true; run.seals++; add(any(), 0, 1); add(any(), 0, 1); g.chests.push({ x: r.x, z: r.z - r.hh + 1, lid: 0, open: false, guard: r }); }
-    if (r.type === 'boss') { const n = bossOf(rank, red), u = g.place(BOSSES[n], 'boss' + n, L + 3, r.x, r.z - 1.5, { grade: 2, room: r, rank }); u.yaw = 0; run.boss = u; }
+    if (r.type === 'elite') { const u = foe && !run.foe ? g.place({ ...FOES[foe.kind], name: foe.name, named: true }, foe.kind, L + 1, ...map.spot(r), { grade: 1, room: r, rank }) : add(any(), 1, 1); if (foe && !run.foe) { run.foe = foe.id; run.total++; u.nem = foe.id; u.max = u.hp = Math.round(u.max * TALE.foeHp); } u.bearer = true; run.seals++; add(any(), 0, 1); add(any(), 0, 1); g.chests.push({ x: r.x, z: r.z - r.hh + 1, lid: 0, open: false, guard: r }); }
+    if (r.type === 'boss') { const n = run.arena?.boss ?? (run.event === 'world' ? events.guest(rank) : bossOf(rank, red)), u = g.place(BOSSES[n], 'boss' + n, L + 3, r.x, r.z - 1.5, { grade: 2, room: r, rank }); u.yaw = 0; run.boss = u; }
     if (r.type === 'treasure') g.chests.push({ x: r.x, z: r.z - 1, lid: 0, open: false, mimic: rank > 0 && R() < D.mimic });
     if (r.type === 'secret' || r.type === 'vault') g.chests.push({ x: r.x, z: r.z - 1, lid: 0, open: false, rich: true });
     if (r.type === 'rare') for (const o of [-1.6, 0, 1.6]) g.chests.push({ x: r.x + o, z: r.z - 1, lid: 0, open: false, rich: !o });
     if (r.type === 'shrine') g.props.altars.push({ x: r.x, z: r.z - 0.8, room: r, kind: pick(Object.keys(SHRINES)) });
     if (r.type === 'trial') g.props.altars.push({ x: r.x, z: r.z - 0.8, room: r, kind: 'trial', wave: 0 });
-    if (trial || !['fight', 'elite'].includes(r.type)) { if (!trial && r.type !== 'boss' && r.type !== 'start') urns(g, r, 2); return; }
+    if (solo || !['fight', 'elite'].includes(r.type)) { if (!solo && r.type !== 'boss' && r.type !== 'start') urns(g, r, 2); return; }
     urns(g, r, 1 + Math.floor(R() * 3)); for (let k = Math.floor(R() * (D.traps + rank * D.trapsRank)); k > 0; k--) trap(g, r, pick(rank > 0 ? ['spikes', 'spikes', 'flame', 'dart'] : ['spikes']));
   });
-  if (run.omen === 'golden') { const r = pick(map.rooms.filter(q => q.type === 'fight')); g.spawn('golden', L, ...map.spot(r), { room: r, rank }); }
+  if (run.event) events.fill(g, map); if (run.omen === 'golden') { const r = pick(map.rooms.filter(q => q.type === 'fight')); g.spawn('golden', L, ...map.spot(r), { room: r, rank }); }
 }
 function urns(g, r, n) { for (let i = 0; i < n; i++) { const a = R() < 0.5 ? -1 : 1, x = r.x + a * (r.hw - 0.7), z = r.z + (R() * 2 - 1) * (r.hh - 1); if (g.map.open(x, z) && Math.abs(z - r.z) > 1.7) g.props.urns.push({ x, z, boom: R() < D.boom }); } } // у прохода не ставим
 function trap(g, r, k) {
@@ -85,7 +89,7 @@ export function smash(g, heavy) {
 export function reveal(g, c) { const u = g.spawn('mimic', RANK_LEVEL[g.run.rank] + 2, c.x, c.z, { room: g.map.roomAt(c.x, c.z), rank: g.run.rank }); u.state = 'chase'; u.cd = 0.8; g.chests = g.chests.filter(q => q !== c); g.ui.banner('МИМИК', 'Сундук был живым'); g.sound.roar(); }
 
 export function slain(g, u) { // последствия победы над врагом
-  const run = g.run; if (!run) return; if (!u.adds && !u.K.boss && !u.altar && !u.K.prize && u.kind !== 'mimic') run.slain++;
+  const run = g.run; if (!run) return; if (!u.adds && !u.K.boss && !u.altar && !u.K.prize && u.kind !== 'mimic' && !u.beast && !u.beyond) run.slain++; if (u.beast) { g.loot(run.rank, 0.2); events.win(g, 'hunt', run.slot); }
   if (u.K.prize) { const v = Math.round(u.K.prize * (1 + run.rank) * run.mod.gold); g.S.s.gold += v; run.gold += v; g.ui.toast(`Золотой падальщик: +${v} золота`, '#ffd98a'); g.sound.coin(); }
   if (u.kind === 'mimic') { g.loot(run.rank, 0.3); g.loot(run.rank, 0.1); }
   if (!u.bearer) return; run.seals--;
@@ -101,8 +105,8 @@ export function score(run, hp) {
 }
 export function finish(g) { // считается один раз, при выходе из закрытого портала
   const run = g.run; if (!run?.done || run.trial || run.grade) return null; const s = g.S.s;
-  run.grade = score(run, g.S.d.hp); run.prize = Math.round(run.gold * GRADE.gold[run.grade]); s.gold += run.prize; s.count.earn += run.gold + run.prize; if ('SA'.includes(run.grade)) s.count.fine++;
-  const n = 5 - 'SABCD'.indexOf(run.grade); if (n > s.best[run.rank]) { s.best[run.rank] = n; run.record = true; } g.S.check(); return run;
+  run.grade = score(run, g.S.d.hp); run.prize = Math.round(run.gold * GRADE.gold[run.grade]); s.gold += run.prize; s.count.earn += run.gold + run.prize; if (!run.arena && 'SA'.includes(run.grade)) s.count.fine++;
+  const n = 5 - 'SABCD'.indexOf(run.grade); if (!run.arena && !run.event && n > s.best[run.rank]) { s.best[run.rank] = n; run.record = true; } g.S.check(); return run;
 }
 export function defeat(g) { // поражение в красном портале забирает половину добычи этого захода, но не больше
   const run = g.run, s = g.S.s, gold = Math.min(s.gold, Math.round(run.gold * RED.loss)); s.gold -= gold;

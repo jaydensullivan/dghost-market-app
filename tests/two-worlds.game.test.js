@@ -37,13 +37,13 @@ run('инвентарь не растёт дальше 60, надетое и у�
 });
 
 // ---------- класс и навыки ----------
-run('класс выбирается один раз и только после своей главы', ({ make, DATA }) => {
-  const { state: S, log } = make(); assert.equal(S.choose('mage'), false); S.s.story = 3; S.s.lvl = 10; S.check();
+run('класс выбирается один раз и только после своей главы', ({ make, DATA, upto }) => {
+  const { state: S, log } = make(); assert.equal(S.choose('mage'), false); upto(S.s, 'class'); S.s.lvl = 10; S.check();
   assert.ok(log.some(q => q[0] === 'notify' && q[1] === 'class')); assert.equal(S.choosing, true); assert.equal(S.learn('cls'), false); assert.equal(S.choose('бог'), false);
   const mag = S.d.mag; assert.equal(S.choose('mage'), true); assert.ok(Math.abs(S.d.mag / mag - 1.2) < 0.01); assert.equal(S.s.skills.cls, 1); assert.equal(S.choose('knight'), false); assert.equal(S.skill('cls').name, DATA.CLASSES.mage.skill.name);
 });
-run('Повелитель теней приходит по сюжету и дополняет класс', ({ make }) => {
-  const { state: S } = make(); S.s.story = 7; const { squad, army } = S.d; S.check(); assert.equal(S.s.lord, false); S.s.count.extract = 12; S.check(); assert.equal(S.s.lord, true); assert.equal(S.d.squad, squad + 2); assert.ok(S.d.army > army);
+run('Повелитель теней приходит по сюжету и дополняет класс', ({ make, upto }) => {
+  const { state: S } = make(); upto(S.s, 'lord'); const { squad, army } = S.d; S.check(); assert.equal(S.s.lord, false); S.s.count.extract = 12; S.check(); assert.equal(S.s.lord, true); assert.equal(S.d.squad, squad + 2); assert.ok(S.d.army > army);
 });
 run('дерево: у каждого узла есть ветка и достижимое требование', ({ DATA }) => {
   for (const [k, q] of Object.entries(DATA.NODES)) { assert.ok(DATA.BRANCHES[q.branch], k); const seen = new Set([k]); for (let n = q; n.req; n = DATA.NODES[n.req[0]]) { assert.ok(DATA.NODES[n.req[0]] && n.req[1] <= DATA.MAX_SKILL, k); assert.equal(DATA.NODES[n.req[0]].branch, q.branch); assert.ok(!seen.has(n.req[0])); seen.add(n.req[0]); } }
@@ -183,11 +183,11 @@ run('автоигрок проходит все шесть рангов, наг�
   }
 });
 // ---------- боссы и подземелья 2.0 ----------
-const lair = (n, red = false) => ({ make, hero, DATA }) => { const { game: g, state: S } = make(hero(DATA.RANK_LEVEL[n] + 2, n)); g.start(n, false, red); const b = g.run.boss; g.units = [b]; g.props.traps = []; [g.hero.x, g.hero.z] = [b.room.x, b.room.z + 3]; b.state = 'chase'; S.s.hp = S.d.hp = 1e9; S.d.crit = 0; return { g, S, b }; };
+const lair = (n, red = false, arena = null) => ({ make, hero, DATA }) => { const { game: g, state: S } = make(hero(DATA.RANK_LEVEL[n] + 2, n)); if (arena) g.start(arena.rank, false, false, { arena }); else g.start(n, false, red); const b = g.run.boss; g.units = [b]; g.props.traps = []; [g.hero.x, g.hero.z] = [b.room.x, b.room.z + 3]; b.state = 'chase'; S.s.hp = S.d.hp = 1e9; S.d.crit = 0; return { g, S, b }; };
 const calm = u => { u.cd = 99; u.state = 'chase'; };
 run('боссы: у каждого не меньше трёх фаз, свой набор приёмов, все приёмы существуют', ({ DATA, bosses }) => {
-  assert.equal(DATA.BOSSES.length, 9); const sets = new Set(), ends = new Set(['burst', 'spiral', 'column']);
-  DATA.BOSSES.forEach((b, i) => { assert.ok(b.phases.length >= (i === 5 ? 4 : 3), b.name); assert.ok(ends.has(b.end)); b.phases.forEach((p, j) => { assert.equal(p.moves.every(m => m in bosses.MOVES), true, b.name); if (j) { assert.ok(p.at < b.phases[j - 1].at); assert.ok(p.name && p.text); } }); sets.add(JSON.stringify(b.phases.map(p => p.moves))); }); assert.equal(sets.size, 9);
+  assert.equal(DATA.BOSSES.length, 11); const sets = new Set(), ends = new Set(['burst', 'spiral', 'column']);
+  DATA.BOSSES.forEach((b, i) => { assert.ok(b.phases.length >= (i === 5 || i === 10 ? 4 : 3), b.name); assert.ok(ends.has(b.end)); b.phases.forEach((p, j) => { assert.equal(p.moves.every(m => m in bosses.MOVES), true, b.name); if (j) { assert.ok(p.at < b.phases[j - 1].at); assert.ok(p.name && p.text); } }); sets.add(JSON.stringify(b.phases.map(p => p.moves))); }); assert.equal(sets.size, 11);
 });
 run('фазу нельзя проскочить одним ударом: переход, краткая неуязвимость, новая фаза', t => {
   for (const [n, red] of [[0], [1], [2], [3], [4], [5], [0, true], [2, true], [4, true]]) {
@@ -197,7 +197,7 @@ run('фазу нельзя проскочить одним ударом: пер�
   }
 });
 run('каждый приём каждого босса отрабатывает без сбоев и заканчивается', t => {
-  t.DATA.BOSSES.forEach((B, n) => { const red = n > 5, { g, S, b } = lair(red ? (n - 6) * 2 : n, red)(t); assert.equal(b.K, B);
+  t.DATA.BOSSES.forEach((B, n) => { const red = n > 5, { g, S, b } = (n > 8 ? lair(5, false, { id: n > 9 ? 'truth' : 'throne', boss: n, rank: 5 }) : lair(red ? (n - 6) * 2 : n, red))(t); assert.equal(b.K, B);
     B.phases.forEach((p, i) => { for (const m of new Set(p.moves)) { g.units = [b]; g.zones = []; g.shots = []; Object.assign(b, { phase: i, ward: false, sealed: false, turnT: 0, hp: b.max * p.at * 0.95, state: 'chase', stun: 0, open: 0, cd: 0, chain: undefined, move: p.moves.indexOf(m), spray: null, dash: 0, after: 0 }); [g.hero.x, g.hero.z] = [b.x, b.z + b.r + 0.6]; S.s.hp = 1e9;
       step(g, 0.1); assert.equal(b.act, m, `${B.name}: ${m}`); let end = false, hit = false; for (let k = 0; k < 300 && !end; k++) { step(g, 1 / 30); if (b.state === 'hit' || b.state === 'dive') hit = true; if (hit && b.state === 'chase' && !b.chain) end = true; assert.ok([b.x, b.z, b.hp, S.s.hp].every(Number.isFinite)); } assert.ok(end, `${B.name}: ${m} не закончился`); assert.ok(g.map.roomAt(b.x, b.z) === b.room); } }); });
 });
@@ -239,8 +239,8 @@ run('мимик и золотой падальщик: награда за поб
   const { game: g, state: S } = make(hero(20, 2)); g.start(2); g.units = []; g.chests = [{ x: g.hero.x, z: g.hero.z, lid: 0, open: false, mimic: true }]; step(g, 0.05); assert.equal(g.chests.length, 0); const m = g.foes().find(f => f.kind === 'mimic'); assert.ok(m); const items = g.run.items.length; g.strike(m, 1e9); assert.equal(g.run.items.length, items + 2); assert.ok(m.corpse < 0.1);
   const u = g.spawn('golden', 20, g.hero.x + 1, g.hero.z, { rank: 2 }); u.state = 'chase'; const gold = S.s.gold; g.strike(u, 1e9); assert.ok(S.s.gold > gold + 300); const v = g.spawn('golden', 20, g.hero.x + 1, g.hero.z, { rank: 2 }); v.state = 'chase'; const now = S.s.gold; g.hero.x -= 1; S.s.hp = S.d.hp = 1e9; step(g, 27); assert.ok(!g.units.includes(v)); assert.equal(S.s.gold, now);
 });
-run('красный портал: появляется после четвёртого портала, не выпускает до снятия печатей, победа его закрывает', ({ make, hero, rooms, State }) => {
-  const { game: g, state: S } = make(hero(20, 2)); for (let i = 0; i < 3; i++) S.cleared(2); assert.equal(S.s.red, null); S.cleared(2); assert.equal(S.s.red, 2); S.save(); assert.equal(new State(() => {}).s.red, 2);
+run('красный портал: появляется после четвёртого портала, не выпускает до снятия печатей, победа его закрывает', ({ make, hero, rooms, State, upto }) => {
+  const { game: g, state: S } = make(hero(20, 2)); upto(S.s, 'ash'); for (let i = 0; i < 3; i++) S.cleared(2); assert.equal(S.s.red, null); S.cleared(2); assert.equal(S.s.red, 2); S.save(); assert.equal(new State(() => {}).s.red, 2);
   g.start(2, false, true); const run = g.run; assert.equal(run.boss.K.name, 'Багровый Палач'); assert.ok(run.seals >= 2); assert.equal(rooms.trapped(run), true); const seal = g.map.doors.find(d => d.kind === 'seal'); assert.ok(seal.hp > 0); for (const u of g.foes().filter(f => f.bearer)) { u.mood = 'haste'; g.strike(u, 1e9); } assert.equal(seal.hp, 0); assert.equal(rooms.trapped(run), false);
   const items = run.items.length; for (let i = 0; i < 60 && run.boss.hp > 0; i++) { run.boss.state = 'chase'; run.boss.cd = 9; g.strike(run.boss, 1e12, { heavy: true }); S.s.hp = S.d.hp; step(g, 0.1); } assert.equal(run.done, true); assert.equal(S.s.red, null); assert.equal(S.s.count.red, 1); assert.ok(run.items.length >= items + 4); assert.ok(S.s.titles.includes('red'));
 });
@@ -344,8 +344,8 @@ run('календарь: неделя с понедельника; часы на
   const { state: S } = make(hero(20, 2)), s = S.s, day = guilds.dayOf(); s.work.done = [`d${s.work.day}.coin.0`]; guilds.roll(s, day - 1); assert.equal(s.work.done.length, 1); guilds.roll(s, day - 60); assert.equal(s.work.done.length, 1); assert.equal(s.work.day, day - 60); guilds.roll(s, day - 59); assert.equal(s.work.done.length, 0);
   s.daily.done = true; const far = new Date(Date.now() + 40 * 864e5); s.daily.date = `${far.getFullYear()}-${far.getMonth() + 1}-${far.getDate()}`; S.daily(); assert.equal(s.daily.done, true); const old = new Date(Date.now() - 2 * 864e5); s.daily.date = `${old.getFullYear()}-${old.getMonth() + 1}-${old.getDate()}`; S.daily(); assert.equal(s.daily.done, false);
 });
-run('задание недели платит один раз, новая неделя начинает счёт заново', ({ make, hero, guilds, BAL }) => {
-  const { state: S } = make(hero(20, 2)), s = S.s; for (const [k, n] of Object.entries(BAL.GUILD.week)) s.count[k] += n; const cores = s.cores; S.check(); assert.equal(s.cores, cores + 2); S.check(); assert.equal(s.cores, cores + 2); guilds.roll(s, s.work.day + 7); assert.equal(s.work.paid, false); assert.ok(guilds.weekly(s).every(q => q.have === 0)); S.check(); assert.equal(s.cores, cores + 2);
+run('задание недели платит один раз, новая неделя начинает счёт заново', ({ make, hero, guilds, BAL, story }) => {
+  const { state: S } = make(hero(20, 2)), s = S.s; s.told.push(...story.CHAPTERS.flatMap(c => c.side.map((_, i) => `${c.id}.${i}`))); for (const [k, n] of Object.entries(BAL.GUILD.week)) s.count[k] += n; const cores = s.cores; S.check(); assert.equal(s.cores, cores + 2); S.check(); assert.equal(s.cores, cores + 2); guilds.roll(s, s.work.day + 7); assert.equal(s.work.paid, false); assert.ok(guilds.weekly(s).every(q => q.have === 0)); S.check(); assert.equal(s.cores, cores + 2);
 });
 run('репутация: уровни, подарки один раз, титул и артефакт, бонус к показателям', ({ make, hero, guilds, BAL, DATA }) => {
   const { state: S } = make(hero(20, 2)), s = S.s, atk = S.d.atk; let gifts = 0; for (let i = 0; i < 60; i++) { s.work.active = [{ id: `d${20000 + i}.blades.0`, rank: 0, from: 0 }]; for (const k in s.count) s.count[k] += 500; s.cleared[0] += 9; const c = S.claim(`d${20000 + i}.blades.0`); assert.ok(c); gifts += c.gifts.length; }
@@ -378,6 +378,68 @@ run('сохранение города: всё возвращается, под�
   Object.assign(s, { herb: -5, tonics: { power: { n: 99, x: 7 }, wind: { n: 1 }, stone: { n: 1 }, хак: { n: 1 } }, rep: { hunt: -4, coin: 'много' }, stock: { day: 'вчера', items: [{ id: s.inv[0]?.id ?? 1, slot: 'weapon' }, null] } }); s.work = { day: -1, active: [{ id: `d5.coin.0`, rank: 5, from: -100 }, { id: 'd5.coin.0' }, { id: 'взлом' }], done: ['взлом'], from: null, paid: 'да' }; S.save(); const n = new State(() => {}).s; assert.equal(n.herb, 0); assert.deepEqual(n.tonics.power, { n: 2, x: 2 }); assert.equal(Object.keys(n.tonics).length, 2); assert.deepEqual([n.rep.hunt, n.rep.coin], [0, 0]); assert.equal(n.work.active.length, 1); assert.ok(n.work.active[0].rank <= n.rank && n.work.active[0].from >= 0); assert.deepEqual(n.work.done, []);
 });
 
+// ---------- сюжет, события, секреты ----------
+run('кампания: десять глав, у каждой сцена, задания, дополнительные задания и особый противник', ({ story, tale, DATA }) => {
+  assert.equal(story.CHAPTERS.length, 10); const ids = tale.ORDER; assert.equal(new Set(ids).size, ids.length); for (const q of DATA.STORY) assert.ok(ids.includes(q.id), q.id); const boss = new Set();
+  for (const c of story.CHAPTERS) { assert.ok(c.lines.length >= 4 && c.main.length && c.side.length >= 2); assert.ok(c.foe in story.NEMESES || DATA.BOSSES[+c.foe.slice(4)]); boss.add(c.foe); for (const id of c.main) { const q = tale.step(id); assert.ok(q.name && q.text && q.xp > 0 && q.gold > 0); } }
+  assert.equal(boss.size, 10); const talk = [...story.CHAPTERS, story.FINALE, story.ZERO, ...Object.values(story.TALKS).flatMap(t => t.topics)]; for (const c of talk) for (const [who, text] of [...c.lines, ...(c.ask ?? []).flatMap(a => a.say)]) { assert.ok(who in story.WHO, who); assert.ok(text.length > 1 && !/[<>]/.test(text)); }
+  for (const t of Object.values(story.TALKS)) assert.ok(t.shop in DATA.SHOPS); for (const q of Object.values(story.NEMESES)) assert.ok(DATA.FOES[q.kind]);
+});
+run('сюжет проходится от начала до конца, каждая награда — один раз', ({ make, tale, story, DATA }) => {
+  const { state: S, game: g, log } = make(), s = S.s; s.awake = true; const seen = []; const scenes = () => { for (let c = tale.pending(s); c; c = tale.pending(s)) { seen.push(c.id); tale.finish(s, c.id, 0); S.check(); } }; scenes(); assert.deepEqual(seen, ['c1']);
+  const act = { wake: () => { s.count.kill = 5; }, first: () => S.cleared(0), raise: () => S.addShadow(foe(g), 0), reg: () => { s.heard.push('edrik.reg'); }, den: () => { s.rank = 1; S.cleared(1); }, class: () => { s.lvl = 12; }, squad: () => { S.d.squad = 5; for (let i = 0; i < 3; i++) S.addShadow(foe(g), 0); }, thunder: () => { s.rank = 2; S.cleared(2); }, red: () => { assert.equal(s.red, 2); S.cleared(2, true); }, ash: () => { s.rank = 3; S.cleared(3); }, lord: () => { s.count.extract = 12; }, throne: () => { assert.equal(tale.arena(s).boss, 9); s.book.boss9 = 1; }, ancient: () => { s.rank = 4; S.cleared(4); }, rift: () => { s.count.rift = 1; }, last: () => { s.rank = 5; S.cleared(5); }, truth: () => { assert.equal(tale.arena(s).boss, 10); s.book.boss10 = 1; } };
+  for (const id of tale.ORDER) { assert.equal(tale.current(s), id); act[id](); S.check(); assert.ok(s.told.includes(id), id); scenes(); }
+  assert.equal(tale.current(s), null); assert.deepEqual(seen, [...story.CHAPTERS.map(c => c.id), 'end']); assert.equal(s.lord, true); assert.equal(s.flags.end, 0); assert.ok(s.titles.includes('end0') && s.titles.includes('saga')); assert.ok(!s.titles.includes('end1')); assert.equal(s.story, DATA.STORY.length);
+  const done = log.filter(q => q[0] === 'notify' && /: выполнено/.test(q[2])); assert.equal(done.length, tale.ORDER.length); const gold = s.gold, told = s.told.length; S.check(); S.check(); assert.deepEqual([s.gold, s.told.length], [gold, told]);
+});
+run('старое сохранение: пройденные главы остаются, награды не повторяются, сцены ждут в летописи', ({ storage, State, DATA, tale }) => {
+  for (let n = 0; n <= 10; n++) { storage(); const a = new State(() => {}).s; Object.assign(a, { lvl: 40, rank: 4, awake: true, story: n, cls: n > 3 ? 'mage' : null, lord: n > 7, cleared: [3, 2, 1, 0, 0, 0] }); for (const k of ['told', 'seen', 'heard', 'flags', 'book', 'secrets', 'ev']) delete a[k]; delete a.count.event; delete a.count.rift; localStorage.setItem(KEY, JSON.stringify(a));
+    const got = [], S = new State((k, v) => got.push(v)), s = S.s; assert.deepEqual(s.told, DATA.STORY.slice(0, n).map(q => q.id)); assert.equal(s.cls, a.cls); assert.equal(s.lord, a.lord); assert.equal(s.book.boss0, 3); assert.ok(tale.scenes(s).filter(c => !s.seen.includes(c.id)).length <= 1); const count = () => new Set(s.told).size === s.told.length; S.check(); assert.ok(count()); for (const q of DATA.STORY.slice(0, n)) assert.ok(!got.some(v => String(v).startsWith(q.name + ': выполнено')), q.name); }
+});
+run('выбор запоминается один раз, повтор сцены его не меняет', ({ make, hero, tale, upto }) => {
+  const { state: S } = make(hero(30, 3)), s = S.s; upto(s, 'thunder'); s.seen = s.seen.filter(k => k !== 'c5'); assert.equal(tale.pending(s).id, 'c5'); tale.finish(s, 'c5', 1); assert.equal(s.flags.seek, 0); tale.finish(s, 'c5', 0); assert.equal(s.flags.seek, 0); assert.equal(tale.finish(s, 'c9', 0), null); assert.ok(!s.flags.end);
+});
+run('разговоры открываются по главам, подарок — один раз', ({ make, hero, tale, story, upto }) => {
+  const { state: S } = make(hero(30, 3)), s = S.s; upto(s, 'reg'); assert.ok(tale.topics(s, 'guild').some(t => t.id === 'edrik.reg')); assert.equal(tale.hear(s, 'edrik.sorry'), null); assert.ok(!s.heard.includes('edrik.sorry')); assert.equal(tale.hear(s, 'нет.нет'), null); upto(s, 'last'); const cores = s.cores; assert.deepEqual(tale.hear(s, 'edrik.sorry'), { cores: 2 }); assert.equal(tale.hear(s, 'edrik.sorry'), null); assert.equal(s.cores, cores + 2);
+  upto(s, 'reg'); s.count.kill = 9; s.told = s.told.filter(k => k !== 'reg'); tale.hear(s, 'edrik.reg'); S.check(); assert.ok(s.told.includes('reg')); assert.deepEqual(Object.keys(story.TALKS).length, 4);
+});
+run('особый противник главы ждёт в своём портале, после победы не возвращается', ({ make, hero, tale, upto }) => {
+  const { game: g, state: S } = make(hero(30, 3)); upto(S.s, 'ash'); g.start(3); assert.equal(g.run.foe, 'n6'); const u = g.units.find(q => q.nem === 'n6'); assert.equal(u.K.name, 'Сэр Аврен, Последний Щит'); assert.equal(g.units.filter(q => q.nem).length, 1); u.mood = 'haste'; u.shield = 0; g.strike(u, 1e9, { magic: true }); assert.equal(S.s.book.n6, 1); g.toYard(); g.start(3); assert.equal(g.run.foe, undefined); assert.equal(tale.nemesis(S.s, 5), null);
+});
+run('события: расписание по часам одно и то же, все виды встречаются, до третьей главы тихо', ({ make, hero, events, DATA, upto }) => {
+  const { state: S } = make(hero(50, 5)), s = S.s; upto(s, 'last'); const seen = {}, t0 = new Date(2027, 0, 4, 0, 30).getTime(); for (let i = 0; i < 400; i++) { const d = new Date(t0 + i * 3 * 36e5); s.ev = { slot: null, done: false, told: false }; const e = events.now(s, d), again = events.now(s, new Date(d.getTime() + 36e5)); assert.equal(e?.id, again?.id); if (e) { assert.ok(e.left > 0 && e.left <= 180); seen[e.id] = (seen[e.id] ?? 0) + 1; } } assert.deepEqual(Object.keys(seen).sort(), Object.keys(DATA.EVENTS).sort());
+  upto(s, 'raise'); assert.equal(events.now(s, new Date(t0)), null); upto(s, 'rift'); assert.equal(events.now(s).id, 'rift'); assert.equal(events.now(s).story, true);
+});
+const plan = (t, id, rank = 2, lvl = 0) => { const { game: g, state: S, log } = t.make(t.hero(lvl || t.DATA.RANK_LEVEL[rank] + 4, rank, { shades: 3 })), s = S.s; t.upto(s, 'last'); s.told.push('rift'); s.count.rift = 1; for (let k = 0; k < 4000; k++) { s.ev = { slot: null, done: false, told: false }; const d = new Date(2027, 0, 4 + Math.floor(k / 8), k % 8 * 3, 10); if (t.events.now(s, d)?.id === id) { const D = globalThis.Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [d.getTime()])); } static now() { return d.getTime(); } }; return { g, S, s, log, back: () => { globalThis.Date = D; } }; } } throw new Error('нет события ' + id); };
+const paid = (S, r) => { const s = S.s; return s.count.event; };
+run('событие: награда один раз за срок, провал можно повторить', t => {
+  for (const id of ['invasion', 'city']) { t.storage(); const { g, S, s, back } = plan(t, id); try { S.d.crit = 0; assert.equal(g.event('hunt'), false); assert.equal(g.event(id), true); assert.equal(!!g.map.city, id === 'city'); assert.equal(g.busy, true); assert.equal(g.travel(false), false); s.hp = S.d.hp = 1e9; let waves = 0; for (let i = 0; i < 4000 && g.raid; i++) { step(g, 1 / 30); s.hp = 1e9; if (g.raid) waves = Math.max(waves, g.raid.wave); for (const u of g.foes()) if (!u.dummy) { u.mood = 'haste'; g.strike(u, 1e9, { magic: true }); } } assert.equal(waves, 3); assert.equal(g.raid, null); assert.equal(paid(S), 1); assert.equal(g.wards().length, 0); assert.equal(g.event(id), false); assert.equal(t.events.win(g, id, s.ev.slot), false); assert.equal(paid(S), 1); } finally { back(); } }
+  t.storage(); const { g, S, s, back } = plan(t, 'city'); try { g.event('city'); step(g, 2); for (const w of g.wards()) g.give({ x: 0, z: 0, yaw: 0, side: 'foe' }, w, 1e12); g.units = g.units.filter(u => u.side !== 'foe'); step(g, 0.2); assert.equal(g.raid, null); assert.equal(paid(S), 0); assert.equal(g.event('city'), true); s.hp = 1; g.iframe = 0; g.hurt(1e9, 0, 0); step(g, 3); assert.equal(g.raid, null); assert.equal(paid(S), 0); assert.equal(g.event('city'), true); } finally { back(); }
+});
+run('события-порталы: разлом, проклятие, охота, мировой босс, красный — платят один раз', t => {
+  for (const id of ['rift', 'cursed', 'hunt', 'world', 'red']) { t.storage(); const { g, S, s, back } = plan(t, id, 3); try { const clear = s.cleared[3]; assert.equal(g.event(id), true); assert.equal(g.run.event, id); s.hp = S.d.hp = 1e9; if (id === 'hunt') { const b = g.units.find(u => u.beast); b.mood = 'haste'; g.strike(b, 1e12, { magic: true }); } else { const b = g.run.boss; for (let i = 0; i < 80 && b.hp > 0; i++) { b.state = 'chase'; b.cd = 9; for (const u of g.foes()) if (u !== b && u.lead === b) g.strike(u, 1e12, { magic: true }); g.strike(b, 1e12, { heavy: true }); s.hp = 1e9; step(g, 0.1); } assert.equal(g.run.done, true, id); } assert.equal(paid(S), 1, id); assert.equal(t.events.win(g, id, s.ev.slot), false); assert.equal(s.cleared[3], clear + (id === 'world' || id === 'hunt' ? 0 : 1)); g.toYard(); if (id !== 'hunt') assert.equal(g.event(id), false); } finally { back(); } }
+});
+run('часы назад не дают новое событие', ({ make, hero, events, upto }) => {
+  const { state: S } = make(hero(30, 3)), s = S.s; upto(s, 'last'); s.ev = { slot: 160000, done: false, told: false }; events.roll(s, 159000); assert.deepEqual([s.ev.slot, s.ev.done], [159000, true]); events.roll(s, 159001); assert.equal(s.ev.done, false); s.ev.done = true; events.roll(s, 159000); assert.equal(s.ev.done, true);
+});
+run('приказ Системы: бьёт только того, кто не послушался', t => {
+  const { g, S, b } = lair(5, false, { id: 'truth', boss: 10, rank: 5 })(t); assert.equal(b.K.name, 'Истинная Система'); calm(b); for (const [rule, go, hit] of [['stay', 0, false], ['stay', 1, true], ['move', 1, false], ['move', 0, true]]) { [g.hero.x, g.hero.z] = [b.room.x, b.room.z + 3]; step(g, 0.8); g.zones = [{ side: 'foe', act: 'command', rule, hero: g.hero, x: 0, z: 0, r: 9, room: b.room, t: 0, dur: 0.7, dmg: 50, col: [1, 1, 1] }]; const was = S.s.hp; g.iframe = 0; for (let i = 0; i < 24; i++) { calm(b); g.tick(1 / 30, { x: go ? (i < 12 ? 1 : -1) : 0, y: 0, zoom: 1 }); } assert.equal(S.s.hp < was, hit, `${rule} ${go}`); }
+});
+run('сюжетные бои: вход только в своё время, победа засчитывается, портал ранга не прибавляется', ({ make, hero, upto, tale }) => {
+  const { game: g, state: S } = make(hero(40, 3)), s = S.s; upto(s, 'ancient'); assert.equal(g.arena(), false); upto(s, 'throne'); assert.equal(g.arena(), true); assert.equal(g.start && g.run.arena.id, 'throne'); const clear = [...s.cleared], b = g.run.boss; for (let i = 0; i < 80 && b.hp > 0; i++) { b.state = 'chase'; b.cd = 9; for (const u of g.foes()) if (u !== b) g.strike(u, 1e12, { magic: true }); g.strike(b, 1e12, { heavy: true }); s.hp = S.d.hp; step(g, 0.1); } assert.deepEqual(s.cleared, clear); assert.ok(s.told.includes('throne')); assert.equal(tale.arena(s), null); g.toYard(); assert.equal(g.arena(), false);
+});
+run('секреты: каждый находится по условию, награда один раз', ({ make, hero, story, tale, storage, upto }) => {
+  const ids = Object.keys(story.SECRETS); assert.equal(ids.length, 8); const { state: S } = make(hero(30, 3)), s = S.s; upto(s, 'last'); for (const id of ids) assert.equal(S.secret(id), true); const snap = [s.cores, s.herb, s.inv.length, s.shadows.length]; for (const id of ids) assert.equal(S.secret(id), false); assert.deepEqual([s.cores, s.herb, s.inv.length, s.shadows.length], snap); assert.ok(s.skills.ghost && s.skills.legion && s.skills.echo); assert.equal(S.secret('нет'), false); assert.ok(tale.scenes(s).some(c => c.id === 'zero')); assert.ok(s.shadows.some(t => t.name === 'Немой Охотник' && t.rar === 4));
+  for (const [hurt, drank, want] of [[0, 0, ['scratch', 'dry']], [50, 1, []]]) { storage(); const { game: g, state: Q } = make(hero(20, 2)); g.start(2); const b = g.run.boss; g.units = [b]; g.props.traps = []; [g.hero.x, g.hero.z] = [b.room.x, b.room.z + 3]; Q.s.hp = Q.d.hp = 1e9; step(g, 0.1); assert.ok(g.run.fight); g.run.drank = drank; for (let i = 0; i < 80 && b.hp > 0; i++) { b.state = 'chase'; b.cd = 9; g.iframe = 1; for (const u of g.foes()) if (u !== b) g.strike(u, 1e12, { magic: true }); g.strike(b, 1e12, { heavy: true }); step(g, 0.1); if (hurt) g.run.hurt += hurt; } assert.deepEqual(Q.s.secrets.filter(k => k !== 'silent'), want); }
+});
+run('сохранение сюжета: возвращается целиком, подделки отбрасываются', ({ make, hero, State, upto }) => {
+  const { state: S } = make(hero(30, 3)), s = S.s; upto(s, 'ancient'); s.heard = ['edrik.reg', 'w2']; s.flags = { seek: 1 }; s.book = { slime: 4, n1: 1, boss9: 1 }; s.secrets = ['night']; S.save(); const was = JSON.parse(JSON.stringify(s)); assert.deepEqual(new State(() => {}).s, was);
+  Object.assign(s, { told: ['first', 'first', 'взлом', 7], seen: 'да', heard: [null, 'said.half'], flags: { end: 9, seek: 'x' }, book: { slime: -4, бог: 5, orc: 'много' }, secrets: ['night', 'night', '?'], ev: { slot: 1e99 } }); S.save(); const n = new State(() => {}).s; assert.deepEqual([n.told, n.seen, n.heard, n.flags, n.book, n.secrets], [['first'], [], ['said.half'], {}, {}, ['night']]); assert.deepEqual([n.cls, n.lord, n.ev], [null, false, { slot: null, done: false, told: false }]);
+});
+run('экраны сюжета рисуются без пустых мест', ({ make, hero, taleui, upto, tale }) => {
+  for (const id of [...tale.ORDER, null]) { const { game: g, state: S } = make(hero(40, 4)); if (id) upto(S.s, id); else S.s.told = [...tale.ORDER]; const ui = { S, page: 'tasks', place: 'guild', act: { game: () => g } }; for (const page of ['tasks', 'book', 'honours']) { ui.page = page; const h = taleui.quest(ui); assert.ok(h.length > 300 && !/undefined|NaN|\[object|null/.test(h), page + ' ' + id); } for (const h of [taleui.doors(ui), taleui.talks(ui)]) assert.ok(!/undefined|NaN|\[object|null/.test(h)); }
+});
+
 // ---------- сохранение ----------
 run('сохранение и код переноса возвращают то же самое', ({ make, hero, State }) => {
   const { state: S, game: g } = make(hero(20, 2)); S.addShadow(foe(g), 1); S.s.gold = 777; S.save(); const was = JSON.parse(JSON.stringify(S.s));
@@ -390,7 +452,7 @@ const v1 = (o = {}) => ({ v: 1, awake: true, lvl: 22, xp: 40, pts: 3, sp: 2, sta
 run('перенос v1 → v2: весь прогресс на месте, старое сохранение не тронуто', ({ State, storage }) => {
   const text = JSON.stringify(v1()), db = storage({ [OLD]: text }); const S = new State(() => {}), s = S.s, o = v1();
   for (const k of ['lvl', 'xp', 'pts', 'sp', 'stats', 'gold', 'potions', 'skills', 'squad', 'rank', 'cleared', 'titles', 'title', 'pearls', 'id']) assert.deepEqual(s[k], o[k], k);
-  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0 });
+  assert.deepEqual(s.count, { ...o.count, parry: 0, red: 0, evolve: 0, elite: 0, chest: 0, cast: 0, forge: 0, earn: 0, fine: 0, contract: 0, brew: 0, event: 0, rift: 0 });
   for (const [i, t] of o.shadows.entries()) for (const k in t) assert.deepEqual(s.shadows[i][k], t[k], k); assert.equal(s.order, 'guard'); assert.deepEqual([s.shadows[0].rar, s.shadows[0].rank], [0, 1]);
   assert.deepEqual([s.v, s.eq.weapon, s.eq.ring1, s.eq.ring2, s.cls, s.lord, s.ore], [2, 1, 2, null, null, false, 0]); assert.equal(s.inv[0].val, 60); S.save(); assert.equal(db.data[OLD], text); assert.equal(new State(() => {}).s.lvl, 22);
 });

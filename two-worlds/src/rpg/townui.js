@@ -3,9 +3,10 @@ import { RANKS, RANK_COLOR, RARITY, SLOTS, STATS, GUILDS, TONICS, SHOPS, WEAPONS
 import { TOWN, GUILD } from './balance.js';
 import * as G from './guilds.js';
 import * as T from './town.js';
+import { talks } from './taleui.js';
 
-const N = v => Math.max(0, Math.round(v)).toLocaleString('ru-RU'), NAMES = { gold: 'зол.', ore: 'руды', herb: 'трав', cores: 'ядер', ess: 'эссенции' }, off = v => v ? '' : 'disabled';
-const list = q => Object.entries(q).filter(([, v]) => v).map(([k, v]) => `${N(v)} ${NAMES[k]}`).join(', ');
+const N = v => Math.max(0, Math.round(v)).toLocaleString('ru-RU'), NAMES = { gold: () => 'зол.', ore: () => 'руды', herb: n => n % 10 === 1 && n % 100 !== 11 ? 'трава' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'травы' : 'трав', cores: n => n === 1 ? 'ядро' : n < 5 ? 'ядра' : 'ядер', ess: () => 'эссенции' }, off = v => v ? '' : 'disabled';
+const list = q => Object.entries(q).filter(([, v]) => v).map(([k, v]) => `${N(v)} ${NAMES[k](v)}`).join(', ');
 const row = (a, b, right = '', cls = '') => `<div class="row ${cls}"><div><b>${a}</b>${b ? `<small>${b}</small>` : ''}</div>${right}</div>`, btn = (a, v, n, on = true) => `<button class="wide" data-do="${a}" data-v="${v}" ${off(on)}>${n}</button>`;
 const bar = (v, m) => `<i class="bar xp"><i style="width:${Math.min(100, v / m * 100).toFixed(1)}%"></i></i>`;
 
@@ -16,7 +17,7 @@ const week = ui => { const s = ui.S.s, r = G.weekReward(s), n = { kill: 'Поб�
 
 const SCREEN = {
   guild(ui) {
-    const S = ui.S, s = S.s, up = S.rankUp(), g = ui.act.game(), busy = g.run || g.siege != null, stat = (n, q) => row(n, '', `<strong class="${q[0] >= q[1] ? 'ok' : ''}">${q[0]} из ${q[1]}</strong>`);
+    const S = ui.S, s = S.s, up = S.rankUp(), g = ui.act.game(), busy = g.busy, stat = (n, q) => row(n, '', `<strong class="${q[0] >= q[1] ? 'ok' : ''}">${q[0]} из ${q[1]}</strong>`);
     return `<h3>Регистрация ранга</h3><section class="card on"><h2>Охотник ранга <span style="color:${RANK_COLOR[s.rank]}">${RANKS[s.rank]}</span></h2>${up ? `${stat(`Уровень для ранга ${RANKS[s.rank + 1]}`, up.lvl)}${stat(`Порталы ранга ${RANKS[s.rank]}`, up.clears)}${btn('trial', '', up.ready ? 'Пройти испытание' : 'Условия ещё не выполнены', up.ready && !busy)}` : '<p>Выше ранга нет.</p>'}</section>
     ${mine(ui, true)}<h3>Новые контракты</h3>${G.offers(s).filter(c => !c.big).map(c => contract(ui, c)).join('') || '<p class="hint">На сегодня всё. Новые — завтра.</p>'}
     <h3>Рейтинг охотников</h3><p class="hint">Жители этого города и вы среди них, по боевой мощи.</p>${G.rating(S.power()).map(q => row(`${q.place}. ${q.me ? 'Вы' : q.name}`, '', `<span style="color:${RANK_COLOR[q.me ? s.rank : q.rank]}">${RANKS[q.me ? s.rank : q.rank]}</span><strong>${N(q.might)}</strong>`, q.me ? 'me' : '')).join('')}`;
@@ -44,11 +45,11 @@ const SCREEN = {
     <h3>Настои: ${on.length} из ${TOWN.tonics}</h3><p class="hint">Действуют ${TOWN.tonicRuns} портала подряд, счёт идёт при выходе. Усиленный действует в ${String(TOWN.strong).replace('.', ',')} раза сильнее.</p>${Object.entries(TONICS).filter(([, q]) => !q.call || s.skills.call).map(([k, q]) => { const t = s.tonics[k], full = t && t.n >= TOWN.tonicRuns, c = p.tonic(s), x = p.strong(s); return `<section class="card ${t ? 'on' : ''}"><h2>${q.name}</h2><p>${q.text}</p>${t ? `<p class="ok">Действует, порталов осталось: ${t.n}${t.x > 1 ? '. Усилен' : ''}</p>` : ''}<div class="acts"><button data-do="brew" data-v="${k}" ${off(!full && (t || free) && T.enough(s, c))}>${t ? 'Продлить' : 'Выпить'}: ${list(c)}</button>${t && t.x < 2 ? `<button data-do="strong" data-v="${k}" ${off(T.enough(s, x))}>Усилить: ${list(x)}</button>` : ''}</div></section>`; }).join('')}`;
   },
 };
-export const shop = ui => { const q = SHOPS[ui.place]; return `<h2>${q.name}</h2><p class="hint">${q.who ? `${q.who}: ` : ''}«${q.says}»</p>${SCREEN[ui.place](ui)}`; };
+export const shop = ui => { const q = SHOPS[ui.place]; return `<h2>${q.name}</h2><p class="hint">${q.who ? `${q.who}: ` : ''}«${q.says}»</p>${talks(ui)}${SCREEN[ui.place](ui)}`; };
 
 export function guilds(ui) { // раздел меню: видно отовсюду, сдают и берут — в городе
   const s = ui.S.s, here = ui.act.game().map.city, g = ui.act.game();
-  return `${g.run || g.siege != null || here ? '' : btn('town', '', 'Пойти в город')}${mine(ui, here)}${week(ui)}<h3>Гильдии</h3>${Object.entries(GUILDS).map(([k, q]) => { const l = G.level(s, k), n = G.nextStep(s, k), gift = n && GUILD.gifts[l + 1]; return `<section class="card" style="border-color:${q.col}"><h2 style="color:${q.col}">${q.sym} ${q.name}</h2><p class="hint">${q.spec}. ${q.text}</p><p>Уровень ${l} из 5. Репутация: ${N(s.rep[k])}${n ? ` из ${N(n)}` : ''}</p>${bar(n ? s.rep[k] - GUILD.steps[l] : 1, n ? n - GUILD.steps[l] : 1)}<p class="hint">За уровень: ${q.perk} ${q.per}${gift ? `. На ${l + 1} уровне: ${list(gift)}${l + 1 === 3 ? ' и титул' : l + 1 === 5 ? ' и уникальный артефакт' : ''}` : ''}</p></section>`; }).join('')}<p class="hint">Репутация растёт за сданные контракты. Гильдии и их люди — жители этого мира, других игроков здесь нет.</p>`;
+  return `${g.busy || here ? '' : btn('town', '', 'Пойти в город')}${mine(ui, here)}${week(ui)}<h3>Гильдии</h3>${Object.entries(GUILDS).map(([k, q]) => { const l = G.level(s, k), n = G.nextStep(s, k), gift = n && GUILD.gifts[l + 1]; return `<section class="card" style="border-color:${q.col}"><h2 style="color:${q.col}">${q.sym} ${q.name}</h2><p class="hint">${q.spec}. ${q.text}</p><p>Уровень ${l} из 5. Репутация: ${N(s.rep[k])}${n ? ` из ${N(n)}` : ''}</p>${bar(n ? s.rep[k] - GUILD.steps[l] : 1, n ? n - GUILD.steps[l] : 1)}<p class="hint">За уровень: ${q.perk} ${q.per}${gift ? `. На ${l + 1} уровне: ${list(gift)}${l + 1 === 3 ? ' и титул' : l + 1 === 5 ? ' и уникальный артефакт' : ''}` : ''}</p></section>`; }).join('')}<p class="hint">Репутация растёт за сданные контракты. Гильдии и их люди — жители этого мира, других игроков здесь нет.</p>`;
 }
 
 export function act(ui, a, v) { // нажатия; true — обработано

@@ -23,6 +23,10 @@ export const guilds = await import(src + 'rpg/guilds.js');
 export const town = await import(src + 'rpg/town.js');
 export const townui = await import(src + 'rpg/townui.js');
 export const city = await import(src + 'city.js');
+export const tale = await import(src + 'rpg/tale.js');
+export const story = await import(src + 'rpg/story.js');
+export const events = await import(src + 'rpg/events.js');
+export const taleui = await import(src + 'rpg/taleui.js').catch(e => { throw e; });
 export const bosses = await import(src + 'rpg/bosses.js');
 const { UNPARRY: NO } = await import(src + 'rpg/combat.js');
 export const BAL = await import(src + 'rpg/balance.js');
@@ -37,11 +41,13 @@ export function make(prep) {
   const game = new Game({ canvas: canvas(), sound: new Proxy({}, { get: () => () => {} }), calm: true, state, ui });
   return { state, game, log };
 }
+// Сюжет пройден до задания id, сцены показаны
+export function upto(s, id) { s.told = tale.ORDER.slice(0, tale.ORDER.indexOf(id)); s.seen = story.CHAPTERS.map(c => c.id); s.story = DATA.STORY.findIndex(q => !s.told.includes(q.id)); }
 // Герой уровня lvl с обычной сборкой: сила и выносливость, вещи своего ранга, все очки навыков, с ранга C — класс
 export function hero(lvl, rank = 0, { cls = Object.keys(DATA.CLASSES)[lvl % 6], shades = 0 } = {}) {
   return st => { const s = st.s, learn = ['iron', 'heavy', 'wave', 'bleed', 'storm', 'hunt', 'guard', 'charm', 'combo', 'wind', 'ult', 'chief', 'reap', 'bond', 'focus', 'last', 'fleet', 'sage', 'step', 'find'];
-    s.lvl = lvl; s.rank = rank; s.pts = 0; s.stats.str += Math.floor((lvl - 1) * 2.5); s.stats.vit += Math.floor((lvl - 1) * 2.5); s.awake = true; s.potions = 5; if (rank) { s.skills.call = 1; s.story = 3; }
-    if (rank > 1) { s.story = 5; st.choose(cls); }
+    s.lvl = lvl; s.rank = rank; s.pts = 0; s.stats.str += Math.floor((lvl - 1) * 2.5); s.stats.vit += Math.floor((lvl - 1) * 2.5); s.awake = true; s.potions = 5; if (rank) { s.skills.call = 1; upto(s, 'class'); }
+    if (rank > 1) { upto(s, 'thunder'); st.choose(cls); }
     if (rank || lvl > 3) for (const slot of rank ? ['weapon', 'armor', 'helm', 'gloves', 'boots', 'off', 'ring', 'amulet'] : ['weapon', 'armor']) st.take(items.make(s, rank, 0, { slot, rar: rank ? 1 : 0, type: 0 }));
     s.sp = lvl - 1; for (let n = 0; n < 200 && s.sp; n++) st.learn(learn[n % learn.length]);
     st.refresh(); for (let i = 0; i < shades; i++) { const kind = DATA.DUNGEONS[Math.max(0, rank - 1)].foes[i % 2]; st.addShadow({ kind, lvl: lvl * 1.2, K: DATA.FOES[kind] }, 0); } };
@@ -75,6 +81,7 @@ export function play(game, { max = 900, dt = 1 / 30, onTick, skill = 1 } = {}) {
     else if (danger?.saw && game.dodge.cd <= 0) { wx = h.x - danger.x; wz = h.z - danger.z; if (danger.act === 'charge') [wx, wz] = [wz, -wx]; i.dodge = true; }
     else if (foe) { way = null; if (d > 1.3) { const p = path(game.map, [h.x, h.z], [foe.x, foe.z]); const n = p?.[Math.min(p.length - 1, 1)] ?? [foe.x, foe.z]; wx = n[0] - h.x; wz = n[1] - h.z; if (d < 7) i.wave = true; } else { i.attack = true; if (foe.open > 0 || foe.stun > 0) i.heavy = true; i.storm = true; i.ult = true; i.cls = true; } }
     else { think -= dt; if (!way || think <= 0) { think = 1.5; const rest = game.map.rooms.filter(r => ['start', 'fight', 'elite', 'boss'].includes(r.type) && (!r.seen || game.foes().some(f => f.room === r && !hidden(f)))); goal = rest.find(r => r.type !== 'boss') ?? rest[0]; way = goal ? path(game.map, [h.x, h.z], [goal.x, goal.z]) : null; } while (way?.length && Math.hypot(way[0][0] - h.x, way[0][1] - h.z) < 0.5) way.shift(); if (way?.length) { wx = way[0][0] - h.x; wz = way[0][1] - h.z; } }
+    const rule = game.zones.find(q => q.rule); if (rule && rule.obey === undefined) rule.obey = Math.random() < (1 + skill) / 2; if (rule?.obey && rule.t > rule.dur * 0.5) { if (rule.rule === 'stay') { wx = wz = 0; i.dodge = false; } else if (Math.hypot(wx, wz) < 0.3 || i.attack) { wx = h.z - game.run.boss.z || 1; wz = game.run.boss.x - h.x; i.attack = i.heavy = false; } }
     const l = Math.hypot(wx, wz); if (l > 0.05) { i.x = (wx * CAMR[0] + wz * CAMR[2]) / l; i.y = (wx * CAMF[0] + wz * CAMF[2]) / l; }
     stuck = Math.hypot(h.x - was[0], h.z - was[1]) < 0.02 && !foe ? stuck + dt : 0; was = [h.x, h.z]; if (stuck > 1) { i.x = Math.random() * 2 - 1; i.y = Math.random() * 2 - 1; way = null; }
     game.tick(dt, i); onTick?.(game);

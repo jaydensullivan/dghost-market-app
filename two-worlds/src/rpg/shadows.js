@@ -17,7 +17,7 @@ export function chance(foe, d, skill, lvl) {
 }
 function rarity(foe, luck) { if (foe.K.boss) return R() < 0.15 + luck ? 4 : 3; let n = foe.grade ? 1 : 0; for (const p of A.rarUp) if (R() < p + luck * 0.5 && n < 4) n++; else break; return n; }
 export function born(s, foe, grade, luck = 0, red = false) { // новая тень
-  const boss = foe.K.boss ? BOSSES.indexOf(foe.K) : null, base = foe.K.name, t = { id: s.id++, kind: foe.kind, boss, name: foe.grade === 1 ? `${base} ${SHADE_NAMES[Math.floor(R() * SHADE_NAMES.length)]}` : base, grade, lvl: Math.max(1, Math.round(foe.lvl * 0.7)), xp: 0, rar: rarity(foe, luck), rank: 0, kills: 0, wins: 0, at: s.lvl, red };
+  const boss = foe.K.boss ? BOSSES.indexOf(foe.K) : null, base = foe.K.name, t = { id: s.id++, kind: foe.kind, boss, name: foe.grade === 1 && !foe.K.named ? `${base} ${SHADE_NAMES[Math.floor(R() * SHADE_NAMES.length)]}` : base, grade, lvl: Math.max(1, Math.round(foe.lvl * 0.7)), xp: 0, rar: rarity(foe, luck), rank: 0, kills: 0, wins: 0, at: s.lvl, red };
   t.rank = foe.rank ?? home(t); return t;
 }
 

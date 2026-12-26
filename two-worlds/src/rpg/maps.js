@@ -15,8 +15,8 @@ export function yardMap() {
 }
 
 const CX = 17, CZ = 15, H = 2.3;
-export function dungeonMap(rank, trial = false, red = false) { // trial — только вход и комната стража
-  const D = trial ? { ...DUNGEONS[rank], name: 'Зал испытания', rooms: 2 } : red ? { ...DUNGEONS[rank], name: 'Красный портал', rooms: DUNGEONS[rank].rooms + 1, floor: [0.6, 0.34, 0.36], wall: [0.66, 0.24, 0.28], torch: [1, 0.2, 0.15] } : DUNGEONS[rank], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
+export function dungeonMap(rank, trial = false, red = false, look = null) { // trial — только вход и комната стража
+  const D = look ? { ...DUNGEONS[rank], ...look, rooms: trial ? 2 : DUNGEONS[rank].rooms } : trial ? { ...DUNGEONS[rank], name: 'Зал испытания', rooms: 2 } : red ? { ...DUNGEONS[rank], name: 'Красный портал', rooms: DUNGEONS[rank].rooms + 1, floor: [0.6, 0.34, 0.36], wall: [0.66, 0.24, 0.28], torch: [1, 0.2, 0.15] } : DUNGEONS[rank], R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), dirs = [[1, 0], [0, -1], [-1, 0], [0, 1]];
   // 1. Путь комнат без самопересечений, затем боковые и секретная
   let rooms, used;
   const key = (a, b) => a + ',' + b;

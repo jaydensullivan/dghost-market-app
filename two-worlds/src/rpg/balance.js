@@ -23,7 +23,7 @@ export const FIGHT = {
   heavy: 2.1, third: 1.5, finish: 1.3, rush: 1.45, exact: 1.15, answer: 1.6, rushTime: 0.4, beat: [0.6, 0.92], chainStep: 0.01, chainMax: 20, chainTime: 2.2,
 };
 // Опасные зоны: lock — за сколько до удара метка перестаёт двигаться
-export const ZONE = { lock: 0.45, burn: 0.3, burnEvery: 0.6 };
+export const ZONE = { still: 0.6, lock: 0.45, burn: 0.3, burnEvery: 0.6 };
 // Боссы: смена фазы, печати, барабан, щит. Время в секундах, доли — от полного здоровья или урона
 export const BOSS = { turn: 1.1, minWind: 0.42, adds: 4, burn: 6, blinkWind: 0.5, huntWind: 0.42, dive: 1.5, diveWarn: 0.75, sealStun: 2, sealOpen: 4.5, drumHeal: 0.006, drumSpeed: 1.2, wall: 0.4, wallBack: 8, wallOpen: 2.2 };
 // Подземелья: шансы событий и ловушки. spikes: щелчок, шипы, взвод; flame: тихо, искрит, горит
@@ -54,6 +54,16 @@ export const TOWN = {
 export const GUILD = {
   active: 4, gold: 70, goldRank: 110, xp: 60, xpLvl: 22, rep: 50, big: 4, bigRep: 3, discount: 0.03, steps: [0, 100, 250, 500, 900, 1500], week: { kill: 60, clear: 5, contract: 3 },
   gifts: [null, { gold: 150, herb: 3 }, { ore: 15, herb: 3 }, { cores: 2 }, { ore: 30, ess: 30 }, { cores: 5, gold: 2000 }],
+};
+
+// Сюжет: награда за дополнительные задания главы; zero — сколько секретов открывают нулевую главу. bosses — сила сюжетных боссов
+export const TALE = { side: 120, sideCh: 160, zero: 5, foeHp: 1.5, throne: { hp: 1.35, atk: 1.35 }, truth: { hp: 1.7, atk: 2 }, silent: 30, mirrors: 7, shades: 20 };
+// Мировые события: новое каждые hours часов, quiet — доля тихих часов в процентах, from — с какой главы
+export const EVENT = {
+  hours: 3, quiet: 20, from: 3, waves: 3, wave: 4, gold: 220, goldRank: 260, ore: 5, oreRank: 4, xp: 0.3, luck: 0.12, beastHp: 1.9,
+  barriers: [[-8.6, 6.4], [-1, 6.8], [7.6, 5.6]], barrierHp: 2.6, barrierHit: 0.4, barrier: { name: 'Барьер', model: 'totem', still: true, noShadow: true, hp: 1, atk: 0, speed: 0, range: 0, scale: 1.15, col: [0.4, 0.75, 1] },
+  beasts: [['wolf', 'Луногрыз'], ['orc', 'Старый Тар'], ['stalker', 'Немая Королева'], ['golem', 'Шагающий Холм'], ['demon', 'Уголёк']],
+  run: { cursed: { hard: { hp: 1.15, atk: 1.35 }, mod: { gold: 1.6, xp: 1.4 } }, rift: { hard: { hp: 1.05, atk: 1.1 }, mod: { xp: 1.3 }, time: 0.75 }, world: { hard: { hp: 1.6, atk: 1.25 } } },
 };
 
 // Вещи
