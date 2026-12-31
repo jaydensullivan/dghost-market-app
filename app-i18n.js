@@ -2029,6 +2029,7 @@ gt_err_generic: "Не получилось. Попробуйте ещё раз."
 gt_err_unauthorized: "Откройте мини-апп через Telegram, чтобы оплатить.",
 gt_err_insufficient_balance: "Не хватает денег на балансе.",
 gt_err_out_of_stock: "Этот пакет закончился — выбери другой.",
+gt_err_provider_unavailable: "Сейчас этот пакет временно недоступен. Деньги не списаны — попробуй чуть позже.",
 gt_err_fields_invalid: "Заполните логин или ID.",
 gt_err_steam_login_bad: "Такой логин Steam не найден. Нужен логин для входа в Steam, а не ник: Steam → имя профиля → «Об аккаунте».",
 gt_err_disabled: "Донат сейчас недоступен.",
